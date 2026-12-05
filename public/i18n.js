@@ -280,6 +280,7 @@ window.I18N = (function () {
     'Columns show the percentage earned in each part. Points = what the student has earned so far (joriy + midterm + final). Click a student to correct the final grade.': ['Ustunlarda har bir qism bo‘yicha foiz. Ball = talaba hozirgacha to‘plagan ball (joriy + midterm + final). Yakuniy bahoni tuzatish uchun talabani bosing.', 'В столбцах процент по каждой части. Баллы = набранное студентом на сегодня (текущий + midterm + final). Нажмите на студента, чтобы исправить итог.'],
     'out of {n}': ['{n} dan', 'из {n}'],
     'Joriy': ['Joriy', 'Текущий'],
+    'The file is too big (max 5 MB). Put a video on Telegram, YouTube or Google Drive and paste the link in your answer.': ['Fayl juda katta (5 MB gacha). Videoni Telegram, YouTube yoki Google Drive’ga joylab, havolasini javobga yozing.', 'Файл слишком большой (до 5 МБ). Загрузите видео в Telegram, YouTube или Google Drive и вставьте ссылку в ответ.'],
     'Loading Julia Polyglot…': ['Julia Polyglot yuklanmoqda…', 'Загрузка Julia Polyglot…'],
     'Learn languages with Julia: courses, tasks, grades and games in one place.': ['Julia bilan til o‘rganing: kurslar, topshiriqlar, baholar va o‘yinlar bir joyda.', 'Учите языки с Джулией: курсы, задания, оценки и игры в одном месте.'],
     'Log in': ['Kirish', 'Войти'],

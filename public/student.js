@@ -112,8 +112,8 @@
       btn.onclick = async () => {
         if (running) return stop();
         if (!navigator.mediaDevices || !window.MediaRecorder) { UI.toast(t('This browser cannot record. Please open the site in Google Chrome.')); return; }
-        let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { UI.toast(t('Please allow the microphone.')); return; }
-        const chunks = []; rec = new MediaRecorder(stream);
+        let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); } catch (e) { UI.toast(t('Please allow the microphone.')); return; }
+        const chunks = []; try { rec = new MediaRecorder(stream, { audioBitsPerSecond: 24000 }); } catch (e) { rec = new MediaRecorder(stream); } // small voice files upload fast
         rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         rec.onstop = () => { stream.getTracks().forEach(x => x.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); recBlobs[qid] = blob; audio.src = URL.createObjectURL(blob); audio.hidden = false; $('[name=q_' + qid + '_sec]', box).value = Math.round((Date.now() - started) / 1000); };
         finalText = ''; ta.value = '';

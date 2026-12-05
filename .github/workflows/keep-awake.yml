@@ -1,0 +1,13 @@
+# Keeps the free Render site awake during the school day (07:00–21:59 Tashkent),
+# so students do not wait about a minute for it to wake up.
+name: keep-awake
+on:
+  schedule:
+    - cron: "*/14 2-16 * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -s -o /dev/null -w "%{http_code}\n" --max-time 120 https://julia-polyglot.onrender.com/api/status || true
