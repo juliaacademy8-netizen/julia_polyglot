@@ -1,6 +1,6 @@
 /* IRMM Education — web server.
  * Node + Express. Data: PostgreSQL (DATABASE_URL) or an embedded Postgres (PGlite) folder for local use.
- * AI: Anthropic Claude API (ANTHROPIC_API_KEY).
+ * AI: free Groq API (GROQ_API_KEY) or Anthropic Claude API (ANTHROPIC_API_KEY).
  */
 'use strict';
 const path = require('path');
@@ -58,7 +58,7 @@ async function main() {
   }
 
   app.get('/api/status', (req, res) => {
-    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, user: userFromReq(req) ? true : false });
+    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
   });
 
   app.post('/api/setup', async (req, res) => {
@@ -141,7 +141,7 @@ async function main() {
   app.use(express.static(path.join(ROOT, 'public')));
   app.use((req, res) => res.sendFile(path.join(ROOT, 'public/index.html')));
 
-  app.listen(PORT, () => console.log('Julia Polyglot running on http://localhost:' + PORT + (ai.enabled ? ' (AI on)' : ' (AI off: set ANTHROPIC_API_KEY)')));
+  app.listen(PORT, () => console.log('Julia Polyglot running on http://localhost:' + PORT + (ai.enabled ? ' (AI on)' : ' (AI off: set GROQ_API_KEY)')));
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

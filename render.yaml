@@ -1,6 +1,6 @@
 # Render Blueprint, FREE setup: one free web service. Database = Neon free Postgres (1 GB, does not expire).
 # Render → New → Blueprint → this repo. Paste the Neon connection string into DATABASE_URL.
-# ANTHROPIC_API_KEY is optional: leave it empty and the AI buttons stay off.
+# AI: GROQ_API_KEY (free, console.groq.com, no card) switches AI on. ANTHROPIC_API_KEY (paid) is optional.
 services:
   - type: web
     name: julia-polyglot
@@ -17,5 +17,7 @@ services:
         generateValue: true
       - key: MAX_UPLOAD_MB
         value: "5"
+      - key: GROQ_API_KEY
+        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false

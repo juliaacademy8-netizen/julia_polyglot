@@ -15,7 +15,8 @@ Without `DATABASE_URL` it uses an embedded Postgres (PGlite) in `./data`.
 ## Deploy (Render / Railway + Neon Postgres)
 Environment variables:
 - `DATABASE_URL` — Postgres connection string (e.g. Neon free tier)
-- `ANTHROPIC_API_KEY` — enables AI features (optional; AI buttons show "off" without it)
+- `GROQ_API_KEY` — enables AI features for free (console.groq.com, no card; daily limits)
+- `ANTHROPIC_API_KEY` — optional paid alternative (used only if GROQ_API_KEY is not set)
 - `AI_MODEL` — default `claude-opus-5-5` (server-side fallback models are enabled)
 - `JWT_SECRET` — long random string
 - `PORT` — provided by host

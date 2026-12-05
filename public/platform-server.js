@@ -23,7 +23,7 @@
   }
   window.Platform = {
     mode: 'server',
-    async init() { const r = await fetch('/api/status', { credentials: 'same-origin' }); const s = await r.json(); this.aiEnabled = s.ai; return s; },
+    async init() { const r = await fetch('/api/status', { credentials: 'same-origin' }); const s = await r.json(); this.aiEnabled = s.ai; this.aiProvider = s.aiProvider; return s; },
     async call(fn, args) { const r = await j('/api/call/' + fn, args); return r.data; },
     login: (username, password) => j('/api/login', { username, password }),
     logout: () => j('/api/logout'),
