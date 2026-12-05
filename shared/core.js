@@ -401,7 +401,15 @@
     teacher(ctx);
     const list = ctx.store.all('submissions').filter(s => s.status === 'pending_review' && !s.aiFeedback).slice(0, clamp((a && a.limit) || 15, 1, 40));
     let done = 0, failed = 0;
-    for (const s of list) { try { await api.aiFeedback(ctx, { id: s.id }); done++; } catch (e) { failed++; } }
+    for (const s of list) {
+      try {
+        const x = ctx.store.get('assignments', s.assignmentId);
+        // Speaking tasks are graded by AI straight away (score + feedback); the teacher can still change it later.
+        if (x && (x.questions || []).some(q => q.type === 'speaking')) await speakingReview(ctx, s, x);
+        else await api.aiFeedback(ctx, { id: s.id });
+        done++;
+      } catch (e) { failed++; }
+    }
     const left = ctx.store.all('submissions').filter(s => s.status === 'pending_review' && !s.aiFeedback).length;
     return { done, failed, left };
   };
