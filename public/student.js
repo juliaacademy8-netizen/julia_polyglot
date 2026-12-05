@@ -122,7 +122,7 @@
           sr.onresult = (e) => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) finalText += e.results[i][0].transcript.trim() + ' '; else interim += e.results[i][0].transcript; } ta.value = (finalText + interim).trim(); };
           sr.onend = () => { if (running) { try { sr.start(); } catch (e) {} } };
           try { sr.start(); } catch (e) {}
-        } else msg.textContent = t('Your browser cannot turn speech into text. Use Google Chrome so AI can check you.');
+        } else msg.textContent = t('Just speak. AI will listen to your recording and check it.');
         rec.start(); running = true; started = Date.now(); btn.classList.add('danger'); btn.innerHTML = '■ ' + esc(t('Stop'));
         timer = setInterval(() => { const left = Math.max(0, 60 - Math.floor((Date.now() - started) / 1000)); tm.textContent = '0:' + String(left).padStart(2, '0'); if (left <= 0) stop(); }, 250);
       };

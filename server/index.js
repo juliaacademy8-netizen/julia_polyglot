@@ -12,7 +12,7 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const core = require('../shared/core.js');
 const { openDb } = require('./db');
-const { makeAi } = require('./ai');
+const { makeAi, transcribe } = require('./ai');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, '..');
@@ -53,8 +53,14 @@ async function main() {
   function setSession(res, payload) {
     res.cookie('irmm', jwt.sign(payload, SECRET, { expiresIn: '30d' }), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 30 * 864e5 });
   }
+  // Turns an uploaded voice file (/files/<id>/...) into text with free Groq Whisper.
+  async function transcribeFile(url) {
+    const m = /^\/files\/([^/?#]+)/.exec(String(url || '')); if (!m) return null;
+    const f = await db.getFile(m[1]); if (!f) return null;
+    return transcribe(f.data, f.name, f.type);
+  }
   function ctxFor(user) {
-    return { user, store: db.store, ai, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+    return { user, store: db.store, ai, transcribeFile, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
   }
 
   app.get('/api/status', (req, res) => {

@@ -438,6 +438,16 @@
   };
   async function speakingReview(ctx, s, x) {
     const c = ctx.store.get('courses', x.courseId);
+    // The AI listens to the real recording: the server turns the voice file into text (free Groq Whisper).
+    // The browser's live text is only a fallback (it does not work on iPhone and some phones).
+    if (ctx.transcribeFile) {
+      s.answers = s.answers || {};
+      for (const q of (x.questions || []).filter(q => q.type === 'speaking')) {
+        const au = s.answers[q.id + '_audio'];
+        if (!au || s.answers[q.id + '_heard']) continue;
+        try { const txt = await ctx.transcribeFile(au); if (txt) { s.answers[q.id] = txt; s.answers[q.id + '_heard'] = 1; } } catch (e) { /* keep the browser text */ }
+      }
+    }
     const parts = (x.questions || []).filter(q => q.type === 'speaking').map(q => {
       const tr = String((s.answers || {})[q.id] || '').trim(); const au = (s.answers || {})[q.id + '_audio'];
       return 'TASK: ' + q.q + '\nTRANSCRIPT OF THE STUDENT\'S VOICE (automatic speech recognition, no punctuation): ' + (tr || '(empty)') + (au ? '\n(Audio recorded: ' + ((s.answers || {})[q.id + '_sec'] || '?') + ' seconds)' : '');

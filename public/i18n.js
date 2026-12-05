@@ -273,6 +273,7 @@ window.I18N = (function () {
     'Stop': ['To‘xtatish', 'Стоп'],
     'This browser cannot record. Please open the site in Google Chrome.': ['Bu brauzer ovoz yoza olmaydi. Saytni Google Chrome’da oching.', 'Этот браузер не может записывать. Откройте сайт в Google Chrome.'],
     'Please allow the microphone.': ['Mikrofonga ruxsat bering.', 'Разрешите доступ к микрофону.'],
+    'Just speak. AI will listen to your recording and check it.': ['Gapiravering. AI yozuvingizni tinglab, tekshiradi.', 'Просто говорите. ИИ прослушает запись и проверит её.'],
     'Your browser cannot turn speech into text. Use Google Chrome so AI can check you.': ['Brauzeringiz nutqni matnga aylantira olmaydi. AI tekshirishi uchun Google Chrome’dan foydalaning.', 'Браузер не умеет переводить речь в текст. Используйте Google Chrome, чтобы AI мог вас проверить.'],
     'Please record your speaking first.': ['Avval gapiringizni yozib oling.', 'Сначала запишите свой ответ.'],
     'Add the ready A1 course (IUSI)': ['Tayyor A1 kursini qo‘shish (IUSI)', 'Добавить готовый курс A1 (IUSI)'],

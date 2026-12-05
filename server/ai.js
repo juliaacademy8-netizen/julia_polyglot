@@ -93,4 +93,27 @@ function makeAi() {
   return ai;
 }
 
-module.exports = { makeAi, parseJson };
+
+/* Speech to text with Groq Whisper (free tier). Works for any browser/phone recording. */
+async function transcribe(buffer, filename, mime) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key || !buffer || !buffer.length) return null;
+  const models = (process.env.GROQ_STT_MODELS || 'whisper-large-v3-turbo,whisper-large-v3').split(',').map(x => x.trim()).filter(Boolean);
+  for (const model of models) {
+    const fd = new FormData();
+    fd.append('file', new Blob([buffer], { type: mime || 'audio/webm' }), filename || 'speaking.webm');
+    fd.append('model', model);
+    fd.append('language', 'en');
+    fd.append('temperature', '0');
+    fd.append('response_format', 'json');
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd });
+      if (!r.ok) { console.error('Groq STT ' + model + ' ' + r.status + ': ' + (await r.text()).slice(0, 200)); continue; }
+      const d = await r.json();
+      return String(d.text || '').trim();
+    } catch (e) { console.error('Groq STT error:', e.message); }
+  }
+  return null;
+}
+
+module.exports = { makeAi, parseJson, transcribe };
