@@ -14,7 +14,9 @@
     const vocab = Array.isArray(w.vocabulary) ? w.vocabulary.join(', ') : (w.vocabulary || '');
     let h = '';
     h += '<div class="row">' + (w.grammar ? '<span class="pill info">' + esc(t('Grammar')) + ': ' + esc(w.grammar) + '</span>' : '') + (w.exam && w.exam !== 'none' ? '<span class="pill warn">' + esc(w.exam === 'midterm' ? t('Midterm exam') : t('Final exam')) + '</span>' : '') + '</div>';
-    h += blk(t('Vocabulary'), vocab ? '<p>' + esc(vocab) + '</p>' : '');
+    const vArr = Array.isArray(w.vocabulary) ? w.vocabulary : [];
+    h += blk(t('Vocabulary') + (vArr.length > 10 ? ' (' + vArr.length + ')' : ''), vArr.length > 10 ? '<div class="vocab-grid">' + vArr.map(x => { const p = String(x).split(' — '); return '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(p[0]) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(p[0]) + '</b>' + (p[1] ? '<span class="muted"> — ' + esc(p[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>' : (vocab ? '<p>' + esc(vocab) + '</p>' : ''));
+    if (w.grammarNotes) h += blk(t('Grammar') + (w.grammar ? ': ' + w.grammar : ''), '<div class="prose-box">' + esc(w.grammarNotes) + '</div>');
     h += blk(t('Objectives'), list(Array.isArray(w.objectives) ? w.objectives : UI.lines(w.objectives)));
     if (teacher) h += blk(t('Lesson plan'), w.lessonPlan ? '<div class="prose-box">' + esc(w.lessonPlan) + '</div>' : '');
     (w.days || []).forEach(d => {
@@ -25,6 +27,7 @@
     if (w.reading && w.reading.text) h += blk(t('Reading') + (w.reading.title ? ': ' + w.reading.title : ''), '<div class="prose-box">' + esc(w.reading.text) + '</div>' + qa(w.reading.questions, teacher));
     if (w.listening && w.listening.script) h += blk(t('Listening'), '<button class="btn sm" data-say="' + esc(w.listening.script) + '">' + icon('sound') + esc(t('Play the recording')) + '</button>' + (teacher || opts.showScript ? '<details style="margin-top:8px"><summary class="small">' + esc(t('Show the script')) + '</summary><div class="prose-box small" style="margin-top:6px">' + esc(w.listening.script) + '</div></details>' : '') + '<div style="margin-top:8px">' + qa(w.listening.questions, teacher) + '</div>');
     h += blk(t('Speaking'), list(w.speaking));
+    if (w.speakingTemplate) h += blk(t('1-minute speech template'), '<div class="prose-box">' + esc(w.speakingTemplate) + '</div>');
     if (w.writing && w.writing.task) h += blk(t('Writing'), '<p>' + esc(w.writing.task) + (w.writing.words ? ' <span class="pill">' + esc(w.writing.words) + ' ' + esc(t('words')) + '</span>' : '') + '</p>');
     if (w.worksheet) h += blk(t('Worksheet'), '<div class="prose-box">' + esc(w.worksheet) + '</div>');
     if (teacher && w.quiz && w.quiz.length) h += blk(t('Weekly quiz'), '<ol style="margin:0;padding-left:20px" class="stack-sm">' + w.quiz.map(q => '<li>' + esc(q.q) + (q.options && q.options.length ? '<div class="tiny muted">' + q.options.map(esc).join(' · ') + '</div>' : '') + ' <span class="pill good">' + esc(q.answer || '') + '</span></li>').join('') + '</ol>');
@@ -74,7 +77,7 @@
 
   /* ---------- course detail ---------- */
   async function courseDetail(el, id) {
-    const [{ course: c, weeks }, groups, mats] = await Promise.all([App.call('course', { id }), App.call('groups'), App.call('materials', { courseId: id })]);
+    const [{ course: c, weeks }, groups, mats, games, tasks] = await Promise.all([App.call('course', { id }), App.call('groups'), App.call('materials', { courseId: id }), App.call('games', { courseId: id }), App.call('assignments', { courseId: id }).catch(() => [])]);
     const tab = App.params.tab || 'plan';
     el.innerHTML = '<button class="btn ghost sm" id="back" style="margin-bottom:10px">← ' + esc(t('All courses')) + '</button>' +
       App.head(c.name, [c.level, t('{n} weeks', { n: c.weeks || 16 }), (c.groupIds || []).map(g => App.groupName(groups, g)).join(', ')].filter(Boolean).join(' · '),
@@ -105,10 +108,22 @@
       const w = byN[wEl.dataset.wn]; if (!w) return;
       const open = wEl.querySelector('.week-body'); if (open) { open.remove(); return; }
       const body = document.createElement('div'); body.className = 'week-body';
-      body.innerHTML = '<div class="row"><button class="btn sm primary" data-pub>' + icon('eye') + esc(w.published ? t('Unpublish') : t('Publish to students')) + '</button><button class="btn sm" data-edit>' + icon('edit') + esc(t('Edit')) + '</button>' +
-        '<button class="btn sm" data-items>' + icon('task') + esc(t('Create tasks & game from this week')) + '</button><button class="btn sm ai-btn" data-regen>' + icon('spark') + esc(t('Regenerate with AI')) + '</button><button class="btn sm" data-doc>' + icon('down') + esc(t('Download (PDF)')) + '</button><button class="btn sm ghost danger" data-del>' + icon('trash') + '</button></div>' +
+      const wMats = mats.filter(m => Number(m.week) === w.n), wGames = games.filter(g => Number(g.week) === w.n), wTasks = tasks.filter(a => Number(a.week) === w.n);
+      const slides = wMats.filter(m => m.type === 'slides'), videos = wMats.filter(m => m.type === 'video' || m.type === 'audio'), others = wMats.filter(m => m.type !== 'slides' && m.type !== 'video' && m.type !== 'audio');
+      const big = (attr, id, ic, label, cls) => '<button class="btn lg ' + (cls || '') + '" ' + attr + '="' + id + '">' + icon(ic) + esc(label) + '</button>';
+      const lesson = '<div class="blk lesson-panel"><h4>' + esc(t('Teach this lesson')) + '</h4>' +
+        (slides.length ? '<div class="row" style="margin-bottom:8px">' + slides.map(m => big('data-open', m.id, 'eye', t('Slides') + (slides.length > 1 ? ': ' + m.title : ''), 'primary')).join('') + '</div>' : '') +
+        (wGames.length ? '<div class="tiny muted" style="margin:6px 0 4px">' + esc(t('Classroom games')) + '</div><div class="row" style="margin-bottom:8px">' + wGames.map(g => big('data-play', g.id, 'game', g.title.replace(/^Unit \d+: /, ''))).join('') + '</div>' : '') +
+        (videos.length ? '<div class="tiny muted" style="margin:6px 0 4px">' + esc(t('Videos')) + '</div><div class="row" style="margin-bottom:8px">' + videos.map(m => big('data-open', m.id, 'play', m.title)).join('') + '</div>' : '') +
+        (others.length ? '<div class="row" style="margin-bottom:8px">' + others.map(m => big('data-open', m.id, 'link', m.title)).join('') + '</div>' : '') +
+        (wTasks.length ? '<div class="tiny muted" style="margin:6px 0 4px">' + esc(t('Tasks for students')) + '</div><div class="row">' + wTasks.map(a => '<button class="btn sm" data-tasks>' + icon('task') + esc(a.title) + '</button>').join('') + '</div>' : '') +
+        '</div>';
+      body.innerHTML = lesson + '<details style="margin:6px 0 10px"><summary class="small muted">' + esc(t('Settings (edit, publish, PDF)')) + '</summary>' + '<div class="row"><button class="btn sm primary" data-pub>' + icon('eye') + esc(w.published ? t('Unpublish') : t('Publish to students')) + '</button><button class="btn sm" data-edit>' + icon('edit') + esc(t('Edit')) + '</button>' +
+        '<button class="btn sm" data-items>' + icon('task') + esc(t('Create tasks & game from this week')) + '</button><button class="btn sm ai-btn" data-regen>' + icon('spark') + esc(t('Regenerate with AI')) + '</button><button class="btn sm" data-doc>' + icon('down') + esc(t('Download (PDF)')) + '</button><button class="btn sm ghost danger" data-del>' + icon('trash') + '</button></div>' + '</details>' +
         App.renderWeek(w, { teacher: true, materials: mats.filter(m => Number(m.week) === w.n) });
-      wEl.appendChild(body); App.bindSay(body);
+      wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats);
+      $$('[data-play]', body).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
+      $$('[data-tasks]', body).forEach(b => b.onclick = () => App.go('tasks', { courseId: c.id }));
       body.querySelector('[data-pub]').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('publishWeek', { id: w.id, published: !w.published }); courseDetail(el, id); });
       body.querySelector('[data-edit]').onclick = () => weekEditor(c, w);
       body.querySelector('[data-regen]').onclick = (e) => { if (App.aiOff()) return; UI.busy(e.currentTarget, async () => { await App.call('aiWeek', { courseId: c.id, outline: { n: w.n, title: w.title, grammar: w.grammar, vocabulary: Array.isArray(w.vocabulary) ? w.vocabulary.join(', ') : w.vocabulary, exam: w.exam } }); UI.toast(t('Week regenerated')); courseDetail(el, id); }, t('AI is writing…')); };

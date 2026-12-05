@@ -254,3 +254,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 
 @media print { .rail, .topbar, .roleswitch { display: none; } }
 .tbl th.wrap { white-space: normal; min-width: 76px; line-height: 1.25; }
+.vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
+.vocab-item { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.lesson-panel { border: 2px solid var(--brand); border-radius: var(--r-sm); padding: 12px 14px; }
+.lesson-panel .btn.lg { font-size: 16px; }

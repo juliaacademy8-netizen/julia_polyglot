@@ -21,8 +21,11 @@
     return '<div class="row" style="gap:12px;align-items:flex-start"><div class="mat-ico">' + typeTag(m.type) + '</div><div class="grow"><b>' + esc(m.title) + '</b><div class="tiny muted">' + esc(typeLabel(m.type)) + (m.week ? ' · ' + t('Week {n}', { n: m.week }) : '') + '</div>' + (m.description ? '<div class="small">' + esc(m.description) + '</div>' : '') + '</div><button class="btn sm" data-open="' + m.id + '">' + icon(m.type === 'video' || m.type === 'audio' ? 'play' : 'eye') + esc(t('Open')) + '</button></div>';
   };
   App.openMaterial = function (m) {
+    if (!m) return;
     let body = '';
     const yt = ytId(m.url);
+    // Slides, PDFs and links open straight away in a new tab — one click in class, nothing to download.
+    if (m.url && !yt && (m.type === 'slides' || m.type === 'pdf' || m.type === 'link')) { window.open(m.url, '_blank', 'noopener'); return; }
     if (m.type === 'video' && m.url && !yt) body = '<video controls preload="metadata" style="width:100%;border-radius:10px;background:#000" src="' + esc(m.url) + '"></video>';
     else if (m.type === 'audio' && m.url) body = '<audio controls preload="metadata" style="width:100%" src="' + esc(m.url) + '"></audio>';
     if (yt || (m.url && !body)) body += '<a class="btn primary lg" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + icon('link') + esc(yt ? t('Watch on YouTube') : t('Open in a new tab')) + '</a>';
