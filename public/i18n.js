@@ -255,6 +255,7 @@ window.I18N = (function () {
     'AI: check all open answers': ['AI: barcha ochiq javoblarni tekshirish', 'ИИ: проверить все открытые ответы'],
     'AI checked {n} answers. Open each one and press Use this to approve.': ['AI {n} ta javobni tekshirdi. Har birini ochib, «Shuni olish» ni bosib tasdiqlang.', 'ИИ проверил {n} ответов. Откройте каждый и нажмите «Использовать», чтобы подтвердить.'],
     '{n} left: press the button again.': ['Yana {n} ta qoldi: tugmani yana bosing.', 'Осталось {n}: нажмите кнопку ещё раз.'],
+    'Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.': ['Mashq testi: yashil — to‘g‘ri javob, qizil — sizning xatoyingiz. Javoblarni o‘zgartirib, xohlagancha qayta yuborishingiz mumkin.', 'Тренировочный тест: зелёный — правильный ответ, красный — ваша ошибка. Меняйте ответы и отправляйте снова сколько угодно раз.'],
     'Record (1 minute)': ['Yozib olish (1 daqiqa)', 'Записать (1 минута)'],
     'Press, then speak English for about 1 minute. Press again to stop.': ['Bosing va 1 daqiqa ingliz tilida gapiring. To‘xtatish uchun yana bosing.', 'Нажмите и говорите по-английски около 1 минуты. Нажмите ещё раз, чтобы остановить.'],
     'What the computer heard (AI checks this text):': ['Kompyuter eshitgan matn (AI shuni tekshiradi):', 'Что услышал компьютер (AI проверяет этот текст):'],

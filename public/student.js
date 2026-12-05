@@ -57,7 +57,7 @@
     const a = await App.call('assignment', { id: App.params.id });
     const s = a.mySubmission;
     const graded = s && s.status === 'graded';
-    const locked = graded && s.gradedBy !== 'ai';
+    const locked = graded && s.gradedBy !== 'ai' && !a.practice;
     const answers = Object.assign({}, s ? s.answers : {});
     const qHtml = (q, i) => {
       const val = answers[q.id] == null ? '' : answers[q.id];
@@ -86,7 +86,7 @@
     };
     el.innerHTML = '<button class="btn ghost sm" id="back" style="margin-bottom:10px">← ' + esc(t('My tasks')) + '</button>' +
       App.head(a.title, [App.catLabel(a.category), a.week ? t('Week {n}', { n: a.week }) : '', a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : '', t('{n} points', { n: a.maxPoints })].filter(Boolean).join(' · ')) +
-      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
+      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + (a.practice ? '<div class="small">' + esc(t('Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.')) + '</div>' : '') + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
       (a.timeLimit && !s ? '<div class="notice" style="margin-bottom:14px">' + esc(t('Time limit: {n} minutes.', { n: a.timeLimit })) + ' <b id="clock"></b></div>' : '') +
       '<form id="tf" class="stack">' + (a.instructions ? '<p class="prose">' + esc(a.instructions) + '</p>' : '') +
       (a.mediaUrl ? '<div>' + (/\.(mp3|wav|m4a|ogg)(\?|$)/i.test(a.mediaUrl) ? '<audio controls src="' + esc(a.mediaUrl) + '" style="width:100%"></audio>' : /\.(mp4|webm)(\?|$)/i.test(a.mediaUrl) ? '<video controls src="' + esc(a.mediaUrl) + '" style="width:100%;border-radius:10px"></video>' : '<a class="btn" href="' + esc(a.mediaUrl) + '" target="_blank" rel="noopener">' + icon('play') + esc(t('Open the video / audio')) + '</a>') + '</div>' : '') +

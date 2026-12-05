@@ -366,7 +366,7 @@
     teacher(ctx);
     if (!a.title || !a.courseId) throw err('Title and course are required');
     const cur = a.id ? ctx.store.get('assignments', a.id) : null;
-    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit']));
+    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice']));
     x.questions = (x.questions || []).map(q => Object.assign({ id: uid('q'), points: 1 }, q));
     const qMax = x.questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
     x.maxPoints = x.questions.length ? qMax : (Number(x.maxPoints) || 10);
@@ -412,7 +412,7 @@
     if (ctx.user.role !== 'student') throw err('Only students submit work');
     const x = ctx.store.get('assignments', a.assignmentId); if (!x || !assignmentVisible(ctx, x)) throw err('Task not found');
     let s = ctx.store.all('submissions').find(m => m.assignmentId === x.id && m.studentId === ctx.user.studentId);
-    if (s && s.status === 'graded' && s.gradedBy !== 'ai') throw err('This task is already graded');
+    if (s && s.status === 'graded' && s.gradedBy !== 'ai' && !x.practice) throw err('This task is already graded');
     const sc = scoreSubmission(x, a.answers || {});
     s = Object.assign(s || { id: uid('sub'), assignmentId: x.id, studentId: ctx.user.studentId, courseId: x.courseId }, {
       answers: a.answers || {}, text: a.text || '', fileUrl: a.fileUrl || '', fileName: a.fileName || '', submittedAt: ctx.now(),
