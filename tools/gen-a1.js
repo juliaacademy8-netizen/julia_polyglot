@@ -29,7 +29,7 @@ const unitWeek = (u, n) => ({
   homework: u.project.text,
   tasks: [
     { category: 'quiz', title: 'Unit ' + u.n + ' Test — ' + u.name, instructions: 'Choose the correct answer. / Har bir savolga bitta to‘g‘ri javobni tanlang.', questions: u.test.questions.map(mcq) },
-    { category: 'participation', allowFile: true, title: 'Unit ' + u.n + ' Speaking', instructions: 'Answer each question in English for 30–60 seconds. Record a video or voice message and upload it below, or paste a link (Telegram / Google Drive / YouTube). Do not read from paper.', questions: u.speak.questions.map(q => ({ type: 'speaking', q: q.q, points: q.pts || 2 })) },
+    { category: 'participation', allowFile: false, title: 'Unit ' + u.n + ' Speaking (1 minute)', instructions: '🎤 Record yourself speaking English for 1 minute on the website. Use these points:\n' + u.speak.questions.map((q, i) => (i + 1) + ') ' + q.q).join('\n') + '\n\nUse the new words and grammar of the unit (' + GRAM[u.n] + '). Do not read from paper. AI checks your mistakes at once and gives feedback; you can record again to get a better score.', questions: [{ type: 'speaking', q: 'Speak for 1 minute: ' + u.speak.questions.map(q => q.q).join(' '), points: 5 }] },
     { category: 'homework', allowFile: true, title: u.project.title, instructions: u.project.text, questions: [{ type: 'writing', q: 'Write your project text here (60–120 words). Upload your video or poster photo below, or paste a link.', points: 10 }] }
   ],
   materials: [

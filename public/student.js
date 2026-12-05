@@ -57,7 +57,7 @@
     const a = await App.call('assignment', { id: App.params.id });
     const s = a.mySubmission;
     const graded = s && s.status === 'graded';
-    const locked = graded;
+    const locked = graded && s.gradedBy !== 'ai';
     const answers = Object.assign({}, s ? s.answers : {});
     const qHtml = (q, i) => {
       const val = answers[q.id] == null ? '' : answers[q.id];
@@ -68,7 +68,15 @@
           const cls = graded ? (UI.$ && String(o).trim().toLowerCase() === String(q.answer || '').trim().toLowerCase() ? 'right' : (val === o ? 'wrong' : '')) : '';
           return '<label class="opt ' + cls + '"><input type="radio" name="q_' + q.id + '" value="' + esc(o) + '" ' + (val === o ? 'checked' : '') + (locked ? ' disabled' : '') + '><span>' + esc(q.type === 'tf' ? t(o) : o) + '</span></label>';
         }).join('') + '</div>';
-      } else if (q.type === 'writing' || q.type === 'speaking') {
+      } else if (q.type === 'speaking') {
+        const au = answers[q.id + '_audio'];
+        inner = '<div class="rec stack-sm" data-rec="' + q.id + '">' +
+          (locked ? '' : '<div class="row"><button type="button" class="btn primary" data-recbtn>' + icon('play') + esc(t('Record (1 minute)')) + '</button><b class="num" data-rectime>1:00</b><span class="tiny muted" data-recmsg>' + esc(t('Press, then speak English for about 1 minute. Press again to stop.')) + '</span></div>') +
+          '<audio controls data-recaudio ' + (au ? 'src="' + esc(au) + '"' : 'hidden') + ' style="width:100%"></audio>' +
+          '<input type="hidden" name="q_' + q.id + '_audio" value="' + esc(au || '') + '"><input type="hidden" name="q_' + q.id + '_sec" value="' + esc(answers[q.id + '_sec'] || '') + '">' +
+          '<div class="tiny muted">' + esc(t('What the computer heard (AI checks this text):')) + '</div>' +
+          '<textarea class="i" name="q_' + q.id + '" rows="4" readonly placeholder="' + esc(t('Your words will appear here while you speak.')) + '">' + esc(val) + '</textarea></div>';
+      } else if (q.type === 'writing') {
         inner = '<textarea class="i" name="q_' + q.id + '" rows="' + (q.type === 'writing' ? 8 : 4) + '" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(q.type === 'speaking' ? t('Write what you will say, or the link to your video') : t('Write your answer here')) + '">' + esc(val) + '</textarea>' + (q.type === 'writing' ? '<div class="tiny muted" data-wc="' + q.id + '"></div>' : '');
       } else {
         inner = '<input class="i" name="q_' + q.id + '" value="' + esc(val) + '" autocomplete="off" ' + (locked ? 'disabled' : '') + '>' + (graded && q.answer ? '<div class="tiny" style="color:var(--good)">' + esc(t('Correct')) + ': ' + esc(q.answer) + '</div>' : '');
@@ -95,11 +103,43 @@
       const iv = setInterval(tick, 1000); tick();
     }
     if (locked) return;
+    const recBlobs = {};
+    $$('[data-rec]', el).forEach(box => {
+      const qid = box.dataset.rec, btn = $('[data-recbtn]', box), tm = $('[data-rectime]', box), msg = $('[data-recmsg]', box), audio = $('[data-recaudio]', box), ta = $('[name=q_' + qid + ']', box);
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, sr = null, timer = null, started = 0, finalText = '', running = false;
+      const stop = () => { if (!running) return; running = false; clearInterval(timer); try { rec && rec.state !== 'inactive' && rec.stop(); } catch (e) {} try { sr && sr.stop(); } catch (e) {} btn.innerHTML = icon('play') + esc(t('Record again')); btn.classList.remove('danger'); };
+      btn.onclick = async () => {
+        if (running) return stop();
+        if (!navigator.mediaDevices || !window.MediaRecorder) { UI.toast(t('This browser cannot record. Please open the site in Google Chrome.')); return; }
+        let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { UI.toast(t('Please allow the microphone.')); return; }
+        const chunks = []; rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        rec.onstop = () => { stream.getTracks().forEach(x => x.stop()); const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); recBlobs[qid] = blob; audio.src = URL.createObjectURL(blob); audio.hidden = false; $('[name=q_' + qid + '_sec]', box).value = Math.round((Date.now() - started) / 1000); };
+        finalText = ''; ta.value = '';
+        if (SR) {
+          sr = new SR(); sr.lang = 'en-US'; sr.continuous = true; sr.interimResults = true;
+          sr.onresult = (e) => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) finalText += e.results[i][0].transcript.trim() + ' '; else interim += e.results[i][0].transcript; } ta.value = (finalText + interim).trim(); };
+          sr.onend = () => { if (running) { try { sr.start(); } catch (e) {} } };
+          try { sr.start(); } catch (e) {}
+        } else msg.textContent = t('Your browser cannot turn speech into text. Use Google Chrome so AI can check you.');
+        rec.start(); running = true; started = Date.now(); btn.classList.add('danger'); btn.innerHTML = '■ ' + esc(t('Stop'));
+        timer = setInterval(() => { const left = Math.max(0, 60 - Math.floor((Date.now() - started) / 1000)); tm.textContent = '0:' + String(left).padStart(2, '0'); if (left <= 0) stop(); }, 250);
+      };
+    });
     $('#tf').onsubmit = (e) => {
       e.preventDefault();
       UI.busy($('#send'), async () => {
         const f = UI.form($('#tf')); const ans = {};
-        (a.questions || []).forEach(q => { if (f['q_' + q.id] != null) ans[q.id] = f['q_' + q.id]; });
+        for (const q of (a.questions || [])) {
+          if (f['q_' + q.id] != null) ans[q.id] = f['q_' + q.id];
+          if (q.type === 'speaking') {
+            if (recBlobs[q.id]) { const ext = /mp4/.test(recBlobs[q.id].type) ? 'm4a' : 'webm'; const up = await Platform.upload(new File([recBlobs[q.id]], 'speaking-' + q.id + '.' + ext, { type: recBlobs[q.id].type })); ans[q.id + '_audio'] = up.url; }
+            else if (f['q_' + q.id + '_audio']) ans[q.id + '_audio'] = f['q_' + q.id + '_audio'];
+            if (f['q_' + q.id + '_sec']) ans[q.id + '_sec'] = f['q_' + q.id + '_sec'];
+            if (!ans[q.id + '_audio'] && !(ans[q.id] || '').trim()) { UI.toast(t('Please record your speaking first.')); return; }
+          }
+        }
         const unanswered = (a.questions || []).filter(q => !ans[q.id]).length;
         if (unanswered && !await UI.confirm(t('{n} questions have no answer. Hand in anyway?', { n: unanswered }), t('Hand in'))) return;
         const payload = { assignmentId: a.id, answers: ans, text: f.text || '' };

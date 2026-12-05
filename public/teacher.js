@@ -133,6 +133,7 @@
     const ansHtml = (a.questions || []).map((q, i) => {
       const ans = (s.answers || {})[q.id]; const got = s.perQ ? s.perQ[q.id] : null;
       return '<div class="q-card"><div class="row between"><b>' + (i + 1) + '. ' + esc(q.q) + '</b><span class="pill ' + (got == null ? 'warn' : got > 0 ? 'good' : 'bad') + ' num">' + (got == null ? esc(t('to grade')) : got + ' / ' + (q.points || 1)) + '</span></div>' +
+        ((s.answers || {})[q.id + '_audio'] ? '<audio controls src="' + esc(s.answers[q.id + '_audio']) + '" style="width:100%"></audio>' : '') +
         '<div class="prose-box small">' + esc(ans == null || ans === '' ? '—' : ans) + '</div>' + (q.answer ? '<div class="tiny muted">' + esc(t('Correct')) + ': ' + esc(q.answer) + '</div>' : '') + '</div>';
     }).join('');
     const m = UI.modal({

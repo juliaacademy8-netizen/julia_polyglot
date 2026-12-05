@@ -412,7 +412,7 @@
     if (ctx.user.role !== 'student') throw err('Only students submit work');
     const x = ctx.store.get('assignments', a.assignmentId); if (!x || !assignmentVisible(ctx, x)) throw err('Task not found');
     let s = ctx.store.all('submissions').find(m => m.assignmentId === x.id && m.studentId === ctx.user.studentId);
-    if (s && s.status === 'graded') throw err('This task is already graded');
+    if (s && s.status === 'graded' && s.gradedBy !== 'ai') throw err('This task is already graded');
     const sc = scoreSubmission(x, a.answers || {});
     s = Object.assign(s || { id: uid('sub'), assignmentId: x.id, studentId: ctx.user.studentId, courseId: x.courseId }, {
       answers: a.answers || {}, text: a.text || '', fileUrl: a.fileUrl || '', fileName: a.fileName || '', submittedAt: ctx.now(),
@@ -422,8 +422,31 @@
     else { s.status = 'graded'; s.score = sc.auto; s.gradedAt = ctx.now(); s.gradedBy = 'auto'; }
     await ctx.store.put('submissions', s);
     if (s.status === 'graded') await logHistory(ctx, { entity: 'submission', studentId: s.studentId, courseId: x.courseId, change: 'Auto-graded: ' + x.title, after: s.score + '/' + s.max });
+    // Speaking tasks: AI checks the transcript at once, gives the score and feedback; the teacher can change it later.
+    if ((x.questions || []).some(q => q.type === 'speaking') && ctx.ai && ctx.ai.enabled) {
+      try { await speakingReview(ctx, s, x); } catch (e) { s.aiError = String(e.message || e); await ctx.store.put('submissions', s); }
+    }
     return s;
   };
+  async function speakingReview(ctx, s, x) {
+    const c = ctx.store.get('courses', x.courseId);
+    const parts = (x.questions || []).filter(q => q.type === 'speaking').map(q => {
+      const tr = String((s.answers || {})[q.id] || '').trim(); const au = (s.answers || {})[q.id + '_audio'];
+      return 'TASK: ' + q.q + '\nTRANSCRIPT OF THE STUDENT\'S VOICE (automatic speech recognition, no punctuation): ' + (tr || '(empty)') + (au ? '\n(Audio recorded: ' + ((s.answers || {})[q.id + '_sec'] || '?') + ' seconds)' : '');
+    }).join('\n\n');
+    const prompt = 'You check a 1-minute speaking task of a CEFR ' + ((c && c.level) || 'A1') + ' university English student in Uzbekistan. Task: ' + x.title + '.\n\n' + parts +
+      '\n\nThe transcript comes from speech recognition: ignore punctuation and capital letters, and do not punish one odd word that is probably a recognition mistake. Check grammar, vocabulary, sentence building, how much the student said (about 1 minute = 80–120 words at A1/A2) and whether they answered the task.' +
+      ' If the transcript is empty or much too short, say so kindly and give a low score.' +
+      ' Write feedback in simple English (A1–A2 words), friendly and short: 1–2 strengths, then up to 5 corrections (quote the error, give the correct sentence, short why), then one tip. Add one short line in Uzbek at the end (\'Xulosa: …\').' +
+      ' Score out of ' + s.max + '.' + jsonOnly('{"score":0,"feedback":"","corrections":[{"error":"","correction":"","why":""}]}');
+    const r = await ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 3000, effort: 'low' });
+    const fb = String(r.feedback || '') + ((r.corrections || []).length ? '\n\n' + r.corrections.map(k => '• "' + k.error + '" → "' + k.correction + '"' + (k.why ? ' (' + k.why + ')' : '')).join('\n') : '');
+    Object.assign(s, { aiScore: clamp(r.score, 0, s.max), aiFeedback: fb, score: clamp(r.score, 0, s.max), teacherFeedback: fb, status: 'graded', gradedAt: ctx.now(), gradedBy: 'ai' });
+    delete s.aiError;
+    await ctx.store.put('submissions', s);
+    await logHistory(ctx, { entity: 'submission', studentId: s.studentId, courseId: x.courseId, change: 'Speaking checked by AI: ' + x.title, after: s.score + '/' + s.max });
+    return s;
+  }
   api.submissions = async (ctx, a) => {
     authed(ctx);
     let list = ctx.store.all('submissions');
