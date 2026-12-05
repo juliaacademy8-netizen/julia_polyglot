@@ -1,0 +1,689 @@
+/* Julia Polyglot (formerly IRMM Education) — core business logic.
+ * The same file runs on the Node server and inside the browser demo.
+ * Every API function has the shape  fn(ctx, args) -> Promise<result>.
+ * ctx = { user, store, ai, hash, now }
+ *   user  = { role: 'teacher' | 'student', id, studentId?, groupId? }
+ *   store = { all(coll), get(coll,id), put(coll,obj), del(coll,id) }
+ *   ai(system, prompt, {json, maxTokens}) -> Promise<string|object>
+ */
+(function (root) {
+  'use strict';
+
+  const CATEGORIES = ['attendance', 'participation', 'daily', 'homework', 'quiz', 'worksheet', 'midterm', 'final'];
+  const DEFAULT_WEIGHTS = { attendance: 10, participation: 10, daily: 10, homework: 15, quiz: 15, worksheet: 10, midterm: 15, final: 15 };
+  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking'];
+  const ATT = ['P', 'A', 'L', 'E'];
+
+  function uid(p) { return (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function err(msg, code) { const e = new Error(msg); e.code = code || 'bad_request'; return e; }
+  function teacher(ctx) { if (!ctx.user || ctx.user.role !== 'teacher') throw err('Teacher only', 'forbidden'); }
+  function authed(ctx) { if (!ctx.user) throw err('Please log in', 'unauthorized'); }
+  function pick(o, keys) { const r = {}; keys.forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; }
+  function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').replace(/[.!?]+$/, ''); }
+  function clamp(n, a, b) { n = Number(n); if (!isFinite(n)) n = 0; return Math.max(a, Math.min(b, n)); }
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function today() { return new Date().toISOString().slice(0, 10); }
+
+  const translit = { 'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'j', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'x', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh', 'ъ': '', 'ы': 'i', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya', 'ў': 'o', 'қ': 'q', 'ғ': 'g', 'ҳ': 'h' };
+  function slug(name) {
+    return String(name).toLowerCase().split('').map(c => translit[c] != null ? translit[c] : c).join('')
+      .replace(/[^a-z0-9 ]/g, '').trim().split(/\s+/).slice(0, 2).join('.') || 'student';
+  }
+  function randomPassword() { let s = ''; for (let i = 0; i < 6; i++) s += Math.floor(Math.random() * 10); return s; }
+
+  /* ---------- grading helpers ---------- */
+  function autoGradeQuestion(q, ans) {
+    const pts = Number(q.points) || 1;
+    if (q.type === 'writing' || q.type === 'speaking') return null; // needs teacher
+    if (ans == null || ans === '') return 0;
+    const accepted = String(q.answer == null ? '' : q.answer).split('/').map(norm).filter(Boolean);
+    if (q.type === 'mcq' || q.type === 'tf') return norm(ans) === norm(q.answer) ? pts : 0;
+    return accepted.includes(norm(ans)) ? pts : 0;
+  }
+
+  function scoreSubmission(a, answers) {
+    let auto = 0, max = 0, needsReview = false;
+    const perQ = {};
+    (a.questions || []).forEach(q => {
+      const pts = Number(q.points) || 1; max += pts;
+      const g = autoGradeQuestion(q, answers ? answers[q.id] : null);
+      if (g === null) needsReview = true; else { auto += g; }
+      perQ[q.id] = g;
+    });
+    if (!(a.questions || []).length) { needsReview = true; max = Number(a.maxPoints) || 100; }
+    return { auto, max, needsReview, perQ };
+  }
+
+  function attendanceStats(store, groupId, studentId, courseId) {
+    const rows = store.all('attendance').filter(r => r.groupId === groupId && (!courseId || !r.courseId || r.courseId === courseId));
+    let P = 0, A = 0, L = 0, E = 0;
+    rows.forEach(r => { const s = r.records && r.records[studentId]; if (s === 'P') P++; else if (s === 'A') A++; else if (s === 'L') L++; else if (s === 'E') E++; });
+    const counted = P + A + L;
+    const pct = counted ? round1(((P + L * 0.5) / counted) * 100) : null;
+    const presence = (P + A + L + E) ? round1(((P + L) / (P + A + L + E)) * 100) : null;
+    return { P, A, L, E, lessons: rows.length, pct, presence };
+  }
+
+  function computeGrades(store, course, student) {
+    const weights = Object.assign({}, DEFAULT_WEIGHTS, course.weights || {});
+    const cat = {};
+    CATEGORIES.forEach(c => { cat[c] = { got: 0, max: 0, items: [] }; });
+    const assigns = store.all('assignments').filter(a => a.courseId === course.id);
+    const subs = store.all('submissions').filter(s => s.studentId === student.id);
+    assigns.forEach(a => {
+      const s = subs.find(x => x.assignmentId === a.id);
+      if (!s || s.score == null || s.status !== 'graded') return;
+      const c = cat[a.category] || cat.homework;
+      c.got += Number(s.score); c.max += Number(s.max || a.maxPoints || 0);
+      c.items.push({ title: a.title, score: s.score, max: s.max || a.maxPoints, date: s.gradedAt });
+    });
+    store.all('marks').filter(m => m.courseId === course.id && m.studentId === student.id).forEach(m => {
+      const c = cat[m.category]; if (!c) return;
+      c.got += Number(m.score); c.max += Number(m.max) || 0;
+      c.items.push({ title: m.title, score: m.score, max: m.max, date: m.date, mark: true });
+    });
+    const att = attendanceStats(store, student.groupId, student.id, course.id);
+    const pctBy = {};
+    CATEGORIES.forEach(c => {
+      if (c === 'attendance') pctBy[c] = att.pct;
+      else pctBy[c] = cat[c].max ? round1(cat[c].got / cat[c].max * 100) : null;
+    });
+    let earned = 0, wAvail = 0, wTotal = 0;
+    CATEGORIES.forEach(c => { const w = Number(weights[c]) || 0; wTotal += w; if (pctBy[c] != null) { earned += w * pctBy[c] / 100; wAvail += w; } });
+    const points = round1(earned); // points earned out of wTotal (100, or less while a part such as the final is not set yet)
+    const part = (keys) => { let got = 0, max = 0; keys.forEach(k => { const w = Number(weights[k]) || 0; max += w; if (pctBy[k] != null) got += w * pctBy[k] / 100; }); return { got: round1(got), max }; };
+    const parts = { joriy: part(CATEGORIES.filter(k => k !== 'midterm' && k !== 'final')), midterm: part(['midterm']), final: part(['final']) };
+    const current = wAvail ? round1(earned / wAvail * 100) : null; // % on what has been assessed so far
+    const ov = store.get('overrides', course.id + '_' + student.id);
+    const final = ov && ov.value != null && ov.value !== '' ? Number(ov.value) : points;
+    return { weights, pctBy, cat, attendance: att, points, current, final, total: wTotal, parts, override: ov || null, letter: letter(ov && ov.value != null && ov.value !== '' ? (wTotal ? final / wTotal * 100 : null) : current) };
+  }
+
+  function letter(n) {
+    if (n == null) return '—';
+    if (n >= 86) return 'A (5)';
+    if (n >= 71) return 'B (4)';
+    if (n >= 56) return 'C (3)';
+    return 'F (2)';
+  }
+
+  function logHistory(ctx, entry) {
+    const h = Object.assign({ id: uid('h'), at: ctx.now(), by: ctx.user && ctx.user.role }, entry);
+    return ctx.store.put('history', h);
+  }
+
+  /* ---------- AI prompt helpers ---------- */
+  const AI_SYSTEM = 'You are an expert university English-language instructional designer (CEFR-aligned). ' +
+    'Students are about 20 years old, at a university in Uzbekistan; they have no coursebook, so every task must be self-contained, with all texts, sentences and answer keys written out in full. ' +
+    'Write original material (never copy published coursebooks). Keep English clear and level-appropriate.';
+
+  function jsonOnly(shape) { return '\n\nReturn ONLY valid JSON (no markdown fences, no comments) with exactly this shape:\n' + shape; }
+
+  const WEEK_SHAPE = '{"title":"","grammar":"","vocabulary":["word"],"objectives":["..."],' +
+    '"lessonPlan":"step-by-step plan with timings for a 80-minute lesson",' +
+    '"days":[{"day":"Lesson 1","title":"","activities":[{"type":"warm-up|grammar|vocabulary|reading|listening|speaking|writing|game","title":"","minutes":10,"content":"full student-facing instructions and all material"}]}],' +
+    '"grammarExercise":{"instructions":"","items":[{"q":"","answer":""}]},' +
+    '"vocabularyExercise":{"instructions":"","items":[{"q":"","answer":""}]},' +
+    '"reading":{"title":"","text":"150-300 word original text","questions":[{"q":"","answer":""}]},' +
+    '"listening":{"script":"a short dialogue or monologue to be read aloud by the teacher or text-to-speech","questions":[{"q":"","answer":""}]},' +
+    '"speaking":["prompt"],"writing":{"task":"","words":120},' +
+    '"worksheet":"a printable worksheet in plain text with numbered tasks",' +
+    '"quiz":[{"type":"mcq","q":"","options":["","","",""],"answer":""}],' +
+    '"homework":"","game":{"type":"matching","items":[{"q":"","a":""}]}}';
+
+  /* ---------- API ---------- */
+  const api = {};
+
+  api.meta = async () => ({ CATEGORIES, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT });
+
+  api.me = async (ctx) => {
+    authed(ctx);
+    const settings = ctx.store.get('settings', 'main') || {};
+    if (ctx.user.role === 'teacher') return { role: 'teacher', name: settings.teacherName || 'Teacher', settings };
+    const s = ctx.store.get('students', ctx.user.studentId);
+    const g = s && ctx.store.get('groups', s.groupId);
+    return { role: 'student', name: s ? s.name : 'Student', student: s && pick(s, ['id', 'name', 'username', 'groupId']), group: g || null, settings: pick(settings, ['institution', 'teacherName']) };
+  };
+
+  api.saveSettings = async (ctx, a) => {
+    teacher(ctx);
+    const cur = ctx.store.get('settings', 'main') || { id: 'main' };
+    const next = Object.assign(cur, pick(a, ['teacherName', 'institution', 'semester', 'lang']));
+    await ctx.store.put('settings', next); return next;
+  };
+
+  /* groups */
+  api.groups = async (ctx) => {
+    authed(ctx);
+    const list = ctx.store.all('groups').sort((a, b) => String(a.name).localeCompare(b.name));
+    if (ctx.user.role === 'student') return list.filter(g => g.id === ctx.user.groupId);
+    const studs = ctx.store.all('students');
+    return list.map(g => Object.assign({}, g, { count: studs.filter(s => s.groupId === g.id).length }));
+  };
+  api.saveGroup = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.name) throw err('Group name is required');
+    const cur = a.id ? ctx.store.get('groups', a.id) : null;
+    const g = Object.assign(cur || { id: uid('g'), createdAt: ctx.now() }, pick(a, ['name', 'code', 'faculty', 'schedule', 'room']));
+    await ctx.store.put('groups', g); return g;
+  };
+  api.removeGroup = async (ctx, a) => {
+    teacher(ctx);
+    if (ctx.store.all('students').some(s => s.groupId === a.id)) throw err('Move or remove the students in this group first');
+    await ctx.store.del('groups', a.id); return true;
+  };
+
+  /* students */
+  function publicStudent(s) { return pick(s, ['id', 'name', 'username', 'groupId', 'email', 'phone', 'notes', 'initialPassword', 'active', 'createdAt']); }
+  api.students = async (ctx, a) => {
+    teacher(ctx);
+    let list = ctx.store.all('students');
+    if (a && a.groupId) list = list.filter(s => s.groupId === a.groupId);
+    return list.sort((x, y) => x.name.localeCompare(y.name)).map(publicStudent);
+  };
+  async function uniqueUsername(ctx, base) {
+    const taken = new Set(ctx.store.all('students').map(s => s.username));
+    let u = base, i = 1; while (taken.has(u)) { i++; u = base + i; } return u;
+  }
+  api.saveStudent = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.name || !a.groupId) throw err('Name and group are required');
+    const cur = a.id ? ctx.store.get('students', a.id) : null;
+    const s = Object.assign(cur || { id: uid('s'), createdAt: ctx.now(), active: true }, pick(a, ['name', 'groupId', 'email', 'phone', 'notes', 'active']));
+    if (a.username && a.username !== s.username) {
+      if (ctx.store.all('students').some(x => x.username === a.username && x.id !== s.id)) throw err('That login is already taken');
+      s.username = a.username;
+    }
+    if (!s.username) s.username = await uniqueUsername(ctx, slug(s.name));
+    if (!cur) { s.initialPassword = randomPassword(); s.pwHash = await ctx.hash(s.initialPassword); }
+    await ctx.store.put('students', s); return publicStudent(s);
+  };
+  api.addStudentsBulk = async (ctx, a) => {
+    teacher(ctx);
+    const names = String(a.names || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const out = [];
+    for (const n of names) out.push(await api.saveStudent(ctx, { name: n, groupId: a.groupId }));
+    return out;
+  };
+  api.resetPassword = async (ctx, a) => {
+    teacher(ctx);
+    const s = ctx.store.get('students', a.id); if (!s) throw err('Student not found');
+    s.initialPassword = randomPassword(); s.pwHash = await ctx.hash(s.initialPassword);
+    await ctx.store.put('students', s); return publicStudent(s);
+  };
+  api.removeStudent = async (ctx, a) => {
+    teacher(ctx);
+    await ctx.store.del('students', a.id);
+    for (const sub of ctx.store.all('submissions').filter(x => x.studentId === a.id)) await ctx.store.del('submissions', sub.id);
+    return true;
+  };
+
+  /* courses */
+  function courseVisible(ctx, c) { return ctx.user.role === 'teacher' || ((c.groupIds || []).includes(ctx.user.groupId) && c.status !== 'draft'); }
+  api.courses = async (ctx) => {
+    authed(ctx);
+    return ctx.store.all('courses').filter(c => courseVisible(ctx, c)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+      .map(c => Object.assign({}, c, { weekCount: ctx.store.all('weeks').filter(w => w.courseId === c.id).length }));
+  };
+  api.course = async (ctx, a) => {
+    authed(ctx);
+    const c = ctx.store.get('courses', a.id); if (!c || !courseVisible(ctx, c)) throw err('Course not found', 'not_found');
+    let weeks = ctx.store.all('weeks').filter(w => w.courseId === c.id).sort((x, y) => x.n - y.n);
+    if (ctx.user.role === 'student') weeks = weeks.filter(w => w.published).map(w => { const x = Object.assign({}, w); delete x.lessonPlan; return x; });
+    return { course: c, weeks };
+  };
+  api.saveCourse = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.name) throw err('Course name is required');
+    const cur = a.id ? ctx.store.get('courses', a.id) : null;
+    const c = Object.assign(cur || { id: uid('c'), createdAt: ctx.now(), status: 'active', weights: Object.assign({}, DEFAULT_WEIGHTS) },
+      pick(a, ['name', 'level', 'weeks', 'groupIds', 'startDate', 'description', 'topics', 'objectives', 'competencies', 'status', 'weights']));
+    if (a.weights) {
+      const sum = CATEGORIES.reduce((s, k) => s + (Number(a.weights[k]) || 0), 0);
+      if (sum <= 0 || Math.round(sum) > 100) throw err('Grade weights must add up to 100 or less (now ' + sum + ')');
+      if (cur) await logHistory(ctx, { entity: 'weights', courseId: c.id, change: 'Grade weights changed', before: cur.weights, after: a.weights });
+    }
+    await ctx.store.put('courses', c); return c;
+  };
+  api.removeCourse = async (ctx, a) => {
+    teacher(ctx);
+    for (const w of ctx.store.all('weeks').filter(x => x.courseId === a.id)) await ctx.store.del('weeks', w.id);
+    await ctx.store.del('courses', a.id); return true;
+  };
+
+  /* weeks / curriculum */
+  api.saveWeek = async (ctx, a) => {
+    teacher(ctx);
+    const cur = a.id ? ctx.store.get('weeks', a.id) : null;
+    const w = Object.assign(cur || { id: uid('w'), createdAt: ctx.now(), published: false }, a);
+    if (!w.courseId) throw err('courseId missing');
+    w.n = Number(w.n) || 1; w.updatedAt = ctx.now();
+    await ctx.store.put('weeks', w); return w;
+  };
+  api.removeWeek = async (ctx, a) => { teacher(ctx); await ctx.store.del('weeks', a.id); return true; };
+  api.publishWeek = async (ctx, a) => {
+    teacher(ctx);
+    const w = ctx.store.get('weeks', a.id); if (!w) throw err('Week not found');
+    w.published = !!a.published; await ctx.store.put('weeks', w); return w;
+  };
+
+  api.aiOutline = async (ctx, a) => {
+    teacher(ctx);
+    const weeks = clamp(a.weeks || 16, 1, 30);
+    const prompt = 'Design a ' + weeks + '-week university English course.\n' +
+      'Course: ' + (a.name || 'General English') + '\nCEFR level: ' + (a.level || 'A2') +
+      '\nWeekly topics given by the teacher (use them in order where provided; invent sensible ones for missing weeks):\n' + (a.topics || '(none — choose a coherent progression)') +
+      '\nLearning objectives: ' + (a.objectives || '—') + '\nRequired competencies: ' + (a.competencies || '—') +
+      '\nWeek ' + Math.ceil(weeks / 2) + ' must be a revision + MIDTERM exam week and week ' + weeks + ' a revision + FINAL exam week.' +
+      jsonOnly('{"weeks":[{"n":1,"title":"","grammar":"","vocabulary":"topic words, comma separated","objectives":"one sentence","exam":"none|midterm|final"}]}');
+    const r = await ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 8000 });
+    return (r && r.weeks) || [];
+  };
+
+  api.aiWeek = async (ctx, a) => {
+    teacher(ctx);
+    const c = ctx.store.get('courses', a.courseId); if (!c) throw err('Course not found');
+    const o = a.outline || {};
+    const prompt = 'Course: ' + c.name + ' (CEFR ' + (c.level || 'A2') + '). Course objectives: ' + (c.objectives || '—') + '. Competencies: ' + (c.competencies || '—') + '.\n' +
+      'Write the complete materials for WEEK ' + o.n + ': "' + (o.title || '') + '". Grammar focus: ' + (o.grammar || 'choose') + '. Vocabulary: ' + (o.vocabulary || 'choose') + '. Objective: ' + (o.objectives || '') + '.\n' +
+      'There are 2 lessons of 80 minutes this week. Include 10 grammar items, 10 vocabulary items, a reading with 5 questions, a listening script with 5 questions, ' +
+      '4 speaking prompts, a writing task, a worksheet, a 10-question quiz (mcq with 4 options, answer = exact option text), homework, and a game with 8 items.' +
+      (o.exam === 'midterm' ? ' This is the MIDTERM week: the quiz must be a 20-question midterm exam covering all previous weeks.' : '') +
+      (o.exam === 'final' ? ' This is the FINAL week: the quiz must be a 25-question final exam covering the whole course.' : '') +
+      jsonOnly(WEEK_SHAPE);
+    const r = await ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 16000 });
+    const existing = ctx.store.all('weeks').find(w => w.courseId === c.id && w.n === Number(o.n));
+    const w = Object.assign(existing || { id: uid('w'), courseId: c.id, createdAt: ctx.now(), published: false }, r || {}, { n: Number(o.n), exam: o.exam || 'none', courseId: c.id, aiGenerated: true, updatedAt: ctx.now() });
+    if (!w.title) w.title = o.title || ('Week ' + o.n);
+    await ctx.store.put('weeks', w); return w;
+  };
+
+  /* turn a generated week into real, publishable items */
+  api.weekToItems = async (ctx, a) => {
+    teacher(ctx);
+    const w = ctx.store.get('weeks', a.weekId); if (!w) throw err('Week not found');
+    const made = [];
+    const qid = () => uid('q');
+    if (a.quiz && w.quiz && w.quiz.length) {
+      const cat = w.exam === 'midterm' ? 'midterm' : w.exam === 'final' ? 'final' : 'quiz';
+      const qs = w.quiz.map(q => ({ id: qid(), type: q.options && q.options.length ? (q.options.length === 2 ? 'tf' : 'mcq') : 'gap', q: q.q, options: q.options || [], answer: q.answer, points: 1 }));
+      made.push(await api.saveAssignment(ctx, { courseId: w.courseId, week: w.n, category: cat, title: 'Week ' + w.n + (cat === 'quiz' ? ' quiz: ' : ' ' + cat + ': ') + (w.title || ''), instructions: 'Choose the correct answer.', questions: qs, maxPoints: qs.length }));
+    }
+    if (a.exercises) {
+      const items = [];
+      if (w.grammarExercise && w.grammarExercise.items) w.grammarExercise.items.forEach(i => items.push({ id: qid(), type: 'gap', q: i.q, answer: i.answer, points: 1 }));
+      if (w.vocabularyExercise && w.vocabularyExercise.items) w.vocabularyExercise.items.forEach(i => items.push({ id: qid(), type: 'gap', q: i.q, answer: i.answer, points: 1 }));
+      if (items.length) made.push(await api.saveAssignment(ctx, { courseId: w.courseId, week: w.n, category: 'daily', title: 'Week ' + w.n + ' grammar & vocabulary practice', instructions: ((w.grammarExercise || {}).instructions || '') + ' ' + ((w.vocabularyExercise || {}).instructions || ''), questions: items, maxPoints: items.length }));
+      if (w.reading && w.reading.text) {
+        const rq = (w.reading.questions || []).map(i => ({ id: qid(), type: 'short', q: i.q, answer: i.answer, points: 2 }));
+        made.push(await api.saveAssignment(ctx, { courseId: w.courseId, week: w.n, category: 'worksheet', title: 'Week ' + w.n + ' reading: ' + (w.reading.title || ''), instructions: 'Read the text and answer the questions.', passage: w.reading.text, questions: rq, maxPoints: rq.length * 2 }));
+      }
+    }
+    if (a.homework && (w.homework || w.writing)) {
+      const qs = [{ id: qid(), type: 'writing', q: (w.writing && w.writing.task) || w.homework, points: 10 }];
+      made.push(await api.saveAssignment(ctx, { courseId: w.courseId, week: w.n, category: 'homework', title: 'Week ' + w.n + ' homework', instructions: w.homework || '', questions: qs, maxPoints: 10 }));
+    }
+    if (a.game && w.game && w.game.items && w.game.items.length) {
+      made.push(await api.saveGame(ctx, { courseId: w.courseId, week: w.n, type: w.game.type && GAME_TYPES.includes(w.game.type) ? w.game.type : 'matching', title: 'Week ' + w.n + ': ' + (w.title || 'game'), items: w.game.items.map(i => ({ q: i.q, a: i.a, options: i.options || [] })), published: false }));
+    }
+    return made;
+  };
+
+  /* assignments */
+  function assignmentVisible(ctx, a) {
+    if (ctx.user.role === 'teacher') return true;
+    if (!a.published) return false;
+    const c = ctx.store.get('courses', a.courseId);
+    return c && courseVisible(ctx, c);
+  }
+  function stripAnswers(a) {
+    const x = Object.assign({}, a);
+    x.questions = (a.questions || []).map(q => { const y = Object.assign({}, q); delete y.answer; return y; });
+    return x;
+  }
+  api.assignments = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('assignments').filter(x => assignmentVisible(ctx, x));
+    if (a && a.courseId) list = list.filter(x => x.courseId === a.courseId);
+    list.sort((x, y) => (x.week || 0) - (y.week || 0) || String(x.createdAt).localeCompare(String(y.createdAt)));
+    if (ctx.user.role === 'teacher') {
+      const subs = ctx.store.all('submissions');
+      return list.map(x => Object.assign({}, x, { submitted: subs.filter(s => s.assignmentId === x.id).length, toReview: subs.filter(s => s.assignmentId === x.id && s.status !== 'graded').length }));
+    }
+    const mine = ctx.store.all('submissions').filter(s => s.studentId === ctx.user.studentId);
+    return list.map(x => { const s = mine.find(m => m.assignmentId === x.id); const y = stripAnswers(x); y.mySubmission = s ? pick(s, ['status', 'score', 'max', 'submittedAt']) : null; return y; });
+  };
+  api.assignment = async (ctx, a) => {
+    authed(ctx);
+    const x = ctx.store.get('assignments', a.id); if (!x || !assignmentVisible(ctx, x)) throw err('Task not found', 'not_found');
+    if (ctx.user.role === 'teacher') return x;
+    const s = ctx.store.all('submissions').find(m => m.assignmentId === x.id && m.studentId === ctx.user.studentId);
+    const out = s && s.status === 'graded' ? x : stripAnswers(x);
+    return Object.assign({}, out, { mySubmission: s || null });
+  };
+  api.saveAssignment = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.title || !a.courseId) throw err('Title and course are required');
+    const cur = a.id ? ctx.store.get('assignments', a.id) : null;
+    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit']));
+    x.questions = (x.questions || []).map(q => Object.assign({ id: uid('q'), points: 1 }, q));
+    const qMax = x.questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
+    x.maxPoints = x.questions.length ? qMax : (Number(x.maxPoints) || 10);
+    if (!CATEGORIES.includes(x.category) || x.category === 'attendance') x.category = 'homework';
+    await ctx.store.put('assignments', x); return x;
+  };
+  api.removeAssignment = async (ctx, a) => {
+    teacher(ctx);
+    for (const s of ctx.store.all('submissions').filter(x => x.assignmentId === a.id)) await ctx.store.del('submissions', s.id);
+    await ctx.store.del('assignments', a.id); return true;
+  };
+  api.aiQuiz = async (ctx, a) => {
+    teacher(ctx);
+    const n = clamp(a.count || 10, 3, 40);
+    const types = a.types || 'mcq, gap, tf';
+    const prompt = 'Create ' + n + ' assessment questions for CEFR ' + (a.level || 'A2') + ' learners on: ' + (a.topic || 'general English') + '. Purpose: ' + (a.category || 'quiz') + '.\n' +
+      'Mix these question types: ' + types + '. mcq = 4 options, answer = exact option text; tf = options ["True","False"]; gap = sentence with ____ and answer (alternatives separated by /); short = short answer; writing = open writing task (no answer).' +
+      (a.withPassage ? ' Also write an original reading passage (150-250 words) that the questions are based on.' : '') +
+      jsonOnly('{"title":"","instructions":"","passage":"","questions":[{"type":"mcq","q":"","options":["","","",""],"answer":"","points":1}]}');
+    return ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 8000 });
+  };
+
+  /* ready A1 course for IUSI (shared/a1-course.js) */
+  api.loadA1Course = async (ctx, a) => {
+    teacher(ctx);
+    const A1 = (typeof root !== 'undefined' && root.A1Course) || (typeof require === 'function' ? require('./a1-course.js') : null);
+    if (!A1) throw err('A1 course data is missing');
+    return A1.seed(api, ctx, a || {});
+  };
+  /* AI pre-checks every open answer that is waiting; the teacher still approves each score */
+  api.aiCheckAll = async (ctx, a) => {
+    teacher(ctx);
+    const list = ctx.store.all('submissions').filter(s => s.status === 'pending_review' && !s.aiFeedback).slice(0, clamp((a && a.limit) || 15, 1, 40));
+    let done = 0, failed = 0;
+    for (const s of list) { try { await api.aiFeedback(ctx, { id: s.id }); done++; } catch (e) { failed++; } }
+    const left = ctx.store.all('submissions').filter(s => s.status === 'pending_review' && !s.aiFeedback).length;
+    return { done, failed, left };
+  };
+
+  /* submissions */
+  api.submit = async (ctx, a) => {
+    authed(ctx);
+    if (ctx.user.role !== 'student') throw err('Only students submit work');
+    const x = ctx.store.get('assignments', a.assignmentId); if (!x || !assignmentVisible(ctx, x)) throw err('Task not found');
+    let s = ctx.store.all('submissions').find(m => m.assignmentId === x.id && m.studentId === ctx.user.studentId);
+    if (s && s.status === 'graded') throw err('This task is already graded');
+    const sc = scoreSubmission(x, a.answers || {});
+    s = Object.assign(s || { id: uid('sub'), assignmentId: x.id, studentId: ctx.user.studentId, courseId: x.courseId }, {
+      answers: a.answers || {}, text: a.text || '', fileUrl: a.fileUrl || '', fileName: a.fileName || '', submittedAt: ctx.now(),
+      autoScore: sc.auto, perQ: sc.perQ, max: sc.max, late: !!(x.due && today() > x.due)
+    });
+    if (sc.needsReview || a.text || a.fileUrl) { s.status = 'pending_review'; s.score = null; }
+    else { s.status = 'graded'; s.score = sc.auto; s.gradedAt = ctx.now(); s.gradedBy = 'auto'; }
+    await ctx.store.put('submissions', s);
+    if (s.status === 'graded') await logHistory(ctx, { entity: 'submission', studentId: s.studentId, courseId: x.courseId, change: 'Auto-graded: ' + x.title, after: s.score + '/' + s.max });
+    return s;
+  };
+  api.submissions = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('submissions');
+    if (ctx.user.role === 'student') list = list.filter(s => s.studentId === ctx.user.studentId);
+    if (a && a.assignmentId) list = list.filter(s => s.assignmentId === a.assignmentId);
+    if (a && a.status) list = list.filter(s => s.status === a.status);
+    if (a && a.courseId) list = list.filter(s => s.courseId === a.courseId);
+    const studs = ctx.store.all('students');
+    return list.sort((x, y) => String(y.submittedAt).localeCompare(String(x.submittedAt))).map(s => {
+      const st = studs.find(z => z.id === s.studentId); const as = ctx.store.get('assignments', s.assignmentId);
+      const o = Object.assign({}, s, { studentName: st ? st.name : '?', groupId: st && st.groupId, assignmentTitle: as ? as.title : '?', category: as && as.category });
+      if (ctx.user.role === 'student' && s.status !== 'graded') { delete o.aiScore; delete o.aiFeedback; }
+      return o;
+    });
+  };
+  api.grade = async (ctx, a) => {
+    teacher(ctx);
+    const s = ctx.store.get('submissions', a.id); if (!s) throw err('Submission not found');
+    const before = s.score;
+    s.score = clamp(a.score, 0, s.max || 100); s.status = 'graded'; s.teacherFeedback = a.feedback != null ? a.feedback : s.teacherFeedback;
+    s.gradedAt = ctx.now(); s.gradedBy = 'teacher'; if (a.approvedAi) s.aiApproved = true;
+    await ctx.store.put('submissions', s);
+    const as = ctx.store.get('assignments', s.assignmentId);
+    await logHistory(ctx, { entity: 'submission', studentId: s.studentId, courseId: s.courseId, change: (a.approvedAi ? 'AI score approved: ' : 'Graded by teacher: ') + (as ? as.title : ''), before: before == null ? '—' : before + '/' + s.max, after: s.score + '/' + s.max });
+    return s;
+  };
+  api.reopen = async (ctx, a) => {
+    teacher(ctx);
+    const s = ctx.store.get('submissions', a.id); if (!s) throw err('Submission not found');
+    s.status = 'pending_review'; await ctx.store.put('submissions', s); return s;
+  };
+  api.aiFeedback = async (ctx, a) => {
+    teacher(ctx);
+    const s = ctx.store.get('submissions', a.id); if (!s) throw err('Submission not found');
+    const x = ctx.store.get('assignments', s.assignmentId);
+    const c = x && ctx.store.get('courses', x.courseId);
+    const writing = (x.questions || []).filter(q => q.type === 'writing' || q.type === 'short' || q.type === 'speaking')
+      .map(q => 'TASK: ' + q.q + '\nSTUDENT ANSWER: ' + ((s.answers || {})[q.id] || '')).join('\n\n') + (s.text ? '\n\nSUBMITTED TEXT:\n' + s.text : '');
+    const prompt = 'Assess this student work for a CEFR ' + ((c && c.level) || 'A2') + ' university English course. Task title: ' + x.title + '. Instructions: ' + (x.instructions || '') + '.\n' +
+      'Maximum points for the open part: ' + (s.max - (s.autoScore || 0) > 0 ? s.max - (s.autoScore || 0) : s.max) + '. Auto-graded part already earned: ' + (s.autoScore || 0) + '.\n\n' + writing +
+      '\n\nGive balanced, encouraging feedback for a 20-year-old learner: strengths, 3 specific corrections (quote the error and give the correction), and one next step. Suggest a TOTAL score out of ' + s.max + ' (including the auto-graded part).' +
+      jsonOnly('{"score":0,"feedback":"","corrections":[{"error":"","correction":"","why":""}]}');
+    const r = await ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 4000 });
+    s.aiScore = clamp(r.score, 0, s.max); s.aiFeedback = r.feedback + ((r.corrections || []).length ? '\n\n' + r.corrections.map(k => '• "' + k.error + '" → "' + k.correction + '"' + (k.why ? ' (' + k.why + ')' : '')).join('\n') : '');
+    s.status = 'pending_review'; // AI scores always wait for the teacher
+    await ctx.store.put('submissions', s); return s;
+  };
+
+  /* manual marks (participation, offline worksheets, oral exams...) */
+  api.marks = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('marks');
+    if (ctx.user.role === 'student') list = list.filter(m => m.studentId === ctx.user.studentId);
+    if (a && a.courseId) list = list.filter(m => m.courseId === a.courseId);
+    if (a && a.studentId) list = list.filter(m => m.studentId === a.studentId);
+    return list.sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  };
+  api.saveMarks = async (ctx, a) => {
+    teacher(ctx);
+    const out = [];
+    for (const r of a.rows || []) {
+      if (r.score === '' || r.score == null) continue;
+      const m = { id: r.id || uid('m'), courseId: a.courseId, studentId: r.studentId, category: a.category, title: a.title || a.category, score: clamp(r.score, 0, a.max || 10), max: Number(a.max) || 10, date: a.date || today() };
+      await ctx.store.put('marks', m); out.push(m);
+      await logHistory(ctx, { entity: 'mark', studentId: r.studentId, courseId: a.courseId, change: a.category + ': ' + m.title, after: m.score + '/' + m.max });
+    }
+    return out;
+  };
+  api.removeMark = async (ctx, a) => { teacher(ctx); await ctx.store.del('marks', a.id); return true; };
+
+  /* attendance */
+  api.attendance = async (ctx, a) => {
+    teacher(ctx);
+    const id = a.groupId + '_' + a.date + (a.slot ? '_' + a.slot : '');
+    return ctx.store.get('attendance', id) || { id, groupId: a.groupId, date: a.date, courseId: a.courseId || '', records: {} };
+  };
+  api.saveAttendance = async (ctx, a) => {
+    teacher(ctx);
+    const id = a.groupId + '_' + a.date + (a.slot ? '_' + a.slot : '');
+    const rec = { id, groupId: a.groupId, date: a.date, courseId: a.courseId || '', topic: a.topic || '', records: {} };
+    Object.keys(a.records || {}).forEach(k => { if (ATT.includes(a.records[k])) rec.records[k] = a.records[k]; });
+    await ctx.store.put('attendance', rec); return rec;
+  };
+  api.attendanceRegister = async (ctx, a) => {
+    teacher(ctx);
+    const rows = ctx.store.all('attendance').filter(r => r.groupId === a.groupId).sort((x, y) => x.date.localeCompare(y.date));
+    const studs = ctx.store.all('students').filter(s => s.groupId === a.groupId).sort((x, y) => x.name.localeCompare(y.name));
+    return { lessons: rows.map(r => ({ id: r.id, date: r.date, topic: r.topic })), students: studs.map(s => ({ id: s.id, name: s.name, marks: rows.map(r => r.records[s.id] || ''), stats: attendanceStats(ctx.store, a.groupId, s.id) })) };
+  };
+
+  /* gradebook */
+  api.gradebook = async (ctx, a) => {
+    teacher(ctx);
+    const c = ctx.store.get('courses', a.courseId); if (!c) throw err('Course not found');
+    let studs = ctx.store.all('students').filter(s => (c.groupIds || []).includes(s.groupId));
+    if (a.groupId) studs = studs.filter(s => s.groupId === a.groupId);
+    studs.sort((x, y) => x.name.localeCompare(y.name));
+    return { course: c, rows: studs.map(s => Object.assign({ student: publicStudent(s) }, computeGrades(ctx.store, c, s))) };
+  };
+  api.setOverride = async (ctx, a) => {
+    teacher(ctx);
+    const id = a.courseId + '_' + a.studentId;
+    const cur = ctx.store.get('overrides', id);
+    const before = cur && cur.value != null ? cur.value : 'auto';
+    if (a.value === '' || a.value == null) { await ctx.store.del('overrides', id); }
+    else await ctx.store.put('overrides', { id, courseId: a.courseId, studentId: a.studentId, value: clamp(a.value, 0, 100), reason: a.reason || '', at: ctx.now() });
+    await logHistory(ctx, { entity: 'final', studentId: a.studentId, courseId: a.courseId, change: 'Final grade correction' + (a.reason ? ': ' + a.reason : ''), before, after: a.value === '' || a.value == null ? 'auto' : a.value });
+    return true;
+  };
+  api.history = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('history');
+    if (ctx.user.role === 'student') list = list.filter(h => h.studentId === ctx.user.studentId);
+    if (a && a.studentId) list = list.filter(h => h.studentId === a.studentId);
+    if (a && a.courseId) list = list.filter(h => h.courseId === a.courseId);
+    const studs = ctx.store.all('students');
+    return list.sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, a && a.limit || 300)
+      .map(h => Object.assign({}, h, { studentName: (studs.find(s => s.id === h.studentId) || {}).name || '' }));
+  };
+
+  /* materials */
+  api.materials = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('materials');
+    if (ctx.user.role === 'student') list = list.filter(m => m.published !== false && (!m.courseId || courseVisible(ctx, ctx.store.get('courses', m.courseId) || { groupIds: [] })));
+    if (a && a.courseId) list = list.filter(m => m.courseId === a.courseId);
+    return list.sort((x, y) => (x.week || 0) - (y.week || 0) || String(y.createdAt).localeCompare(String(x.createdAt)));
+  };
+  api.saveMaterial = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.title) throw err('Title is required');
+    const cur = a.id ? ctx.store.get('materials', a.id) : null;
+    const m = Object.assign(cur || { id: uid('mat'), createdAt: ctx.now(), published: true }, pick(a, ['title', 'type', 'url', 'fileName', 'courseId', 'week', 'description', 'text', 'published', 'size']));
+    await ctx.store.put('materials', m); return m;
+  };
+  api.removeMaterial = async (ctx, a) => { teacher(ctx); await ctx.store.del('materials', a.id); return true; };
+
+  /* games */
+  api.games = async (ctx, a) => {
+    authed(ctx);
+    let list = ctx.store.all('games');
+    if (ctx.user.role === 'student') list = list.filter(g => g.published && (!g.courseId || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
+    if (a && a.courseId) list = list.filter(g => g.courseId === a.courseId);
+    return list.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+  };
+  api.saveGame = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.title) throw err('Title is required');
+    if (!GAME_TYPES.includes(a.type)) throw err('Unknown game type');
+    const cur = a.id ? ctx.store.get('games', a.id) : null;
+    const g = Object.assign(cur || { id: uid('gm'), createdAt: ctx.now(), published: false, plays: 0 }, pick(a, ['title', 'type', 'courseId', 'week', 'items', 'published', 'topic', 'level']));
+    g.items = (g.items || []).filter(i => i && i.q);
+    await ctx.store.put('games', g); return g;
+  };
+  api.removeGame = async (ctx, a) => { teacher(ctx); await ctx.store.del('games', a.id); return true; };
+  api.gameResult = async (ctx, a) => {
+    authed(ctx);
+    const g = ctx.store.get('games', a.gameId); if (!g) return false;
+    if (ctx.user.role === 'student') {
+      const r = { id: uid('gr'), gameId: g.id, studentId: ctx.user.studentId, score: Number(a.score) || 0, total: Number(a.total) || 0, at: ctx.now() };
+      await ctx.store.put('gameResults', r);
+    }
+    return true;
+  };
+  const GAME_ITEM_HINT = {
+    matching: 'q = English word or phrase, a = short definition', memory: 'q = word, a = its matching definition or picture-word',
+    wordbuild: 'q = target word (single word), a = short clue/definition', spelling: 'q = word to spell, a = example sentence using it',
+    listening: 'q = word or short sentence to be spoken aloud, a = the same text (what students must type)',
+    sentence: 'q = a correct sentence of 6-10 words (students rebuild the word order), a = translation-free hint',
+    grammar: 'q = grammar question, options = 4 choices, a = correct option text', wheel: 'q = discussion or quiz question, a = model answer',
+    team: 'q = quiz question, options = 4 choices, a = correct option text', battle: 'q = quick-fire question, options = 4 choices, a = correct option',
+    association: 'q = cue word, a = the most closely associated word, options = 4 choices including a',
+    speaking: 'q = 1-minute speaking prompt, a = 3 useful phrases separated by ;'
+  };
+  api.aiGame = async (ctx, a) => {
+    teacher(ctx);
+    const n = clamp(a.count || 10, 4, 30);
+    const prompt = 'Create ' + n + ' items for a classroom "' + a.type + '" game for CEFR ' + (a.level || 'A2') + ' university students. Topic: ' + (a.topic || 'general') + '.\nItem format: ' + (GAME_ITEM_HINT[a.type] || 'q and a') + '.' +
+      jsonOnly('{"title":"","items":[{"q":"","a":"","options":[]}]}');
+    return ctx.ai(AI_SYSTEM, prompt, { json: true, maxTokens: 6000 });
+  };
+
+  /* AI assistant chat (teacher: materials; student: explanations only) */
+  api.aiChat = async (ctx, a) => {
+    authed(ctx);
+    const history = (a.messages || []).slice(-12).map(m => (m.role === 'user' ? 'USER: ' : 'ASSISTANT: ') + m.content).join('\n\n');
+    let sys;
+    if (ctx.user.role === 'teacher') sys = AI_SYSTEM + ' You are the teaching assistant inside the Julia Polyglot learning platform. Produce ready-to-use materials (exercises with answer keys, worksheets, games, activity ideas). Use plain text with clear headings and numbered items; no markdown tables.';
+    else sys = 'You are a friendly English tutor for a university student (CEFR ' + (a.level || 'A2') + '). Explain simply in English, and add a short explanation in ' + (a.lang === 'ru' ? 'Russian' : a.lang === 'uz' ? 'Uzbek' : 'simple English') + ' when it helps. ' +
+      'Never write a whole homework or essay for the student; guide them with hints, examples and questions instead. Keep answers short.';
+    return { text: await ctx.ai(sys, history || a.prompt, { json: false, maxTokens: 6000 }) };
+  };
+
+  /* analytics */
+  api.dashboard = async (ctx) => {
+    authed(ctx);
+    const st = ctx.store;
+    if (ctx.user.role === 'teacher') {
+      const studs = st.all('students');
+      const subs = st.all('submissions');
+      const att = st.all('attendance');
+      let P = 0, T = 0; att.forEach(r => Object.values(r.records || {}).forEach(v => { T++; if (v === 'P' || v === 'L') P++; }));
+      const graded = subs.filter(s => s.status === 'graded' && s.max);
+      return {
+        groups: st.all('groups').length, students: studs.length, courses: st.all('courses').length,
+        toReview: subs.filter(s => s.status === 'pending_review').length,
+        attendancePct: T ? round1(P / T * 100) : null,
+        avgScore: graded.length ? round1(graded.reduce((s, x) => s + x.score / x.max * 100, 0) / graded.length) : null,
+        recent: (await api.submissions(ctx, {})).slice(0, 8),
+        tasks: st.all('assignments').length, materials: st.all('materials').length, games: st.all('games').length
+      };
+    }
+    const me = st.get('students', ctx.user.studentId);
+    const courses = await api.courses(ctx);
+    const tasks = await api.assignments(ctx, {});
+    return {
+      courses, todo: tasks.filter(t => !t.mySubmission).slice(0, 10), done: tasks.filter(t => t.mySubmission).length, total: tasks.length,
+      grades: courses.map(c => ({ course: c.name, courseId: c.id, g: computeGrades(st, c, me) })),
+      attendance: attendanceStats(st, me.groupId, me.id)
+    };
+  };
+
+  function weeklySeries(store, studentIds, courseId) {
+    const subs = store.all('submissions').filter(s => studentIds.includes(s.studentId) && s.status === 'graded' && s.max);
+    const byWeek = {};
+    subs.forEach(s => { const a = store.get('assignments', s.assignmentId); if (!a || (courseId && a.courseId !== courseId)) return; const w = a.week || 0; (byWeek[w] = byWeek[w] || []).push(s.score / s.max * 100); });
+    return Object.keys(byWeek).map(Number).sort((a, b) => a - b).map(w => ({ week: w, avg: round1(byWeek[w].reduce((a, b) => a + b, 0) / byWeek[w].length), n: byWeek[w].length }));
+  }
+
+  api.groupAnalytics = async (ctx, a) => {
+    teacher(ctx);
+    const c = ctx.store.get('courses', a.courseId); if (!c) throw err('Course not found');
+    const gb = await api.gradebook(ctx, { courseId: c.id, groupId: a.groupId });
+    const ids = gb.rows.map(r => r.student.id);
+    const assigns = ctx.store.all('assignments').filter(x => x.courseId === c.id && x.published);
+    const subs = ctx.store.all('submissions').filter(s => ids.includes(s.studentId));
+    const hw = assigns.filter(x => x.category === 'homework');
+    const completion = hw.length && ids.length ? round1(subs.filter(s => hw.some(h => h.id === s.assignmentId)).length / (hw.length * ids.length) * 100) : null;
+    const avg = (f) => { const v = gb.rows.map(f).filter(x => x != null); return v.length ? round1(v.reduce((p, q) => p + q, 0) / v.length) : null; };
+    const catAvg = {}; CATEGORIES.forEach(k => { catAvg[k] = avg(r => r.pctBy[k]); });
+    const dist = { A: 0, B: 0, C: 0, F: 0 }; gb.rows.forEach(r => { dist[r.letter[0]] = (dist[r.letter[0]] || 0) + 1; });
+    return { course: c, total: gb.rows[0] ? gb.rows[0].total : null, rows: gb.rows, catAvg, avgFinal: avg(r => r.final), avgAttendance: avg(r => r.attendance.pct), homeworkCompletion: completion, weekly: weeklySeries(ctx.store, ids, c.id), dist };
+  };
+
+  api.studentAnalytics = async (ctx, a) => {
+    authed(ctx);
+    const sid = ctx.user.role === 'teacher' ? a.studentId : ctx.user.studentId;
+    const s = ctx.store.get('students', sid); if (!s) throw err('Student not found');
+    const courses = ctx.store.all('courses').filter(c => (c.groupIds || []).includes(s.groupId) && (ctx.user.role === 'teacher' || c.status !== 'draft'));
+    const subs = (await api.submissions(ctx, {})).filter(x => x.studentId === sid);
+    return {
+      student: publicStudent(s), group: ctx.store.get('groups', s.groupId),
+      courses: courses.map(c => ({ course: c, g: computeGrades(ctx.store, c, s), weekly: weeklySeries(ctx.store, [sid], c.id) })),
+      submissions: subs, attendance: attendanceStats(ctx.store, s.groupId, sid),
+      games: ctx.store.all('gameResults').filter(r => r.studentId === sid).length,
+      history: (await api.history(ctx, { studentId: sid, limit: 100 }))
+    };
+  };
+
+  const exportsObj = { api, CATEGORIES, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter };
+  if (typeof module !== 'undefined' && module.exports) module.exports = exportsObj;
+  else root.IRMMCore = exportsObj;
+})(typeof window !== 'undefined' ? window : globalThis);

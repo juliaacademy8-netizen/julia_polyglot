@@ -1,0 +1,25 @@
+# Render Blueprint: one web service + one Postgres database.
+# Render → New → Blueprint → pick this repository. Then fill ANTHROPIC_API_KEY.
+services:
+  - type: web
+    name: julia-polyglot
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: julia-polyglot-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MAX_UPLOAD_MB
+        value: "20"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+databases:
+  - name: julia-polyglot-db
+    plan: free

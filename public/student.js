@@ -1,0 +1,133 @@
+/* Student screens: home, courses & weeks, tasks (online exercises), grades, AI tutor, profile. */
+(function () {
+  'use strict';
+  const { esc, icon, $, $$ } = UI;
+  const V = App.views;
+
+  V.home = async function (el) {
+    const d = await App.call('dashboard');
+    el.innerHTML = App.head(t('Hello, {name}!', { name: App.me.name.split(' ').slice(-1)[0] }), (App.me.group ? App.me.group.name + ' · ' : '') + UI.fmtDate(new Date())) +
+      '<div class="kpis">' + App.kpi(t('Tasks to do'), d.todo.length, t('{n} of {m} done', { n: d.done, m: d.total })) + App.kpi(t('Attendance'), UI.pct(d.attendance.pct), t('{p} present · {a} absent', { p: d.attendance.P, a: d.attendance.A })) +
+      d.grades.map(g => App.kpi(g.course, UI.n1(g.g.final) + ' / ' + (g.g.total || 100), g.g.letter + ' · ' + t('Joriy') + ' ' + UI.n1(g.g.parts.joriy.got) + '/' + g.g.parts.joriy.max + (g.g.parts.midterm.max ? ' · Midterm ' + UI.n1(g.g.parts.midterm.got) + '/' + g.g.parts.midterm.max : '') + (g.g.parts.final.max ? ' · Final ' + UI.n1(g.g.parts.final.got) + '/' + g.g.parts.final.max : ''))).join('') + '</div>' +
+      '<div class="grid-2" style="margin-top:16px"><div class="card"><div class="row between"><h2>' + esc(t('To do')) + '</h2><button class="btn sm" data-go="mytasks">' + esc(t('All tasks')) + '</button></div>' +
+      (d.todo.length ? '<div class="stack-sm" style="margin-top:10px">' + d.todo.map(a => '<button class="card click" style="text-align:left;padding:12px" data-task="' + a.id + '"><div class="row between"><b>' + esc(a.title) + '</b><span class="pill info">' + esc(App.catLabel(a.category)) + '</span></div><div class="tiny muted">' + esc(a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : t('No deadline')) + '</div></button>').join('') + '</div>' : '<p class="muted small" style="margin-top:10px">' + esc(t('All done. Well done!')) + '</p>') + '</div>' +
+      '<div class="card"><h2>' + esc(t('My courses')) + '</h2><div class="stack-sm" style="margin-top:10px">' + (d.courses.length ? d.courses.map(c => '<button class="btn" style="justify-content:flex-start" data-course="' + c.id + '">' + icon('book') + esc(c.name) + '</button>').join('') : '<p class="muted small">' + esc(t('You are not in a course yet.')) + '</p>') + '</div>' +
+      '<div class="row" style="margin-top:14px"><button class="btn" data-go="games">' + icon('game') + esc(t('Play a game')) + '</button><button class="btn" data-go="tutor">' + icon('spark') + esc(t('Ask the AI tutor')) + '</button></div></div></div>';
+    $$('[data-go]', el).forEach(b => b.onclick = () => App.go(b.dataset.go));
+    $$('[data-task]', el).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
+    $$('[data-course]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: b.dataset.course }));
+  };
+
+  V.mycourses = async function (el) {
+    const courses = await App.call('courses');
+    if (!courses.length) { el.innerHTML = App.head(t('My courses')) + App.empty(t('You are not in a course yet.')); return; }
+    const cid = App.params.courseId && courses.some(c => c.id === App.params.courseId) ? App.params.courseId : courses[0].id;
+    const [{ course: c, weeks }, mats, tasks, games] = await Promise.all([App.call('course', { id: cid }), App.call('materials', { courseId: cid }), App.call('assignments', { courseId: cid }), App.call('games', { courseId: cid })]);
+    el.innerHTML = App.head(c.name, [c.level, c.description].filter(Boolean).join(' · ')) +
+      (courses.length > 1 ? '<div class="row" style="margin-bottom:12px"><label class="f">' + esc(t('Course')) + App.courseSelect(courses, cid) + '</label></div>' : '') +
+      (weeks.length ? '<div class="stack-sm">' + weeks.map(w => '<div class="week" data-w="' + w.id + '"><div class="week-head"><div class="week-n ' + (w.exam && w.exam !== 'none' ? 'exam' : '') + '">' + w.n + '</div><div class="grow"><b>' + esc(w.title) + '</b><div class="tiny muted">' + esc(w.grammar || '') + '</div></div>' +
+        '<span class="tiny muted">' + esc(t('{n} tasks', { n: tasks.filter(a => Number(a.week) === w.n).length })) + '</span></div></div>').join('') + '</div>'
+        : App.empty(t('No weeks published yet'), t('Your teacher will publish the weekly lessons here.')));
+    if ($('[name=courseId]', el)) $('[name=courseId]', el).onchange = (e) => App.go('mycourses', { courseId: e.target.value });
+    $$('.week', el).forEach(wEl => wEl.querySelector('.week-head').onclick = () => {
+      const open = wEl.querySelector('.week-body'); if (open) { open.remove(); return; }
+      const w = weeks.find(x => x.id === wEl.dataset.w);
+      const wt = tasks.filter(a => Number(a.week) === w.n); const wg = games.filter(g => Number(g.week) === w.n);
+      const body = document.createElement('div'); body.className = 'week-body';
+      body.innerHTML = (wt.length || wg.length ? '<div class="blk"><h4>' + esc(t('This week\'s tasks')) + '</h4><div class="row">' + wt.map(a => '<button class="btn sm ' + (a.mySubmission ? '' : 'primary') + '" data-task="' + a.id + '">' + icon(a.mySubmission ? 'check' : 'task') + esc(a.title) + '</button>').join('') + wg.map(g => '<button class="btn sm" data-play="' + g.id + '">' + icon('game') + esc(g.title) + '</button>').join('') + '</div></div>' : '') +
+        App.renderWeek(w, { materials: mats.filter(m => Number(m.week) === w.n) });
+      wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats);
+      $$('[data-task]', body).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
+      $$('[data-play]', body).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
+    });
+  };
+
+  V.mytasks = async function (el) {
+    const list = await App.call('assignments');
+    const todo = list.filter(a => !a.mySubmission), done = list.filter(a => a.mySubmission);
+    const row = (a) => '<tr class="click" data-task="' + a.id + '"><td><b>' + esc(a.title) + '</b><div class="tiny muted">' + esc(App.catLabel(a.category)) + (a.week ? ' · ' + esc(t('Week {n}', { n: a.week })) : '') + '</div></td><td class="hide-sm num">' + esc(a.due ? UI.fmtDate(a.due) : '—') + '</td><td class="n">' +
+      (a.mySubmission ? (a.mySubmission.status === 'graded' ? '<span class="pill good num">' + UI.n1(a.mySubmission.score) + ' / ' + a.mySubmission.max + '</span>' : '<span class="pill warn">' + esc(t('Waiting for the teacher')) + '</span>') : (a.due && a.due < UI.today() ? '<span class="pill bad">' + esc(t('Overdue')) + '</span>' : '<span class="pill info">' + esc(t('To do')) + '</span>')) + '</td></tr>';
+    el.innerHTML = App.head(t('My tasks'), t('Daily tasks, homework, quizzes and exams.')) +
+      (list.length ? '<h2 style="margin-bottom:8px">' + esc(t('To do')) + ' (' + todo.length + ')</h2>' + (todo.length ? '<div class="tbl-wrap"><table class="tbl"><tbody>' + todo.map(row).join('') + '</tbody></table></div>' : '<p class="muted small">' + esc(t('All done. Well done!')) + '</p>') +
+        '<h2 style="margin:18px 0 8px">' + esc(t('Done')) + ' (' + done.length + ')</h2>' + (done.length ? '<div class="tbl-wrap"><table class="tbl"><tbody>' + done.map(row).join('') + '</tbody></table></div>' : '') : App.empty(t('No tasks yet'), t('Your teacher has not published tasks yet.')));
+    $$('[data-task]', el).forEach(r => r.onclick = () => App.go('dotask', { id: r.dataset.task }));
+  };
+
+  V.dotask = async function (el) {
+    const a = await App.call('assignment', { id: App.params.id });
+    const s = a.mySubmission;
+    const graded = s && s.status === 'graded';
+    const locked = graded;
+    const answers = Object.assign({}, s ? s.answers : {});
+    const qHtml = (q, i) => {
+      const val = answers[q.id] == null ? '' : answers[q.id];
+      let inner = '';
+      if (q.type === 'mcq' || q.type === 'tf') {
+        const opts = q.type === 'tf' ? ['True', 'False'] : (q.options || []);
+        inner = '<div class="stack-sm">' + opts.map((o, k) => {
+          const cls = graded ? (UI.$ && String(o).trim().toLowerCase() === String(q.answer || '').trim().toLowerCase() ? 'right' : (val === o ? 'wrong' : '')) : '';
+          return '<label class="opt ' + cls + '"><input type="radio" name="q_' + q.id + '" value="' + esc(o) + '" ' + (val === o ? 'checked' : '') + (locked ? ' disabled' : '') + '><span>' + esc(q.type === 'tf' ? t(o) : o) + '</span></label>';
+        }).join('') + '</div>';
+      } else if (q.type === 'writing' || q.type === 'speaking') {
+        inner = '<textarea class="i" name="q_' + q.id + '" rows="' + (q.type === 'writing' ? 8 : 4) + '" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(q.type === 'speaking' ? t('Write what you will say, or the link to your video') : t('Write your answer here')) + '">' + esc(val) + '</textarea>' + (q.type === 'writing' ? '<div class="tiny muted" data-wc="' + q.id + '"></div>' : '');
+      } else {
+        inner = '<input class="i" name="q_' + q.id + '" value="' + esc(val) + '" autocomplete="off" ' + (locked ? 'disabled' : '') + '>' + (graded && q.answer ? '<div class="tiny" style="color:var(--good)">' + esc(t('Correct')) + ': ' + esc(q.answer) + '</div>' : '');
+      }
+      const got = s && s.perQ ? s.perQ[q.id] : null;
+      return '<div class="q-card"><div class="row between"><b>' + (i + 1) + '. ' + esc(q.q) + '</b><span class="tiny muted num">' + (graded && got != null ? got + ' / ' : '') + esc(q.points || 1) + ' ' + esc(t('pts')) + '</span></div>' + inner + '</div>';
+    };
+    el.innerHTML = '<button class="btn ghost sm" id="back" style="margin-bottom:10px">← ' + esc(t('My tasks')) + '</button>' +
+      App.head(a.title, [App.catLabel(a.category), a.week ? t('Week {n}', { n: a.week }) : '', a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : '', t('{n} points', { n: a.maxPoints })].filter(Boolean).join(' · ')) +
+      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
+      (a.timeLimit && !s ? '<div class="notice" style="margin-bottom:14px">' + esc(t('Time limit: {n} minutes.', { n: a.timeLimit })) + ' <b id="clock"></b></div>' : '') +
+      '<form id="tf" class="stack">' + (a.instructions ? '<p class="prose">' + esc(a.instructions) + '</p>' : '') +
+      (a.mediaUrl ? '<div>' + (/\.(mp3|wav|m4a|ogg)(\?|$)/i.test(a.mediaUrl) ? '<audio controls src="' + esc(a.mediaUrl) + '" style="width:100%"></audio>' : /\.(mp4|webm)(\?|$)/i.test(a.mediaUrl) ? '<video controls src="' + esc(a.mediaUrl) + '" style="width:100%;border-radius:10px"></video>' : '<a class="btn" href="' + esc(a.mediaUrl) + '" target="_blank" rel="noopener">' + icon('play') + esc(t('Open the video / audio')) + '</a>') + '</div>' : '') +
+      (a.passage ? '<div class="prose-box">' + esc(a.passage) + '</div><div><button type="button" class="btn sm" data-say="' + esc(a.passage) + '">' + icon('sound') + esc(t('Read aloud')) + '</button></div>' : '') +
+      (a.questions || []).map(qHtml).join('') +
+      ((a.allowFile || !(a.questions || []).length) ? '<div class="q-card"><b>' + esc(t('Your work')) + '</b><textarea class="i" name="text" rows="6" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(t('Write here, or attach a file below')) + '">' + esc(s ? s.text || '' : '') + '</textarea>' +
+        (locked ? (s && s.fileUrl ? '<a href="' + esc(s.fileUrl) + '" target="_blank" rel="noopener">' + esc(s.fileName || t('Open file')) + '</a>' : '') : '<div class="row"><input type="file" id="tfile"><span class="tiny muted">' + esc(s && s.fileName ? s.fileName : '') + '</span></div>') + '</div>' : '') +
+      (locked ? '' : '<div class="row"><button class="btn primary lg" id="send">' + icon('send') + esc(s ? t('Send again') : t('Hand in')) + '</button><span class="tiny muted">' + esc(t('Answers are saved when you hand in.')) + '</span></div>') + '</form>';
+    $('#back').onclick = () => App.go('mytasks');
+    App.bindSay(el);
+    $$('[data-wc]', el).forEach(d => { const ta = $('[name=q_' + d.dataset.wc + ']', el); const upd = () => { d.textContent = t('{n} words', { n: (ta.value.trim().match(/\S+/g) || []).length }); }; ta.addEventListener('input', upd); upd(); });
+    if ($('#clock')) {
+      let left = a.timeLimit * 60; const tick = () => { if (!$('#clock')) return clearInterval(iv); left--; $('#clock').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); if (left <= 0) { clearInterval(iv); UI.toast(t('Time is up. Your answers are being handed in.')); $('#send').click(); } };
+      const iv = setInterval(tick, 1000); tick();
+    }
+    if (locked) return;
+    $('#tf').onsubmit = (e) => {
+      e.preventDefault();
+      UI.busy($('#send'), async () => {
+        const f = UI.form($('#tf')); const ans = {};
+        (a.questions || []).forEach(q => { if (f['q_' + q.id] != null) ans[q.id] = f['q_' + q.id]; });
+        const unanswered = (a.questions || []).filter(q => !ans[q.id]).length;
+        if (unanswered && !await UI.confirm(t('{n} questions have no answer. Hand in anyway?', { n: unanswered }), t('Hand in'))) return;
+        const payload = { assignmentId: a.id, answers: ans, text: f.text || '' };
+        const file = $('#tfile') && $('#tfile').files[0];
+        if (file) { const up = await Platform.upload(file); payload.fileUrl = up.url; payload.fileName = up.name; }
+        else if (s && s.fileUrl) { payload.fileUrl = s.fileUrl; payload.fileName = s.fileName; }
+        const r = await App.call('submit', payload);
+        UI.toast(r.status === 'graded' ? t('Done! Your score: {s} / {m}', { s: UI.n1(r.score), m: r.max }) : t('Handed in. Your teacher will check it.'));
+        App.go('dotask', { id: a.id });
+      }, t('Sending…'));
+    };
+  };
+
+  V.mygrades = async function (el) { await App.studentReport(el, App.me.student.id, false); };
+
+  V.tutor = async function (el) {
+    const courses = await App.call('courses');
+    App.chatView(el, {
+      key: 'studentChat', title: t('AI tutor'), sub: t('Ask about grammar, words or your homework. The tutor explains and gives hints, but will not do the homework for you.'),
+      level: (courses[0] || {}).level, placeholder: t('For example: When do I use "has been" and "was"?'), emptyText: t('Ask anything about English.'),
+      chips: [t('Explain present perfect with examples'), t('What is the difference between "make" and "do"?'), t('Check my sentence: "I am agree with you"'), t('Give me 5 practice questions on articles')]
+    });
+  };
+
+  V.profile = async function (el) {
+    el.innerHTML = App.head(t('Profile')) + '<div class="grid-2"><div class="card stack"><h2>' + esc(App.me.name) + '</h2><p class="muted">' + esc((App.me.group || {}).name || '') + '</p><p class="small">' + esc(t('Login')) + ': <b>' + esc(App.me.student.username) + '</b></p>' +
+      '<p class="small muted">' + esc(t('Teacher')) + ': ' + esc((App.me.settings || {}).teacherName || '') + '</p></div>' +
+      (Platform.mode === 'server' ? '<div class="card stack"><h2>' + esc(t('Change password')) + '</h2><label class="f">' + esc(t('Current password')) + '<input class="i" type="password" id="op" autocomplete="current-password"></label><label class="f">' + esc(t('New password')) + '<input class="i" type="password" id="np" autocomplete="new-password"></label><div><button class="btn primary" id="cp">' + esc(t('Change password')) + '</button></div></div>' : '') + '</div>';
+    if ($('#cp')) $('#cp').onclick = (e) => UI.busy(e.currentTarget, async () => { await Platform.changePassword($('#op').value, $('#np').value); UI.toast(t('Password changed')); $('#op').value = $('#np').value = ''; });
+  };
+})();
