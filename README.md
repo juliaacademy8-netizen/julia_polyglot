@@ -21,6 +21,8 @@ Environment variables:
 - `JWT_SECRET` — long random string
 - `PORT` — provided by host
 
+- `IG_ACCESS_TOKEN`, `IG_APP_SECRET`, `IG_VERIFY_TOKEN` — optional, switch on the Instagram DM assistant (see below)
+
 Build command `npm install`, start command `npm start`.
 
 ## One-click deploy on Render
@@ -28,3 +30,8 @@ Build command `npm install`, start command `npm start`.
 
 ## A1 English — IUSI course
 `shared/a1-course.js` (built by `tools/gen-a1.js`) holds a ready 16-week A1 course. Teacher: Courses → "Add the ready A1 course (IUSI)".
+
+## Instagram DM assistant
+`server/instagram.js` answers Instagram Direct messages with AI, using only the school facts the teacher writes on the **Instagram** page (teacher menu, hosted version only). It replies in Uzbek, Russian or English, understands voice messages (Groq Whisper), notes the lead's name, phone and level, and hands the chat to the teacher when it doesn't know the answer, when someone asks for a person, or when the teacher replies (from the page or the Instagram app; the bot then stays quiet in that chat for 12 hours).
+
+Setup: a Professional Instagram account + a Meta app with "Instagram API with Instagram login". Webhook URL `https://<site>/webhooks/instagram`, field `messages`. Env: `IG_ACCESS_TOKEN` (renewed automatically), `IG_APP_SECRET`, `IG_VERIFY_TOKEN`. The page's "Connect Instagram" tab lists every step.

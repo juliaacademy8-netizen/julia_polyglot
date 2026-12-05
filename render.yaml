@@ -21,3 +21,10 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Instagram Direct auto-reply (teacher page "Instagram" shows the steps)
+      - key: IG_ACCESS_TOKEN
+        sync: false
+      - key: IG_APP_SECRET
+        sync: false
+      - key: IG_VERIFY_TOKEN
+        sync: false

@@ -95,7 +95,8 @@ function makeAi() {
 
 
 /* Speech to text with Groq Whisper (free tier). Works for any browser/phone recording. */
-async function transcribe(buffer, filename, mime) {
+/* language: 'en' by default (speaking tasks); pass 'auto' to let Whisper detect it (Instagram voice messages). */
+async function transcribe(buffer, filename, mime, language) {
   const key = process.env.GROQ_API_KEY;
   if (!key || !buffer || !buffer.length) return null;
   const models = (process.env.GROQ_STT_MODELS || 'whisper-large-v3-turbo,whisper-large-v3').split(',').map(x => x.trim()).filter(Boolean);
@@ -103,7 +104,7 @@ async function transcribe(buffer, filename, mime) {
     const fd = new FormData();
     fd.append('file', new Blob([buffer], { type: mime || 'audio/webm' }), filename || 'speaking.webm');
     fd.append('model', model);
-    fd.append('language', 'en');
+    if (language !== 'auto') fd.append('language', language || 'en');
     fd.append('temperature', '0');
     fd.append('response_format', 'json');
     try {

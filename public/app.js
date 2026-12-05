@@ -35,6 +35,8 @@
     ['tutor', 'spark', 'AI tutor'],
     ['profile', 'user', 'Profile']
   ];
+  // The Instagram assistant needs the hosted server (it receives Meta webhooks).
+  if (window.Platform && Platform.mode === 'server') TEACHER_NAV.splice(TEACHER_NAV.findIndex(n => n[0] === 'assistant'), 0, ['instagram', 'insta', 'Instagram']);
   App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : STUDENT_NAV;
 
   App.go = function (route, params) {
