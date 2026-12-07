@@ -176,7 +176,7 @@
     const groupCourses = courses.filter(c => (c.groupIds || []).includes(gid));
     box.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="f grow">' + esc(t('Lesson topic (optional)')) + '<input class="i" id="atopic" value="' + esc(rec.topic || '') + '"></label>' +
       (groupCourses.length ? '<label class="f">' + esc(t('Course')) + '<select class="i" id="acourse">' + UI.opt('', '—', rec.courseId) + groupCourses.map(c => UI.opt(c.id, c.name, rec.courseId || (groupCourses.length === 1 ? c.id : ''))).join('') + '</select></label>' : '') + '</div>' +
-      '<div class="row" style="margin-bottom:10px"><button class="btn sm" id="allP">' + esc(t('Everyone present')) + '</button><span class="small muted" id="acount"></span></div>' +
+      '<div class="row" style="margin-bottom:10px"><button class="btn primary sm" id="qrA">' + esc(t('QR attendance')) + '</button><button class="btn sm" id="allP">' + esc(t('Everyone present')) + '</button><span class="small muted" id="acount"></span></div>' +
       '<div class="tbl-wrap"><table class="tbl"><tbody>' + studs.map((s, i) => '<tr><td class="num faint" style="width:36px">' + (i + 1) + '</td><td>' + esc(s.name) + '</td><td class="n"><div class="att" data-sid="' + s.id + '" role="group" aria-label="' + esc(s.name) + '">' +
         App.meta.ATT.map(k => '<button class="' + k + (records[s.id] === k ? ' on' : '') + '" data-k="' + k + '" title="' + esc(App.attLabel(k)) + '" aria-pressed="' + (records[s.id] === k) + '">' + esc(t(k === 'P' ? 'P' : k === 'A' ? 'A' : k === 'L' ? 'L' : 'E')) + '</button>').join('') + '</div></td></tr>').join('') + '</tbody></table></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn primary" id="asave">' + esc(t('Save attendance')) + '</button><span class="tiny muted">' + esc(t('P = present · A = absent · L = late · E = excused')) + '</span></div>';
@@ -184,9 +184,67 @@
     const paint = () => $$('.att', box).forEach(g => $$('button', g).forEach(b => { const on = records[g.dataset.sid] === b.dataset.k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
     $$('.att button', box).forEach(b => b.onclick = () => { const sid = b.parentNode.dataset.sid; records[sid] = records[sid] === b.dataset.k ? undefined : b.dataset.k; if (!records[sid]) delete records[sid]; paint(); count(); });
     $('#allP').onclick = () => { studs.forEach(s => { records[s.id] = 'P'; }); paint(); count(); };
+    $('#qrA').onclick = () => qrAttendance(gid, date, $('#acourse') ? $('#acourse').value : '', groups);
     count();
     $('#asave').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('saveAttendance', { groupId: gid, date, records, topic: $('#atopic').value, courseId: $('#acourse') ? $('#acourse').value : '' }); UI.toast(t('Attendance saved')); });
   };
+
+  /* QR attendance screen: show it on the classroom screen; students scan it with their phones. */
+  function qrAttendance(gid, date, courseId, groups) {
+    const g = groups.find(x => x.id === gid) || {};
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hhmm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const body = document.createElement('div');
+    body.innerHTML = '<p class="small muted">' + esc(t('Students scan the code with their phone camera while logged in. Scanned within the grace minutes after the lesson start = present; later = NB (absent), with the arrival time saved.')) + '</p>' +
+      '<div class="fields"><label class="f">' + esc(t('Lesson starts at')) + '<input class="i" type="time" id="qst" value="' + hhmm(now) + '"></label>' +
+      '<label class="f">' + esc(t('Present if scanned within (minutes)')) + '<input class="i" type="number" min="0" max="90" id="qgr" value="10"></label></div>';
+    let timers = [];
+    const stopTimers = () => { timers.forEach(clearInterval); timers = []; };
+    const m = UI.modal({ title: t('QR attendance') + ' — ' + (g.name || ''), body, wide: true, sticky: true, onClose: stopTimers,
+      buttons: [{ label: t('Cancel') }, { label: t('Show the QR code'), cls: 'primary', closeAfter: false, onClick: async () => {
+        const [h, mi] = $('#qst', body).value.split(':').map(Number);
+        const st = new Date(); st.setHours(h || 0, mi || 0, 0, 0);
+        const sess = await App.call('qrStart', { groupId: gid, date, courseId, startAt: st.toISOString(), graceMin: Number($('#qgr', body).value) });
+        live(sess);
+        return false;
+      } }] });
+    function live(sess) {
+      const foot = m.el.querySelector('.modal-foot'); if (foot) foot.remove();
+      const until = new Date(Date.parse(sess.startAt) + sess.graceMin * 60000);
+      body.innerHTML = '<div class="qr-wrap"><div class="qr-box"><div id="qimg" class="qr-img"><span class="spinner"></span></div>' +
+        '<p class="small muted c">' + esc(t('Code changes every 20 seconds')) + ' · <b id="qcd"></b></p>' +
+        '<p class="c"><b>' + esc(t('Start')) + ': ' + hhmm(new Date(sess.startAt)) + '</b> · ' + esc(t('present until {t}', { t: hhmm(until) })) + '</p></div>' +
+        '<div class="qr-list"><div class="row between"><b id="qcount"></b><span class="tiny muted">P = ' + esc(t('present')) + ' · NB = ' + esc(t('absent')) + '</span></div><div id="qlist" class="stack" style="gap:4px;margin-top:8px"></div></div></div>' +
+        '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" id="qhide">' + esc(t('Hide (keep open)')) + '</button><button class="btn primary" id="qend">' + esc(t('End: mark the rest NB')) + '</button></div>';
+      let nextAt = 0;
+      const loadCode = async () => {
+        const c = await App.call('qrCode', { id: sess.id });
+        const url = location.origin + '/?checkin=' + encodeURIComponent(c.session) + '.' + c.code;
+        const svg = await (await fetch('/api/qr.svg?t=' + encodeURIComponent(url), { credentials: 'same-origin' })).text();
+        const box = $('#qimg', body); if (box) box.innerHTML = svg;
+        nextAt = Date.now() + c.nextInMs;
+        setTimeout(() => { if (m.el.isConnected) loadCode().catch(UI.fail); }, c.nextInMs + 200);
+      };
+      const loadList = async () => {
+        const d = await App.call('qrLive', { id: sess.id });
+        const came = d.students.filter(s => s.at);
+        $('#qcount', body).textContent = t('Checked in: {n} of {m}', { n: came.length, m: d.students.length });
+        $('#qlist', body).innerHTML = d.students.slice().sort((a, b) => (a.at ? 0 : 1) - (b.at ? 0 : 1) || String(a.at).localeCompare(String(b.at))).map(s =>
+          '<div class="row between qr-row"><span>' + esc(s.name) + '</span><span>' + (s.at ? '<span class="muted small">' + hhmm(new Date(s.at)) + '</span> ' : '') +
+          (s.mark ? '<span class="mk ' + s.mark + '">' + (s.mark === 'A' ? 'NB' : esc(s.mark)) + '</span>' : '<span class="faint">·</span>') + '</span></div>').join('');
+      };
+      loadCode().catch(UI.fail); loadList().catch(UI.fail);
+      timers.push(setInterval(() => loadList().catch(() => {}), 4000));
+      timers.push(setInterval(() => { const el = $('#qcd', body); if (el) el.textContent = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) + ' s'; }, 500));
+      $('#qhide', body).onclick = () => m.close();
+      $('#qend', body).onclick = (e) => UI.busy(e.currentTarget, async () => {
+        if (!await UI.confirm(t('Close QR attendance? Students who did not scan will be marked NB (absent).'), t('End'))) return;
+        await App.call('qrStop', { id: sess.id, markAbsent: true }); m.close(); UI.toast(t('Attendance saved'));
+        App.go('attendance', { groupId: gid, date });
+      });
+    }
+  }
 
   async function register(box, gid, groups) {
     const r = await App.call('attendanceRegister', { groupId: gid });
@@ -367,7 +425,7 @@
       '<label class="f wide">' + esc(t('Your name (shown to students)')) + '<input class="i" name="teacherName" value="' + esc(s.teacherName || App.me.name || '') + '"></label>' +
       '<label class="f wide">' + esc(t('Institution')) + '<input class="i" name="institution" value="' + esc(s.institution || '') + '"></label>' +
       '<label class="f wide">' + esc(t('Semester')) + '<input class="i" name="semester" value="' + esc(s.semester || '') + '" placeholder="2026–2027, Semester 1"></label></div><div><button class="btn primary" id="ss">' + esc(t('Save')) + '</button></div></div>' +
-      (Platform.mode === 'server' ? '<div class="card stack"><h2>' + esc(t('Change password')) + '</h2><label class="f">' + esc(t('Current password')) + '<input class="i" type="password" id="op" autocomplete="current-password"></label><label class="f">' + esc(t('New password')) + '<input class="i" type="password" id="np" autocomplete="new-password"></label><div><button class="btn" id="cp">' + esc(t('Change password')) + '</button></div></div>' : '') +
+      (Platform.mode === 'server' ? '<div class="card stack"><h2>' + esc(t('Change password')) + '</h2>' + (App.me && App.me.username ? '<div class="panel small">' + esc(t('Login')) + ': <b>' + esc(App.me.username) + '</b></div>' : '') + '<label class="f">' + esc(t('Current password')) + '<input class="i" type="password" id="op" autocomplete="current-password"></label><label class="f">' + esc(t('New password')) + '<input class="i" type="password" id="np" autocomplete="new-password"></label><div><button class="btn" id="cp">' + esc(t('Change password')) + '</button></div></div>' : '') +
       '<div class="card stack"><h2>' + esc(t('Backup')) + '</h2><p class="small muted">' + esc(t('Download all groups, students, courses, tasks and grades as one Excel file.')) + '</p><div><button class="btn" id="bk">' + icon('down') + esc(t('Download backup (Excel)')) + '</button></div><hr class="sep"><p class="small muted">' + esc(t('Add groups and students from a roster file (.json) that Claude prepared.')) + '</p><div><label class="btn">' + icon('up') + esc(t('Import roster file')) + '<input type="file" id="rosterIn" accept=".json,application/json" hidden></label></div>' + (Platform.extraSettings ? Platform.extraSettings() : '') + '</div>' +
       '<div class="card stack"><h2>' + esc(t('AI')) + '</h2><p class="small">' + esc(Platform.aiEnabled === false ? t('AI is off. Add the free GROQ_API_KEY on the server to switch it on.') : Platform.aiProvider === 'groq' ? t('AI is on. It uses the free Groq service (no payment; a daily limit).') : t('AI is on. It uses Claude by Anthropic.')) + '</p><p class="tiny muted">' + esc(t('AI never publishes or grades by itself: every generated item stays a draft, and AI scores wait for your approval.')) + '</p></div></div>';
     $('#ss').onclick = (e) => UI.busy(e.currentTarget, async () => { const f = UI.form($('#view .card')); await App.call('saveSettings', f); await App.loadMe(); UI.toast(t('Saved')); App.render(); });

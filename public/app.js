@@ -55,12 +55,35 @@
     if (Platform.mode === 'server' && !status.setup) return App.renderSetup();
     if (Platform.mode === 'server' && !status.user) return App.renderLogin();
     await App.loadMe();
+    const ci = new URLSearchParams(location.search).get('checkin');
+    if (ci && App.me.role === 'student') return App.renderCheckin(ci);
+    if (ci) history.replaceState(null, '', location.pathname + location.hash);
     window.addEventListener('hashchange', () => App.render());
     App.render();
   };
   App.loadMe = async function () {
     App.meta = await App.call('meta');
     App.me = await App.call('me');
+  };
+
+  /* A student scanned the classroom QR code. */
+  App.renderCheckin = async function (ci) {
+    const root = $('#app');
+    const [sid, code] = String(ci).split('.');
+    const done = (html) => { root.innerHTML = '<div class="card checkin-card stack">' + html + '<button class="btn primary lg" id="cgo">' + esc(t('Go to my page')) + '</button></div>'; $('#cgo').onclick = () => { history.replaceState(null, '', location.pathname); location.hash = ''; location.reload(); }; };
+    const hm = (d) => new Date(d).toTimeString().slice(0, 5);
+    root.innerHTML = '<div class="empty" style="margin:40px auto;max-width:420px"><span class="spinner"></span></div>';
+    try {
+      const r = await App.call('qrCheckin', { s: sid, c: code });
+      const ok = r.mark !== 'A';
+      done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p>' +
+        '<div class="big ' + (ok ? 'P' : 'A') + '">' + (ok ? '✓ ' + esc(t('Present')) : 'NB') + '</div>' +
+        '<p>' + esc(t('Arrival time')) + ': <b>' + hm(r.at) + '</b> · ' + esc(t('Lesson start')) + ': <b>' + hm(r.startAt) + '</b></p>' +
+        (ok ? '' : '<p class="small muted">' + esc(t('You came more than {n} minutes after the start, so this lesson counts as NB.', { n: r.graceMin })) + '</p>') +
+        (r.already ? '<p class="small muted">' + esc(t('You have already checked in for this lesson.')) + '</p>' : ''));
+    } catch (e) {
+      done('<h2>' + esc(t('Could not check in')) + '</h2><p>' + esc(t(e.message)) + '</p>');
+    }
   };
 
   App.renderSetup = function () {
@@ -76,6 +99,7 @@
     $('#app').innerHTML = authShell('<form id="f"><div><h2>' + esc(t('Log in')) + '</h2><p class="muted small" style="margin-top:4px">' + esc(t('Students: use the login and password your teacher gave you.')) + '</p></div>' +
       '<label class="f">' + esc(t('Login')) + '<input class="i" name="username" required autocomplete="username" autocapitalize="off"></label>' +
       '<label class="f">' + esc(t('Password')) + '<input class="i" type="password" name="password" required autocomplete="current-password"></label>' +
+      (new URLSearchParams(location.search).get('checkin') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button></form>');
     bindLangPicker();

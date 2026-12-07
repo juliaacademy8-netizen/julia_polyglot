@@ -140,7 +140,7 @@
   api.me = async (ctx) => {
     authed(ctx);
     const settings = ctx.store.get('settings', 'main') || {};
-    if (ctx.user.role === 'teacher') return { role: 'teacher', name: settings.teacherName || 'Teacher', settings };
+    if (ctx.user.role === 'teacher') { const auth = ctx.store.get('auth', 'teacher'); return { role: 'teacher', name: settings.teacherName || 'Teacher', username: auth ? auth.username : null, settings }; }
     const s = ctx.store.get('students', ctx.user.studentId);
     const g = s && ctx.store.get('groups', s.groupId);
     return { role: 'student', name: s ? s.name : 'Student', student: s && pick(s, ['id', 'name', 'username', 'groupId']), group: g || null, settings: pick(settings, ['institution', 'teacherName']) };
@@ -577,9 +577,75 @@
   api.saveAttendance = async (ctx, a) => {
     teacher(ctx);
     const id = a.groupId + '_' + a.date + (a.slot ? '_' + a.slot : '');
-    const rec = { id, groupId: a.groupId, date: a.date, courseId: a.courseId || '', topic: a.topic || '', records: {} };
+    const prev = ctx.store.get('attendance', id);
+    const rec = { id, groupId: a.groupId, date: a.date, courseId: a.courseId || '', topic: a.topic || '', records: {}, times: (prev && prev.times) || {} };
     Object.keys(a.records || {}).forEach(k => { if (ATT.includes(a.records[k])) rec.records[k] = a.records[k]; });
     await ctx.store.put('attendance', rec); return rec;
+  };
+  /* QR attendance: the teacher shows a QR that changes every 20 s; a logged-in student scans it.
+     Scan within `graceMin` minutes after the lesson start = present (P); later = absent (A, "NB"), with the time kept. */
+  const QR_STEP = 20000, QR_VALID = 6; // a code is accepted for 6 steps (2 minutes) so a student can log in first
+  function qrHash(str) { let h1 = 0x811c9dc5, h2 = 0x1234567; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; } return (h1.toString(36) + h2.toString(36)).slice(0, 10); }
+  function qrCode(sess, step) { return qrHash(sess.secret + ':' + step); }
+  function attTimes(rec) { if (!rec.times) rec.times = {}; return rec.times; }
+  api.qrStart = async (ctx, a) => {
+    teacher(ctx);
+    if (!a.groupId || !a.date || !a.startAt) throw err('Choose the group, date and lesson start time');
+    const startMs = Date.parse(a.startAt); if (!isFinite(startMs)) throw err('Wrong lesson start time');
+    const id = a.groupId + '_' + a.date;
+    const cur = ctx.store.get('qrsessions', id);
+    const sess = Object.assign(cur || { id, secret: uid('k') + Math.random().toString(36).slice(2) }, { groupId: a.groupId, date: a.date, courseId: a.courseId || '', startAt: new Date(startMs).toISOString(), graceMin: Math.max(0, Math.min(90, Number(a.graceMin) || 10)), open: true, openedAt: ctx.now() });
+    await ctx.store.put('qrsessions', sess);
+    const attId = a.groupId + '_' + a.date;
+    if (!ctx.store.get('attendance', attId)) await ctx.store.put('attendance', { id: attId, groupId: a.groupId, date: a.date, courseId: a.courseId || '', topic: '', records: {}, times: {} });
+    return { id: sess.id, startAt: sess.startAt, graceMin: sess.graceMin };
+  };
+  api.qrCode = async (ctx, a) => {
+    teacher(ctx);
+    const sess = ctx.store.get('qrsessions', a.id); if (!sess || !sess.open) throw err('QR attendance is closed', 'not_found');
+    const step = Math.floor(Date.now() / QR_STEP);
+    return { session: sess.id, code: qrCode(sess, step), nextInMs: QR_STEP - (Date.now() % QR_STEP) };
+  };
+  api.qrLive = async (ctx, a) => {
+    teacher(ctx);
+    const sess = ctx.store.get('qrsessions', a.id); if (!sess) throw err('Not found', 'not_found');
+    const rec = ctx.store.get('attendance', sess.groupId + '_' + sess.date) || { records: {}, times: {} };
+    const studs = ctx.store.all('students').filter(s => s.groupId === sess.groupId && s.active !== false).sort((x, y) => x.name.localeCompare(y.name));
+    return { session: pick(sess, ['id', 'groupId', 'date', 'startAt', 'graceMin', 'open']), students: studs.map(s => ({ id: s.id, name: s.name, mark: rec.records[s.id] || '', at: (rec.times || {})[s.id] || null })) };
+  };
+  api.qrStop = async (ctx, a) => {
+    teacher(ctx);
+    const sess = ctx.store.get('qrsessions', a.id); if (!sess) return null;
+    sess.open = false; sess.closedAt = ctx.now(); await ctx.store.put('qrsessions', sess);
+    if (a.markAbsent) {
+      const attId = sess.groupId + '_' + sess.date;
+      const rec = ctx.store.get('attendance', attId) || { id: attId, groupId: sess.groupId, date: sess.date, courseId: sess.courseId || '', topic: '', records: {}, times: {} };
+      ctx.store.all('students').filter(s => s.groupId === sess.groupId && s.active !== false).forEach(s => { if (!rec.records[s.id]) rec.records[s.id] = 'A'; });
+      await ctx.store.put('attendance', rec);
+    }
+    return true;
+  };
+  api.qrCheckin = async (ctx, a) => {
+    authed(ctx);
+    if (ctx.user.role !== 'student') throw err('Log in with your student login to check in');
+    const sess = ctx.store.get('qrsessions', String(a.s || ''));
+    if (!sess || !sess.open) throw err('This QR code is no longer active. Ask your teacher.');
+    const s = ctx.store.get('students', ctx.user.studentId);
+    if (!s || s.groupId !== sess.groupId) throw err('This QR code is for another group.');
+    const step = Math.floor(Date.now() / QR_STEP); let ok = false;
+    for (let k = 0; k < QR_VALID && !ok; k++) ok = qrCode(sess, step - k) === String(a.c || '');
+    if (!ok) throw err('This QR code has expired. Scan the code on the screen again.');
+    const attId = sess.groupId + '_' + sess.date;
+    const rec = ctx.store.get('attendance', attId) || { id: attId, groupId: sess.groupId, date: sess.date, courseId: sess.courseId || '', topic: '', records: {}, times: {} };
+    const times = attTimes(rec);
+    const g = ctx.store.get('groups', sess.groupId);
+    if (times[s.id]) return { already: true, mark: rec.records[s.id] || 'P', at: times[s.id], startAt: sess.startAt, graceMin: sess.graceMin, name: s.name, group: g ? g.name : '' };
+    const now = Date.now();
+    const late = now > Date.parse(sess.startAt) + sess.graceMin * 60000;
+    times[s.id] = new Date(now).toISOString();
+    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = late ? 'A' : 'P';
+    await ctx.store.put('attendance', rec);
+    return { mark: rec.records[s.id], at: times[s.id], startAt: sess.startAt, graceMin: sess.graceMin, name: s.name, group: g ? g.name : '' };
   };
   api.attendanceRegister = async (ctx, a) => {
     teacher(ctx);

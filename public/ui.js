@@ -21,7 +21,7 @@
   UI.$$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
   UI.fmtDate = function (d) { if (!d) return ''; const x = new Date(d); if (isNaN(x)) return d; if (UI.lang === 'uz') { const M = ['yan','fev','mar','apr','may','iyun','iyul','avg','sen','okt','noy','dek']; return x.getDate() + '-' + M[x.getMonth()] + ', ' + x.getFullYear(); } return x.toLocaleDateString(UI.lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
   UI.fmtDateTime = function (d) { if (!d) return ''; const x = new Date(d); return UI.fmtDate(d) + ' ' + x.toTimeString().slice(0, 5); };
-  UI.today = () => new Date().toISOString().slice(0, 10);
+  UI.today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   UI.pct = (v) => v == null ? '—' : (Math.round(v * 10) / 10) + '%';
   UI.n1 = (v) => v == null ? '—' : String(Math.round(v * 10) / 10);
   UI.shuffle = function (a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

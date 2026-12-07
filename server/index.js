@@ -121,6 +121,16 @@ async function main() {
     }
   });
 
+  // QR picture (SVG) for the teacher's attendance screen.
+  const QRCode = require('qrcode');
+  app.get('/api/qr.svg', async (req, res) => {
+    const user = userFromReq(req); if (!user || user.role !== 'teacher') return res.status(401).send('Please log in');
+    const text = String(req.query.t || '').slice(0, 500);
+    if (!text) return res.status(400).send('No text');
+    res.setHeader('Content-Type', 'image/svg+xml'); res.setHeader('Cache-Control', 'no-store');
+    res.send(await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
+  });
+
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: (Number(process.env.MAX_UPLOAD_MB) || 50) * 1024 * 1024 } });
   app.post('/api/upload', upload.single('file'), async (req, res) => {
     const user = userFromReq(req); if (!user) return res.status(401).json({ error: 'Please log in' });
