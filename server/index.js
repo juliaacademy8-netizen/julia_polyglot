@@ -31,11 +31,9 @@ async function main() {
   app.use(cookieParser());
 
   const loginAttempts = new Map();
-  function rateLimited(key) {
-    const now = Date.now(); const rec = loginAttempts.get(key) || { n: 0, t: now };
-    if (now - rec.t > 15 * 60e3) { rec.n = 0; rec.t = now; }
-    rec.n++; loginAttempts.set(key, rec); return rec.n > 20;
-  }
+  // Only FAILED logins count. A whole class shares one school IP, so the IP limit is high; each login has its own limit.
+  function tooMany(key, max) { const rec = loginAttempts.get(key); return !!rec && Date.now() - rec.t < 15 * 60e3 && rec.n >= max; }
+  function failed(key) { const now = Date.now(); const rec = loginAttempts.get(key); if (!rec || now - rec.t > 15 * 60e3) loginAttempts.set(key, { n: 1, t: now }); else rec.n++; }
 
   function userFromReq(req) {
     const tok = req.cookies && req.cookies.irmm;
@@ -79,13 +77,14 @@ async function main() {
 
   app.post('/api/login', async (req, res) => {
     const ip = req.ip || 'x';
-    if (rateLimited(ip)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
-    const username = String((req.body || {}).username || '').trim().toLowerCase();
-    const password = String((req.body || {}).password || '');
+    const username = String((req.body || {}).username || '').toLowerCase().replace(/\s+/g, '').replace(/[’'`ʻʼ‘]/g, '');
+    const password = String((req.body || {}).password || '').trim();
+    if (tooMany('ip:' + ip, 300) || tooMany('u:' + username, 10)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
     const t = db.store.get('auth', 'teacher');
     if (t && t.username === username && await bcrypt.compare(password, t.pwHash)) { setSession(res, { role: 'teacher', id: 'teacher' }); return res.json({ role: 'teacher' }); }
     const s = db.store.all('students').find(x => String(x.username).toLowerCase() === username);
     if (s && s.active !== false && s.pwHash && await bcrypt.compare(password, s.pwHash)) { setSession(res, { role: 'student', studentId: s.id }); return res.json({ role: 'student' }); }
+    failed('ip:' + ip); failed('u:' + username);
     res.status(401).json({ error: 'Wrong login or password' });
   });
 
