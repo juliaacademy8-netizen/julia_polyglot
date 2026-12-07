@@ -21,6 +21,7 @@
     ['gradebook', 'grid', 'Gradebook'],
     ['library', 'folder', 'Library'],
     ['games', 'game', 'Games'],
+    ['videos', 'play', 'Videos'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],
     ['preferences', 'cog', 'Settings']
@@ -31,6 +32,7 @@
     ['mytasks', 'task', 'My tasks'],
     ['library', 'folder', 'Library'],
     ['games', 'game', 'Games'],
+    ['videos', 'play', 'Videos'],
     ['mygrades', 'chart', 'Grades & progress'],
     ['tutor', 'spark', 'AI tutor'],
     ['profile', 'user', 'Profile']
