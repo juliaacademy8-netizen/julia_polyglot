@@ -414,6 +414,39 @@
     return { done, failed, left };
   };
 
+  /* roster file import: groups + students with given logins/passwords + past attendance.
+     file = { groups: [{ name, students: [{ name, username, password }], attendance: [{ date, records: { username: 'P'|'A' } }] }] } */
+  api.importRoster = async (ctx, a) => {
+    teacher(ctx);
+    const groups = (a && a.groups) || []; if (!groups.length) throw err('The file has no groups');
+    let added = 0, skipped = 0, groupsMade = 0; const gids = [];
+    for (const g of groups) {
+      if (!g.name) continue;
+      let grp = ctx.store.all('groups').find(x => x.name === g.name);
+      if (!grp) { grp = await api.saveGroup(ctx, { name: g.name }); groupsMade++; }
+      gids.push(grp.id);
+      const byLogin = {};
+      for (const st of g.students || []) {
+        const u = String(st.username || '').trim().toLowerCase(); if (!st.name || !u) continue;
+        const ex = ctx.store.all('students').find(x => String(x.username).toLowerCase() === u);
+        if (ex) { skipped++; byLogin[u] = ex.id; continue; }
+        const pw = String(st.password || randomPassword());
+        const s = { id: uid('s'), createdAt: ctx.now(), active: true, name: String(st.name), groupId: grp.id, username: u, initialPassword: pw, pwHash: await ctx.hash(pw) };
+        await ctx.store.put('students', s); byLogin[u] = s.id; added++;
+      }
+      for (const at of g.attendance || []) {
+        const records = {}; Object.keys(at.records || {}).forEach(u => { const id = byLogin[u.toLowerCase()]; if (id && ATT.includes(at.records[u])) records[id] = at.records[u]; });
+        const id = grp.id + '_' + at.date;
+        if (!ctx.store.get('attendance', id)) await ctx.store.put('attendance', { id, groupId: grp.id, date: at.date, courseId: '', topic: '', records });
+      }
+    }
+    for (const c of ctx.store.all('courses')) { // students see only courses linked to their group
+      const ids = new Set(c.groupIds || []); const n = ids.size; gids.forEach(id => ids.add(id));
+      if (ids.size !== n) await ctx.store.put('courses', Object.assign({}, c, { groupIds: Array.from(ids) }));
+    }
+    return { groupsMade, added, skipped };
+  };
+
   /* submissions */
   api.submit = async (ctx, a) => {
     authed(ctx);
