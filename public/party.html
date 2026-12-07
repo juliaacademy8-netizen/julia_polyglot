@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yangi yil viktorinasi — katta ekran</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0e2547;--blue:#1D4A86;--tan:#F08A24;--c0:#e0453a;--c1:#1d74d8;--c2:#e0a31a;--c3:#1f9d55}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;color:#fff;background:radial-gradient(120% 90% at 80% 0%,#2c64ad 0,#1D4A86 40%,#0b1d3a 100%);overflow:hidden}
+#snow{position:fixed;inset:0;pointer-events:none}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 28px;z-index:2}
+.brand{font:700 22px 'Playfair Display',serif}.brand small{font:600 15px Manrope;opacity:.8;margin-left:10px}
+.btn{all:unset;cursor:pointer;background:#fff;color:var(--navy);font-weight:800;padding:14px 26px;border-radius:14px;font-size:20px;box-shadow:0 4px 0 #0004}
+.btn.ghost{background:#ffffff22;color:#fff;font-size:15px;padding:10px 16px;box-shadow:none}
+.btn:focus-visible{outline:3px solid var(--tan)}
+main{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:center;padding:84px 4vw 28px}
+h1{font:700 clamp(36px,5vw,72px)/1.05 'Playfair Display',serif;margin:0 0 18px;text-wrap:balance}
+.lobby{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4vw;align-items:center}
+.qr{background:#fff;border-radius:24px;padding:18px;width:min(42vh,40vw)}.qr img{display:block;width:100%}
+.code{font-size:clamp(20px,2.4vw,34px)}.code b{font-size:clamp(48px,7vw,110px);letter-spacing:.08em;color:#ffd9a8;display:block;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;max-height:34vh;overflow:hidden}
+.chip{background:#ffffff1f;border-radius:999px;padding:6px 14px;font-weight:700;font-size:18px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.qt{font:800 clamp(30px,4vw,60px)/1.15 Manrope;text-wrap:balance}
+.timer{flex:none;width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font:800 48px Manrope;background:conic-gradient(var(--tan) var(--p,100%),#ffffff22 0)}
+.timer span{background:var(--navy);width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.opt{border-radius:18px;padding:22px 26px;font:800 clamp(22px,2.6vw,40px)/1.2 Manrope;display:flex;gap:18px;align-items:center;position:relative;overflow:hidden;min-height:13vh}
+.opt i{font-style:normal;flex:none;width:1.6em;height:1.6em;border-radius:12px;background:#fff3;display:grid;place-items:center}
+.opt .bar{position:absolute;inset:auto 0 0 0;height:10px;background:#fff8;width:0;transition:width .6s}
+.opt .n{margin-left:auto;font-size:.8em}
+.o0{background:var(--c0)}.o1{background:var(--c1)}.o2{background:var(--c2)}.o3{background:var(--c3)}
+.dim{opacity:.3}.win{outline:6px solid #fff;transform:scale(1.02)}
+.meta{margin-top:16px;font-size:20px;opacity:.85;display:flex;justify-content:space-between}
+.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:4vw}
+ol{margin:0;padding:0;list-style:none;counter-reset:r}
+ol li{counter-increment:r;display:flex;gap:16px;align-items:center;background:#ffffff14;border-radius:14px;padding:10px 18px;margin-bottom:8px;font-size:clamp(18px,2vw,28px);font-weight:700}
+ol li::before{content:counter(r);width:1.6em;color:#ffd9a8;font-weight:800}
+ol li b{margin-left:auto;color:#ffd9a8}ol li small{opacity:.7;font-size:.7em}
+h2{font:700 30px 'Playfair Display',serif;margin:0 0 12px;color:#ffd9a8}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:20px}
+.pod{text-align:center;width:min(26vw,300px)}.pod .blk{border-radius:16px 16px 0 0;display:grid;place-items:center;font:800 64px Manrope}
+.pod .nm{font:800 clamp(20px,2.4vw,34px) Manrope;margin-bottom:8px}.pod .sc{opacity:.85;margin-bottom:8px;font-size:20px}
+.p1 .blk{height:34vh;background:linear-gradient(#ffd35a,#e0a31a);color:var(--navy)}.p2 .blk{height:24vh;background:linear-gradient(#e8eef8,#b9c6d8);color:var(--navy)}.p3 .blk{height:17vh;background:linear-gradient(#f3b66b,#c7752a);color:var(--navy)}
+.center{text-align:center}.msg{font-size:22px;opacity:.9}
+.err{background:#fff;color:#a3241f;border-radius:14px;padding:18px 22px;font-size:20px;max-width:700px}
+.err a{color:var(--blue)}
+@media(max-width:900px){.lobby,.board{grid-template-columns:1fr}.opts{grid-template-columns:1fr}}
+</style></head><body><svg id="snow" aria-hidden="true"></svg>
+<div class="top"><div class="brand">Yangi yil viktorinasi<small>Ijtimoiy innovatsiyalar universiteti</small></div><div><button class="btn ghost" id="fs">⛶ To‘liq ekran</button> <button class="btn ghost" id="snd">🔊 Ovoz</button></div></div>
+<main id="m"><p class="msg">Yuklanmoqda…</p></main>
+<script>{
+const m=document.getElementById('m');let code=null,st=null,busy=false,lastPhase='',lastQ=-2,soundOn=true;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L='ABCD';
+let ac=null;function beep(f,d,t=0,type='sine',v=.15){if(!soundOn)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}catch(e){}}
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.35,i*.13,'triangle'));
+const ding=()=>{beep(880,.5);beep(1320,.6,.08)};
+async function api(path,opt){const r=await fetch('/api/party'+path,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},opt||{}));const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Xatolik'),{status:r.status});return j}
+async function start(){
+  try{const saved=sessionStorage.getItem('partyCode');if(saved){code=saved;await api('/'+code+'/host');}else throw 0}
+  catch(e){try{const j=await api('/new',{method:'POST'});code=j.code;sessionStorage.setItem('partyCode',code)}catch(e2){
+    m.innerHTML='<div class="err">'+(e2.status===401?'Bu ekran uchun avval saytga <b>o‘qituvchi</b> sifatida kiring: <a href="/">Kirish</a>, keyin bu sahifani qayta oching.':esc(e2.message))+'</div>';return}}
+  poll();setInterval(poll,1000);
+}
+async function poll(){if(busy)return;busy=true;try{st=await api('/'+code+'/host');render()}catch(e){if(e.status===404){sessionStorage.removeItem('partyCode');location.reload()}}finally{busy=false}}
+async function next(){try{await api('/'+code+'/next',{method:'POST'});await poll()}catch(e){}}
+function render(){
+  const s=st;if(s.phase!==lastPhase||s.qi!==lastQ){if(s.phase==='reveal')ding();if(s.phase==='end')fanfare();if(s.phase==='question')beep(660,.25);}
+  const changed=s.phase!==lastPhase||s.qi!==lastQ;lastPhase=s.phase;lastQ=s.qi;
+  if(s.phase==='lobby'){
+    if(changed)m.innerHTML=`<div class="lobby"><div class="qr"><img src="/api/party/${s.code}/qr.svg" alt="QR kod"></div>
+    <div><h1>Telefoningiz kamerasi bilan QR kodni skanerlang!</h1><div class="code">yoki saytga kiring: <span id="url"></span><br>kod: <b>${s.code}</b></div>
+    <p class="msg" id="cnt"></p><div class="chips" id="chips"></div><p style="margin-top:22px"><button class="btn" id="go">Boshlash ▶</button></p></div></div>`;
+    document.getElementById('url').textContent=s.url.replace(/^https?:\/\//,'');
+    document.getElementById('cnt').textContent='Qo‘shildi: '+s.players.length+' kishi';
+    document.getElementById('chips').innerHTML=s.players.slice(-60).reverse().map(n=>'<span class="chip">'+esc(n)+'</span>').join('');
+  }else if(s.phase==='question'||s.phase==='reveal'){
+    const q=s.question,rev=s.phase==='reveal',tot=s.counts.reduce((a,b)=>a+b,0)||1;
+    if(changed)m.innerHTML=`<div class="qhead"><div class="qt">${esc(q.text)}</div><div class="timer" id="tm"><span id="tl"></span></div></div>
+     <div class="opts">${q.options.map((o,i)=>`<div class="opt o${i}" id="o${i}"><i>${L[i]}</i><span>${esc(o)}</span><span class="n" id="n${i}"></span><div class="bar" id="b${i}"></div></div>`).join('')}</div>
+     <div class="meta"><span>Savol ${s.qi+1} / ${s.total}${q.correct==null?' · so‘rovnoma (ball yo‘q)':''}</span><span id="ans"></span></div>
+     <p style="text-align:right;margin:12px 0 0"><button class="btn" id="go"></button></p>`;
+    document.getElementById('go').textContent=rev?'Reyting ▶':'Javoblarni ko‘rsatish ▶';
+    const tm=document.getElementById('tm');tm.style.setProperty('--p',(s.left/20*100)+'%');document.getElementById('tl').textContent=rev?'✓':s.left;
+    document.getElementById('ans').textContent='Javob berdi: '+s.answered+' / '+s.players.length;
+    q.options.forEach((o,i)=>{const el=document.getElementById('o'+i);
+      if(rev){document.getElementById('n'+i).textContent=s.counts[i];document.getElementById('b'+i).style.width=(s.counts[i]/tot*100)+'%';
+        if(q.correct!=null){el.classList.toggle('win',i===q.correct);el.classList.toggle('dim',i!==q.correct)}}});
+  }else if(s.phase==='board'){
+    m.innerHTML=`<div class="board"><div><h2>Eng yaxshi 10 ta</h2><ol>${s.top.map(p=>`<li>${esc(p.name)} <small>${p.table?esc(p.table)+'-stol':''}</small><b>${p.score}</b></li>`).join('')}</ol></div>
+    <div><h2>Stollar</h2><ol>${s.tables.map(t=>`<li>${esc(t.table)}-stol <small>${t.n} kishi</small><b>${t.score}</b></li>`).join('')||'<p class="msg">Stol raqami tanlanmagan</p>'}</ol>
+    <p style="margin-top:20px"><button class="btn" id="go">${s.qi+1>=s.total?'Yakuniy natija 🏆':'Keyingi savol ▶'}</button></p></div></div>`;
+  }else if(s.phase==='end'){
+    const t=s.top,pod=(p,c,n)=>p?`<div class="pod ${c}"><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} ball</div><div class="blk">${n}</div></div>`:'';
+    m.innerHTML=`<div class="center"><h1>G‘oliblar! 🎉</h1><div class="podium">${pod(t[1],'p2',2)}${pod(t[0],'p1',1)}${pod(t[2],'p3',3)}</div>
+    ${s.tables[0]?`<p class="msg" style="margin-top:22px">Eng kuchli stol: <b>${esc(s.tables[0].table)}-stol</b> — ${s.tables[0].score} ball</p>`:''}
+    <p><button class="btn ghost" id="again">Yangi o‘yin</button></p></div>`;
+    document.getElementById('again').onclick=()=>{sessionStorage.removeItem('partyCode');location.reload()};
+  }
+  const go=document.getElementById('go');if(go)go.onclick=next;
+}
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='ArrowRight'||e.key==='PageDown')&&document.getElementById('go')){e.preventDefault();next()}});
+document.getElementById('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
+const sb=document.getElementById('snd');sb.onclick=()=>{soundOn=!soundOn;sb.textContent=soundOn?'🔊 Ovoz':'🔇 Ovozsiz'};
+const sn=document.getElementById('snow');let h='';for(let i=0;i<50;i++){const d=8+Math.random()*10;h+=`<circle cx="${Math.random()*100}%" cy="-10" r="${1+Math.random()*2.5}" fill="#fff" opacity="${.25+Math.random()*.5}" style="animation:f ${d}s linear ${-Math.random()*d}s infinite"/>`}sn.innerHTML=h;
+const stl=document.createElement('style');stl.textContent='@keyframes f{to{transform:translateY(110vh)}}@media(prefers-reduced-motion:reduce){#snow{display:none}}';document.head.appendChild(stl);
+start();
+}</script></body></html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Yangi yil viktorinasi</title>
+<style>
+:root{--navy:#0e2547;--c0:#e0453a;--c1:#1d74d8;--c2:#e0a31a;--c3:#1f9d55}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;background:linear-gradient(160deg,#1D4A86,#0b1d3a);display:flex;flex-direction:column}
+header{padding:14px 18px;display:flex;justify-content:space-between;font-weight:700;font-size:15px;opacity:.95}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px}
+h1{font-size:28px;margin:0 0 8px;line-height:1.15}p{font-size:17px;line-height:1.45}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input,select{width:100%;font-size:18px;padding:14px;border-radius:12px;border:0;color:#13213a}
+.btn{width:100%;margin-top:20px;font-size:20px;font-weight:800;padding:16px;border:0;border-radius:14px;background:#F08A24;color:#fff}
+.opts{display:grid;gap:12px;flex:1}
+.o{border:0;border-radius:16px;font-size:20px;font-weight:800;color:#fff;text-align:left;padding:18px;display:flex;gap:14px;align-items:center;min-height:72px}
+.o i{font-style:normal;background:#fff3;border-radius:10px;width:40px;height:40px;flex:none;display:grid;place-items:center}
+.o0{background:var(--c0)}.o1{background:var(--c1)}.o2{background:var(--c2)}.o3{background:var(--c3)}
+.o:disabled{opacity:.35}.o.mine{opacity:1;outline:4px solid #fff}
+.q{font-size:20px;font-weight:700;margin:0 0 14px}
+.big{font-size:64px;text-align:center;margin:0}.center{text-align:center}
+.err{background:#fff;color:#a3241f;border-radius:12px;padding:12px;margin-top:12px;font-weight:700}
+.score{background:#ffffff1c;border-radius:14px;padding:14px;margin-top:16px;text-align:center;font-size:18px}
+</style></head><body>
+<header><span>🎄 Yangi yil viktorinasi</span><span id="hd"></span></header>
+<main id="m"></main>
+<script>{
+const m=document.getElementById('m'),hd=document.getElementById('hd');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const code=(new URLSearchParams(location.search).get('k')||'').replace(/\D/g,'').slice(0,4);
+let pid=null,key='';try{key='party_'+code;pid=localStorage.getItem(key)}catch(e){}
+let st=null,view='',busy=false;const L='ABCD';
+async function api(p,opt){const r=await fetch('/api/party/'+code+p,Object.assign({headers:{'Content-Type':'application/json'}},opt||{}));const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Xatolik'),{status:r.status});return j}
+function joinForm(err){view='join';
+  m.innerHTML=`<h1>Xush kelibsiz! ✨</h1><p>Ismingizni yozing va stol raqamini tanlang — ballaringiz stolingizga ham qo‘shiladi.</p>
+  <form id="f"><label for="nm">Ismingiz</label><input id="nm" maxlength="24" autocomplete="given-name" required>
+  <label for="tb">Stol raqami</label><select id="tb"><option value="0">Tanlanmagan</option>${Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}-stol</option>`).join('')}</select>
+  <button class="btn">Qo‘shilish</button>${err?'<div class="err">'+esc(err)+'</div>':''}</form>`;
+  document.getElementById('f').onsubmit=async e=>{e.preventDefault();try{const j=await api('/join',{method:'POST',body:JSON.stringify({name:document.getElementById('nm').value,table:document.getElementById('tb').value})});pid=j.pid;try{localStorage.setItem(key,pid)}catch(e){}view='';poll()}catch(er){joinForm(er.message)}}}
+async function poll(){if(!pid||busy)return;busy=true;try{st=await api('/me?pid='+pid);render()}catch(e){if(e.status===404){pid=null;try{localStorage.removeItem(key)}catch(_){}if(/topilmadi/.test(e.message)){m.innerHTML='<h1>O‘yin topilmadi</h1><p>Ekrandagi QR kodni qayta skanerlang.</p>'}else joinForm()}}finally{busy=false}}
+async function answer(i){try{await api('/answer',{method:'POST',body:JSON.stringify({pid,qi:st.qi,c:i})});st.answered=i;view='';render()}catch(e){}}
+function render(){const s=st;hd.textContent=s.name+' · '+s.score+' ball';
+  const v=s.phase+':'+s.qi+':'+(s.answered==null?'':'a');if(v===view&&s.phase!=='question')return;
+  if(s.phase==='lobby'){if(view!==v)m.innerHTML=`<p class="big">⏳</p><h1 class="center">Siz o‘yindasiz, ${esc(s.name)}!</h1><p class="center">Katta ekranga qarang — o‘yin hozir boshlanadi.</p>`}
+  else if(s.phase==='question'){
+    if(s.answered!=null){if(view!==v)m.innerHTML=`<p class="big">✅</p><h1 class="center">Javob qabul qilindi!</h1><p class="center">${s.question.poll?'Ovozingiz hisobga olindi.':'Natijani katta ekranda ko‘ring.'}</p>`}
+    else if(view!==v){m.innerHTML=`<p class="q">${s.qi+1}. ${esc(s.question.text)}</p><div class="opts">${s.question.options.map((o,i)=>`<button class="o o${i}" data-i="${i}"><i>${L[i]}</i><span>${esc(o)}</span></button>`).join('')}</div>`;
+      m.querySelectorAll('.o').forEach(b=>b.onclick=()=>{m.querySelectorAll('.o').forEach(x=>{x.disabled=true});b.classList.add('mine');answer(+b.dataset.i)})}
+  }else if(s.phase==='reveal'||s.phase==='board'){
+    const poll=s.question&&s.question.poll;let h;
+    if(poll)h=`<p class="big">🗳️</p><h1 class="center">Natijalar ekranda!</h1>`;
+    else if(s.answered==null)h=`<p class="big">⌛</p><h1 class="center">Vaqt tugadi</h1><p class="center">To‘g‘ri javob: <b>${esc(L[s.correct]+') '+s.question.options[s.correct])}</b></p>`;
+    else if(s.answered===s.correct)h=`<p class="big">🎉</p><h1 class="center">To‘g‘ri! +${s.last}</h1>`;
+    else h=`<p class="big">❄️</p><h1 class="center">Afsus, noto‘g‘ri</h1><p class="center">To‘g‘ri javob: <b>${esc(L[s.correct]+') '+s.question.options[s.correct])}</b></p>`;
+    m.innerHTML=h+`<div class="score">Sizda <b>${s.score}</b> ball · o‘rningiz <b>${s.rank}</b> / ${s.players}</div>`}
+  else if(s.phase==='end'){m.innerHTML=`<p class="big">${s.rank<=3?'🏆':'🎄'}</p><h1 class="center">O‘yin tugadi!</h1><div class="score">Natijangiz: <b>${s.score}</b> ball · <b>${s.rank}</b>-o‘rin</div><p class="center">Yangi yilingiz bilan! ✨</p>`}
+  view=v}
+if(!code)m.innerHTML='<h1>Kod topilmadi</h1><p>Katta ekrandagi QR kodni skanerlang.</p>';else if(pid)poll();else joinForm();
+setInterval(poll,1200);
+}</script></body></html>

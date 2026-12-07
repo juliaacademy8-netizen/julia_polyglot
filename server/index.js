@@ -131,6 +131,10 @@ async function main() {
     res.send(await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
   });
 
+  require('./party.js')(app, { userFromReq, QRCode });
+  app.get('/party', (req, res) => res.sendFile(path.join(ROOT, 'public/party.html')));
+  app.get('/o', (req, res) => res.sendFile(path.join(ROOT, 'public/play.html')));
+
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: (Number(process.env.MAX_UPLOAD_MB) || 50) * 1024 * 1024 } });
   app.post('/api/upload', upload.single('file'), async (req, res) => {
     const user = userFromReq(req); if (!user) return res.status(401).json({ error: 'Please log in' });
