@@ -613,6 +613,16 @@
     const studs = ctx.store.all('students').filter(s => s.groupId === sess.groupId && s.active !== false).sort((x, y) => x.name.localeCompare(y.name));
     return { session: pick(sess, ['id', 'groupId', 'date', 'startAt', 'graceMin', 'open']), students: studs.map(s => ({ id: s.id, name: s.name, mark: rec.records[s.id] || '', at: (rec.times || {})[s.id] || null })) };
   };
+  // Public display link for a classroom screen (no teacher login): shows only the rotating QR.
+  api.qrDisplayKey = async (ctx, a) => { teacher(ctx); const sess = ctx.store.get('qrsessions', a.id); if (!sess) throw err('Not found', 'not_found'); return { key: qrHash(sess.secret + ':display') }; };
+  api.qrDisplay = async (ctx, a) => {
+    const sess = ctx.store.get('qrsessions', String(a.s || ''));
+    if (!sess || qrHash(sess.secret + ':display') !== String(a.k || '')) throw err('Not found', 'not_found');
+    const g = ctx.store.get('groups', sess.groupId);
+    const step = Math.floor(Date.now() / QR_STEP);
+    const rec = ctx.store.get('attendance', sess.groupId + '_' + sess.date) || { times: {} };
+    return { open: !!sess.open, group: g ? g.name : '', startAt: sess.startAt, graceMin: sess.graceMin, code: sess.open ? qrCode(sess, step) : '', nextInMs: QR_STEP - (Date.now() % QR_STEP), checked: Object.keys(rec.times || {}).length };
+  };
   api.qrStop = async (ctx, a) => {
     teacher(ctx);
     const sess = ctx.store.get('qrsessions', a.id); if (!sess) return null;

@@ -234,6 +234,12 @@
           '<div class="row between qr-row"><span>' + esc(s.name) + '</span><span>' + (s.at ? '<span class="muted small">' + hhmm(new Date(s.at)) + '</span> ' : '') +
           (s.mark ? '<span class="mk ' + s.mark + '">' + (s.mark === 'A' ? 'NB' : esc(s.mark)) + '</span>' : '<span class="faint">·</span>') + '</span></div>').join('');
       };
+      App.call('qrDisplayKey', { id: sess.id }).then(r => {
+        const link = location.origin + '/qr/' + encodeURIComponent(sess.id) + '/' + r.key;
+        const p = document.createElement('div'); p.className = 'panel small'; p.style.marginTop = '12px';
+        p.innerHTML = esc(t('Link for the classroom screen (no login needed)')) + ':<br><a href="' + esc(link) + '" target="_blank" rel="noopener"><b>' + esc(link) + '</b></a>';
+        body.appendChild(p);
+      }).catch(() => {});
       loadCode().catch(UI.fail); loadList().catch(UI.fail);
       timers.push(setInterval(() => loadList().catch(() => {}), 4000));
       timers.push(setInterval(() => { const el = $('#qcd', body); if (el) el.textContent = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) + ' s'; }, 500));

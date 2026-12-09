@@ -106,6 +106,37 @@ async function main() {
     res.json({ ok: true });
   });
 
+  const QRCode = require('qrcode');
+  // Public classroom-screen page for QR attendance: /qr/<session>/<key> (no login; shows only the changing QR).
+  app.get('/api/qrdisplay/:s/:k', async (req, res) => {
+    try {
+      const d = await core.api.qrDisplay(ctxFor(null), { s: req.params.s, k: req.params.k });
+      const url = (req.headers['x-forwarded-proto'] || req.protocol) + '://' + req.get('host') + '/?checkin=' + encodeURIComponent(req.params.s) + '.' + d.code;
+      d.svg = d.open ? await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : '';
+      delete d.code; res.setHeader('Cache-Control', 'no-store'); res.json(d);
+    } catch (e) { res.status(404).json({ error: 'Not found' }); }
+  });
+  app.get('/qr/:s/:k', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR attendance</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0f2a5c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:14px}
+#q{background:#fff;border-radius:18px;padding:14px;width:min(78vh,90vw);aspect-ratio:1}#q svg{width:100%;height:100%}h1{margin:0;font-size:clamp(20px,3.5vh,36px)}p{margin:0;font-size:clamp(14px,2.4vh,24px);opacity:.9}</style></head>
+<body><h1 id="g">QR attendance</h1><div id="q"></div><p id="i"></p><p id="c"></p>
+<script>
+const api='/api/qrdisplay/${encodeURIComponent(req.params.s)}/${encodeURIComponent(req.params.k)}';
+const hm=d=>new Date(d).toTimeString().slice(0,5);
+async function load(){try{const r=await fetch(api,{cache:'no-store'});const d=await r.json();if(!r.ok)throw 0;
+document.getElementById('g').textContent=d.group+' — QR attendance';
+if(!d.open){document.getElementById('q').innerHTML='';document.getElementById('i').textContent='Attendance is closed.';return;}
+document.getElementById('q').innerHTML=d.svg;
+const until=new Date(Date.parse(d.startAt)+d.graceMin*60000);
+document.getElementById('i').textContent='Start '+hm(d.startAt)+' · present until '+hm(until)+' · after that = NB';
+document.getElementById('c').textContent='Checked in: '+d.checked+'  ·  Log in on your phone, then scan';
+setTimeout(load,d.nextInMs+300);}catch(e){document.getElementById('i').textContent='Connecting…';setTimeout(load,4000);}}
+load();setInterval(()=>{},1000);
+</script></body></html>`);
+  });
+
   app.post('/api/call/:fn', async (req, res) => {
     const fn = core.api[req.params.fn];
     if (!fn || !Object.prototype.hasOwnProperty.call(core.api, req.params.fn)) return res.status(404).json({ error: 'Unknown action' });
@@ -122,7 +153,6 @@ async function main() {
   });
 
   // QR picture (SVG) for the teacher's attendance screen.
-  const QRCode = require('qrcode');
   app.get('/api/qr.svg', async (req, res) => {
     const user = userFromReq(req); if (!user || user.role !== 'teacher') return res.status(401).send('Please log in');
     const text = String(req.query.t || '').slice(0, 500);
