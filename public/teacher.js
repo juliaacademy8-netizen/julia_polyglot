@@ -237,7 +237,8 @@
       App.call('qrDisplayKey', { id: sess.id }).then(r => {
         const link = location.origin + '/qr/' + encodeURIComponent(sess.id) + '/' + r.key;
         const p = document.createElement('div'); p.className = 'panel small'; p.style.marginTop = '12px';
-        p.innerHTML = esc(t('Link for the classroom screen (no login needed)')) + ':<br><a href="' + esc(link) + '" target="_blank" rel="noopener"><b>' + esc(link) + '</b></a>';
+        p.innerHTML = '<div style="font-size:18px">' + esc(t('Classroom computer')) + ': <b>' + esc(location.host) + '/qr</b> · PIN: <b style="font-size:26px;letter-spacing:3px">' + esc(r.pin) + '</b></div>' +
+          '<div class="tiny muted" style="margin-top:4px">' + esc(t('Link for the classroom screen (no login needed)')) + ': <a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a></div>';
         body.appendChild(p);
       }).catch(() => {});
       loadCode().catch(UI.fail); loadList().catch(UI.fail);

@@ -116,6 +116,19 @@ async function main() {
       delete d.code; res.setHeader('Cache-Control', 'no-store'); res.json(d);
     } catch (e) { res.status(404).json({ error: 'Not found' }); }
   });
+  // Short way for the classroom computer: open /qr and type the 4-digit PIN shown on the teacher's screen.
+  app.get('/api/qrpin/:pin', async (req, res) => {
+    try { res.json(await core.api.qrByPin(ctxFor(null), { pin: req.params.pin })); } catch (e) { res.status(404).json({ error: 'Not found' }); }
+  });
+  app.get('/qr', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR attendance</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0f2a5c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px}
+input{font-size:48px;width:220px;text-align:center;border-radius:14px;border:0;padding:10px;letter-spacing:10px}button{font-size:24px;padding:12px 28px;border-radius:12px;border:0;background:#fff;color:#0f2a5c;font-weight:700;cursor:pointer}p{opacity:.9;font-size:20px;margin:0}</style></head>
+<body><h1>QR attendance</h1><p>Enter the 4-digit PIN from the teacher's screen</p><input id="p" inputmode="numeric" maxlength="4" autofocus><button id="b">Show QR</button><p id="e"></p>
+<script>async function go(){const v=document.getElementById('p').value.trim();const r=await fetch('/api/qrpin/'+encodeURIComponent(v),{cache:'no-store'});if(!r.ok){document.getElementById('e').textContent='Wrong PIN or attendance is closed';return;}const d=await r.json();location.href='/qr/'+encodeURIComponent(d.s)+'/'+d.k;}
+document.getElementById('b').onclick=go;document.getElementById('p').onkeydown=e=>{if(e.key==='Enter')go();};</script></body></html>`);
+  });
   app.get('/qr/:s/:k', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR attendance</title>

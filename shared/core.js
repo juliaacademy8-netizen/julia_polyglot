@@ -614,7 +614,14 @@
     return { session: pick(sess, ['id', 'groupId', 'date', 'startAt', 'graceMin', 'open']), students: studs.map(s => ({ id: s.id, name: s.name, mark: rec.records[s.id] || '', at: (rec.times || {})[s.id] || null })) };
   };
   // Public display link for a classroom screen (no teacher login): shows only the rotating QR.
-  api.qrDisplayKey = async (ctx, a) => { teacher(ctx); const sess = ctx.store.get('qrsessions', a.id); if (!sess) throw err('Not found', 'not_found'); return { key: qrHash(sess.secret + ':display') }; };
+  function qrPin(sess) { let n = 0; const h = qrHash(sess.secret + ':pin'); for (let i = 0; i < h.length; i++) n = (n * 31 + h.charCodeAt(i)) % 9000; return String(1000 + n); }
+  api.qrDisplayKey = async (ctx, a) => { teacher(ctx); const sess = ctx.store.get('qrsessions', a.id); if (!sess) throw err('Not found', 'not_found'); return { key: qrHash(sess.secret + ':display'), pin: qrPin(sess) }; };
+  api.qrByPin = async (ctx, a) => {
+    const pin = String(a.pin || '').trim();
+    const sess = ctx.store.all('qrsessions').filter(x => x.open).find(x => qrPin(x) === pin);
+    if (!sess) throw err('Not found', 'not_found');
+    return { s: sess.id, k: qrHash(sess.secret + ':display') };
+  };
   api.qrDisplay = async (ctx, a) => {
     const sess = ctx.store.get('qrsessions', String(a.s || ''));
     if (!sess || qrHash(sess.secret + ':display') !== String(a.k || '')) throw err('Not found', 'not_found');

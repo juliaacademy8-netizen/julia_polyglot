@@ -1,6 +1,7 @@
 /* Interface translations. Key = English text; [Uzbek, Russian]. English is the default and the teaching language. */
 window.I18N = (function () {
   const L = {
+    'Classroom computer': ['Sinf kompyuteri', 'Компьютер в классе'],
     'Link for the classroom screen (no login needed)': ['Sinf kompyuteri ekrani uchun havola (login shart emas)', 'Ссылка для экрана в классе (без входа)'],
     'QR attendance': ['QR davomat', 'QR-посещаемость'],
     'Students scan the code with their phone camera while logged in. Scanned within the grace minutes after the lesson start = present; later = NB (absent), with the arrival time saved.': ['Talabalar saytga kirgan holda kodni telefon kamerasi bilan skanerlaydi. Dars boshlanganidan keyin belgilangan daqiqalar ichida skanerlasa — keldi, kechroq bo‘lsa — NB. Kelgan vaqti saqlanadi.', 'Студенты сканируют код камерой телефона, войдя в систему. В пределах указанных минут после начала — присутствовал, позже — НБ; время прихода сохраняется.'],

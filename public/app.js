@@ -101,7 +101,8 @@
       '<label class="f">' + esc(t('Password')) + '<input class="i" type="password" name="password" required autocomplete="current-password"></label>' +
       (new URLSearchParams(location.search).get('checkin') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
-      '<button class="btn primary lg">' + esc(t('Log in')) + '</button></form>');
+      '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
+      '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a></form>');
     bindLangPicker();
     $('#f').onsubmit = async (e) => {
       e.preventDefault(); const f = UI.form(e.target);
