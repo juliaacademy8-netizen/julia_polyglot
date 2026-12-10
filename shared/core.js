@@ -664,6 +664,62 @@
     await ctx.store.put('attendance', rec);
     return { mark: rec.records[s.id], at: times[s.id], startAt: sess.startAt, graceMin: sess.graceMin, name: s.name, group: g ? g.name : '' };
   };
+  /* Fixed QR per group + the teacher's weekly timetable.
+     One printable QR per group (it never changes). A logged-in student of that group who scans it
+     from OPEN_BEFORE minutes before a timetabled lesson until `late` minutes after its start is marked present.
+     Outside that window the QR does nothing. Time zone: Tashkent (UTC+5, no daylight saving). */
+  const TZ_MIN = 5 * 60, OPEN_BEFORE = 15;
+  function tashNow(ms) { const d = new Date(ms + TZ_MIN * 60000); return { day: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; }
+  const hm2min = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
+  const min2hm = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+  const lateOf = (r) => (r.late == null ? 30 : r.late);
+  async function groupQrSecret(ctx) {
+    let m = ctx.store.get('sysmeta', 'groupqr');
+    if (!m) { m = { id: 'groupqr', secret: uid('g') + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) }; await ctx.store.put('sysmeta', m); }
+    return m.secret;
+  }
+  function schedRows(ctx) { const d = ctx.store.get('schedule', 'main'); return (d && d.rows) || []; }
+  api.schedule = async (ctx) => { teacher(ctx); return schedRows(ctx).slice().sort((a, b) => a.day - b.day || hm2min(a.start) - hm2min(b.start)); };
+  api.scheduleSave = async (ctx, a) => {
+    teacher(ctx);
+    const rows = (a.rows || []).map(r => ({
+      id: r.id || uid('l'), day: Math.max(1, Math.min(7, Number(r.day) || 1)), start: String(r.start || '').trim(), end: String(r.end || '').trim(),
+      groupId: String(r.groupId || ''), room: String(r.room || '').slice(0, 30), title: String(r.title || '').slice(0, 80),
+      late: Math.max(0, Math.min(90, r.late === '' || r.late == null || !isFinite(Number(r.late)) ? 30 : Number(r.late)))
+    }));
+    rows.forEach(r => { if (!isFinite(hm2min(r.start))) throw err('Write the start time like 10:00'); if (r.end && !isFinite(hm2min(r.end))) throw err('Write the end time like 11:20'); });
+    await ctx.store.put('schedule', { id: 'main', rows, updatedAt: ctx.now() });
+    return api.schedule(ctx);
+  };
+  api.groupQrKey = async (ctx, a) => { teacher(ctx); return { key: qrHash((await groupQrSecret(ctx)) + ':g:' + String(a.groupId || '')) }; };
+  api.groupCheckin = async (ctx, a) => {
+    authed(ctx);
+    if (ctx.user.role !== 'student') throw err('Log in with your student login to check in');
+    const gid = String(a.g || '');
+    if (qrHash((await groupQrSecret(ctx)) + ':g:' + gid) !== String(a.k || '')) throw err('This QR code is not valid.');
+    const s = ctx.store.get('students', ctx.user.studentId);
+    if (!s || s.groupId !== gid) throw err('This QR code is for another group.');
+    const g = ctx.store.get('groups', gid);
+    const now = Date.now(), tn = tashNow(now);
+    const today = schedRows(ctx).filter(r => r.groupId === gid && r.day === tn.day).sort((x, y) => hm2min(x.start) - hm2min(y.start));
+    const row = today.find(r => { const st = hm2min(r.start); return tn.min >= st - OPEN_BEFORE && tn.min <= st + lateOf(r); });
+    const base = { name: s.name, group: g ? g.name : '' };
+    if (!row) {
+      const nxt = today.find(r => hm2min(r.start) - OPEN_BEFORE > tn.min);
+      if (nxt) return Object.assign(base, { closed: true, opensAt: min2hm(hm2min(nxt.start) - OPEN_BEFORE), start: nxt.start });
+      if (today.length) { const l = today[today.length - 1]; return Object.assign(base, { closed: true, endedAt: min2hm(hm2min(l.start) + lateOf(l)), start: l.start }); }
+      return Object.assign(base, { closed: true, noLesson: true });
+    }
+    const attId = gid + '_' + tn.date;
+    const rec = ctx.store.get('attendance', attId) || { id: attId, groupId: gid, date: tn.date, courseId: '', topic: '', records: {}, times: {} };
+    const times = attTimes(rec);
+    Object.assign(base, { start: row.start, late: lateOf(row) });
+    if (times[s.id]) return Object.assign(base, { already: true, mark: rec.records[s.id] || 'P', at: times[s.id] });
+    times[s.id] = new Date(now).toISOString();
+    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = 'P';
+    await ctx.store.put('attendance', rec);
+    return Object.assign(base, { mark: rec.records[s.id], at: times[s.id] });
+  };
   api.attendanceRegister = async (ctx, a) => {
     teacher(ctx);
     const rows = ctx.store.all('attendance').filter(r => r.groupId === a.groupId).sort((x, y) => x.date.localeCompare(y.date));

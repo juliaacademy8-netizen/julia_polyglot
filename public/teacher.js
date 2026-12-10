@@ -451,4 +451,96 @@
       ]);
     });
   };
+  /* =========================== MY TIMETABLE + FIXED GROUP QR =========================== */
+  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  // Julia's official IUSI timetable (05.12.2026). Groups are matched by name; the teacher can change them.
+  const IUSI_TIMETABLE = [
+    [1, '18:00', '19:10', '209', [/yuris|law|26k-02/i]],
+    [3, '18:00', '19:10', '111', [/arx|archit|26k-07/i]],
+    [4, '10:00', '11:20', '309', [/turizm|touris/i, /26-01/]],
+    [4, '11:30', '12:50', '413', [/iqtisod|econom/i, /26-01/]],
+    [4, '18:00', '19:10', '216', [/iqtisod|econom/i, /26k/i]],
+    [5, '11:30', '12:50', '312', [/iqtisod|econom/i, /26-01/]],
+    [5, '13:30', '14:50', '104', [/turizm|touris/i, /26-01/]]
+  ];
+  function guessGroup(groups, res) {
+    let best = '', score = 0;
+    groups.forEach(g => { const nm = g.name || ''; if (!res[0].test(nm)) return; const n = res.filter(r => r.test(nm)).length; if (n > score) { score = n; best = g.id; } });
+    return best;
+  }
+  function tashToday() { const d = new Date(Date.now() + 5 * 3600000); return d.getUTCDay() || 7; }
+  async function groupQrUrl(gid) { const r = await App.call('groupQrKey', { groupId: gid }); return location.origin + '/?gq=' + encodeURIComponent(gid) + '.' + r.key; }
+  async function qrSvg(url) { return (await fetch('/api/qr.svg?t=' + encodeURIComponent(url), { credentials: 'same-origin' })).text(); }
+
+  V.schedule = async function (el) {
+    const [groups, saved] = await Promise.all([App.call('groups'), App.call('schedule')]);
+    let rows = saved.map(r => Object.assign({}, r));
+    const gname = (id) => App.groupName(groups, id);
+    const today = tashToday();
+    const isToday = (g) => saved.some(r => r.groupId === g && r.day === today);
+    el.innerHTML = App.head(t('My timetable & QR'), t('Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson until 30 minutes after it starts = present. At other times the QR is closed.'),
+      '<button class="btn" id="fill">' + icon('cal') + esc(t('Fill with my IUSI timetable')) + '</button><button class="btn primary" id="save">' + esc(t('Save')) + '</button>') +
+      '<div class="card"><h2>' + esc(t('My timetable')) + '</h2><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="st"></table></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn sm" id="add">' + icon('plus') + esc(t('Add a lesson')) + '</button></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="row between"><h2>' + esc(t('Group QR codes')) + '</h2><span class="small muted">' + esc(t('Show on the screen or print and stick on the door. The code does not change.')) + '</span></div>' +
+      '<div id="qrs" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px"></div></div>';
+    const tbl = $('#st', el);
+    function draw() {
+      tbl.innerHTML = '<thead><tr><th>' + esc(t('Day')) + '</th><th>' + esc(t('Starts')) + '</th><th>' + esc(t('Ends')) + '</th><th>' + esc(t('Group')) + '</th><th>' + esc(t('Room')) + '</th><th>' + esc(t('Present until (min after start)')) + '</th><th></th></tr></thead><tbody>' +
+        (rows.length ? rows.map((r, i) => '<tr' + (r.day === today ? ' style="background:#eef3fa"' : '') + ' data-i="' + i + '"><td><select class="i" data-f="day">' + DAYS.map((d, k) => UI.opt(k + 1, t(d), r.day)).join('') + '</select></td>' +
+          '<td><input class="i" type="time" data-f="start" value="' + esc(r.start || '') + '"></td><td><input class="i" type="time" data-f="end" value="' + esc(r.end || '') + '"></td>' +
+          '<td><select class="i" data-f="groupId">' + UI.opt('', '—', r.groupId) + groups.map(g => UI.opt(g.id, g.name, r.groupId)).join('') + '</select></td>' +
+          '<td><input class="i" data-f="room" value="' + esc(r.room || '') + '" style="width:80px"></td><td><input class="i" type="number" min="0" max="90" data-f="late" value="' + esc(r.late == null ? 30 : r.late) + '" style="width:80px"></td>' +
+          '<td><button class="btn sm ghost" data-del="' + i + '">✕</button></td></tr>').join('') : '<tr><td colspan="7" class="muted">' + esc(t('No lessons yet. Press "Fill with my IUSI timetable".')) + '</td></tr>') + '</tbody>';
+      $$('[data-f]', tbl).forEach(inp => inp.onchange = () => { const i = +inp.closest('tr').dataset.i; const f = inp.dataset.f; rows[i][f] = f === 'day' || f === 'late' ? Number(inp.value) : inp.value; });
+      $$('[data-del]', tbl).forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
+    }
+    async function drawQrs() {
+      const box = $('#qrs', el);
+      const gids = Array.from(new Set(saved.map(r => r.groupId).filter(Boolean)));
+      if (!gids.length) { box.innerHTML = '<p class="muted small">' + esc(t('Save the timetable first; then the QR codes appear here.')) + '</p>'; return; }
+      gids.sort((a, b) => (isToday(a) ? 0 : 1) - (isToday(b) ? 0 : 1));
+      box.innerHTML = gids.map(g => '<div class="card" style="text-align:center;padding:12px' + (isToday(g) ? ';border:2px solid #1D4A86' : '') + '"><b>' + esc(gname(g)) + '</b>' +
+        '<div class="tiny muted">' + saved.filter(r => r.groupId === g).map(r => esc(t(DAYS[r.day - 1])) + ' ' + esc(r.start)).join(' · ') + '</div>' +
+        (isToday(g) ? '<div class="pill good" style="margin-top:4px">' + esc(t('Today')) + '</div>' : '') +
+        '<div class="qr-img" data-q="' + esc(g) + '" style="margin-top:8px"><span class="spinner"></span></div>' +
+        '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm primary" data-big="' + esc(g) + '">' + esc(t('Show big')) + '</button><button class="btn sm" data-print="' + esc(g) + '">' + esc(t('Print A4')) + '</button></div></div>').join('');
+      $$('[data-big]', box).forEach(b => b.onclick = () => showBig(b.dataset.big, false));
+      $$('[data-print]', box).forEach(b => b.onclick = () => showBig(b.dataset.print, true));
+      for (const g of gids) { try { const url = await groupQrUrl(g); const q = $('[data-q="' + g + '"]', box); if (q) q.innerHTML = await qrSvg(url); } catch (e) { UI.fail(e); } }
+    }
+    function posterHtml(g) {
+      const q = $('[data-q="' + g + '"]', el);
+      const times = saved.filter(r => r.groupId === g).map(r => esc(t(DAYS[r.day - 1]) + ' ' + r.start + (r.end ? '–' + r.end : '') + (r.room ? ' · ' + r.room : ''))).join('<br>');
+      return '<div style="font-family:Arial,sans-serif;color:#1D4A86;text-align:center;padding:16px"><div style="font-size:34px;font-weight:800">' + esc(gname(g)) + '</div>' +
+        '<div style="font-size:22px;margin:6px 0 14px">Davomat uchun skanerlang · Scan to check in</div>' +
+        '<div style="width:min(62vh,80vw);max-width:560px;margin:0 auto;border:4px solid #1D4A86;border-radius:20px;padding:14px;background:#fff">' + (q ? q.innerHTML : '') + '</div>' +
+        '<div style="font-size:20px;margin-top:14px;font-weight:700">' + esc(t('Opens 15 min before the lesson · present until 30 min after the start')) + '</div>' +
+        '<div style="font-size:18px;margin-top:8px;color:#444">' + times + '</div><div style="font-size:18px;margin-top:10px">julia-polyglot.onrender.com</div></div>';
+    }
+    function showBig(g, print) {
+      if (print) {
+        const w = window.open('', '_blank'); if (!w) { UI.toast(t('Allow pop-ups to print'), true); return; }
+        w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(gname(g)) + ' QR</title><style>@page{size:A4;margin:12mm}body{margin:0}svg{width:100%;height:auto;display:block}</style></head><body>' + posterHtml(g) + '<script>setTimeout(function(){print()},400)<\/script></body></html>');
+        w.document.close(); return;
+      }
+      const body = document.createElement('div'); body.innerHTML = posterHtml(g);
+      UI.modal({ title: t('Group QR code'), body, wide: true });
+    }
+    $('#add', el).onclick = () => { rows.push({ day: today <= 6 ? today : 1, start: '10:00', end: '11:20', groupId: '', room: '', late: 30 }); draw(); };
+    $('#fill', el).onclick = () => {
+      if (rows.length && !confirm(t('Replace the table with your IUSI timetable?'))) return;
+      rows = IUSI_TIMETABLE.map(x => ({ day: x[0], start: x[1], end: x[2], room: x[3], groupId: guessGroup(groups, x[4]), late: 30 }));
+      draw();
+      if (rows.some(r => !r.groupId)) UI.toast(t('Some groups were not found by name. Choose them in the table, then Save.'), true);
+      else UI.toast(t('Check the groups, then press Save.'));
+    };
+    $('#save', el).onclick = (e) => UI.busy(e.currentTarget, async () => {
+      if (rows.some(r => !r.groupId)) { UI.toast(t('Choose a group for every lesson.'), true); return; }
+      const out = await App.call('scheduleSave', { rows });
+      saved.length = 0; out.forEach(r => saved.push(r));
+      rows = saved.map(r => Object.assign({}, r)); draw(); await drawQrs(); UI.toast(t('Saved'));
+    });
+    draw(); drawQrs();
+  };
 })();
