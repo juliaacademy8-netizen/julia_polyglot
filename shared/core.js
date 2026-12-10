@@ -396,6 +396,7 @@
     if (!A1) throw err('A1 course data is missing');
     const r = await A1.seed(api, ctx, a || {});
     try { const UG = unitGamesData(); if (UG) r.games = (await UG.seed(api, ctx, { courseId: r.courseId })).added; } catch (e) { /* games are optional */ }
+    try { const FX = (typeof root !== 'undefined' && root.FinalExam) || (typeof require === 'function' ? require('./final-exam.js') : null); if (FX) r.tasks += (await FX.seed(api, ctx, { courseId: r.courseId })).added; } catch (e) { /* final variants are optional */ }
     return r;
   };
   function unitGamesData() { return (typeof root !== 'undefined' && root.UnitGames) || (typeof require === 'function' ? require('./unit-games.js') : null); }

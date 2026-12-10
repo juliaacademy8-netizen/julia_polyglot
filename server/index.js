@@ -66,6 +66,11 @@ async function main() {
     const r = await require('../shared/unit-games.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
     if (r.added || r.updated) console.log('Unit games: ' + r.added + ' added, ' + r.updated + ' updated');
   } catch (e) { console.error('Unit games seed failed:', e.message); }
+  // Final exam: 4 variants × 50 questions (the 200 yakuniy questions) are added to the A1 course automatically.
+  try {
+    const r = await require('../shared/final-exam.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
+    if (r.added || r.updated) console.log('Final exam variants: ' + r.added + ' added, ' + r.updated + ' updated');
+  } catch (e) { console.error('Final exam seed failed:', e.message); }
 
   app.get('/api/status', (req, res) => {
     res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
