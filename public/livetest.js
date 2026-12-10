@@ -78,7 +78,7 @@
       const none = d.rows.filter(r => r.state === 'none');
       const work = d.rows.filter(r => r.state === 'working').sort((p, q) => q.answered - p.answered);
       const done = d.rows.filter(r => r.state === 'done' || r.state === 'sent').sort((p, q) => (q.score || 0) - (p.score || 0));
-      const vshort = (r) => pick === 'finals' && r.test ? ' <span class="tiny muted">' + esc((r.test.match(/Variant \d/) || [''])[0]) + '</span>' : '';
+      const vshort = (r) => (pick === 'finals' && r.test ? ' <span class="tiny muted">' + esc((r.test.match(/Variant \d/) || [''])[0]) + '</span>' : '') + (r.other ? ' <span class="pill warn tiny">' + esc(r.group || t('no group')) + '</span>' : '');
       $('#lt-l').innerHTML =
         '<h3 class="lt-h bad">' + esc(t('Not joined')) + ' (' + none.length + ')</h3>' +
         (none.length ? '<div class="lt-chips">' + none.map(r => '<span class="lt-chip bad">' + esc(r.name) + '</span>').join('') + '</div>' : '<p class="muted">' + esc(t('Everybody has joined.')) + '</p>') +

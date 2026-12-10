@@ -202,13 +202,15 @@ load();setInterval(()=>{},1000);
     res.send(f.data);
   });
 
-  app.use('/shared', express.static(path.join(ROOT, 'shared')));
+  // Our own pages and scripts: the browser always asks for the newest version (no old menu after an update).
+  const fresh = { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') };
+  app.use('/shared', express.static(path.join(ROOT, 'shared'), fresh));
   app.use('/vendor/chart.js', express.static(path.join(ROOT, 'node_modules/chart.js/dist'), { maxAge: '7d' }));
   app.use('/vendor/xlsx', express.static(path.join(ROOT, 'node_modules/xlsx/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf', express.static(path.join(ROOT, 'node_modules/jspdf/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf-autotable', express.static(path.join(ROOT, 'node_modules/jspdf-autotable/dist'), { maxAge: '7d' }));
-  app.use(express.static(path.join(ROOT, 'public')));
-  app.use((req, res) => res.sendFile(path.join(ROOT, 'public/index.html')));
+  app.use(express.static(path.join(ROOT, 'public'), fresh));
+  app.use((req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/index.html')); });
 
   app.listen(PORT, () => console.log('Julia Polyglot running on http://localhost:' + PORT + (ai.enabled ? ' (AI on)' : ' (AI off: set GROQ_API_KEY)')));
 }

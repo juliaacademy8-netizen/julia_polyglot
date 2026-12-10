@@ -360,6 +360,11 @@
     if (ctx.user.role === 'teacher') return x;
     const s = ctx.store.all('submissions').find(m => m.assignmentId === x.id && m.studentId === ctx.user.studentId);
     const out = s && s.status === 'graded' ? x : stripAnswers(x);
+    // Opening a test counts as "joined" on the teacher's live screen (works even on phones with the old page).
+    if (!s && (x.questions || []).length) {
+      const lid = x.id + '_' + ctx.user.studentId; const lv = ctx.store.get('live', lid);
+      try { await ctx.store.put('live', Object.assign({ id: lid, assignmentId: x.id, studentId: ctx.user.studentId, answered: 0, total: x.questions.length, openedAt: ctx.now() }, lv || {}, { at: ctx.now() })); } catch (e) { /* live view is optional */ }
+    }
     return Object.assign({}, out, { mySubmission: s || null });
   };
   api.saveAssignment = async (ctx, a) => {
@@ -840,8 +845,12 @@
     const xs = [].concat(a.assignmentIds || a.assignmentId || []).map(id => ctx.store.get('assignments', id)).filter(Boolean);
     if (!xs.length) throw err('Task not found');
     const x = xs[0]; const total = (x.questions || []).length;
-    const studs = ctx.store.all('students').filter(s => s.active !== false && (!a.groupId || s.groupId === a.groupId));
+    const xIds = new Set(xs.map(t => t.id));
     const subsAll = ctx.store.all('submissions');
+    const activeIds = new Set(subsAll.filter(m => xIds.has(m.assignmentId)).map(m => m.studentId).concat(ctx.store.all('live').filter(l => xIds.has(l.assignmentId)).map(l => l.studentId)));
+    // the chosen group + anybody from another group (or with no group) who is doing this test now
+    const studs = ctx.store.all('students').filter(s => s.active !== false && (!a.groupId || s.groupId === a.groupId || activeIds.has(s.id)));
+    const gName = (id) => (ctx.store.get('groups', id) || {}).name || '';
     const rows = studs.map(s => {
       let state = 'none', answered = 0, score = null, max = total, at = '', tot = total, test = '';
       for (const t of xs) {
@@ -852,10 +861,10 @@
         if (lv && String(lv.at) > at) { state = 'working'; tot = n; answered = lv.answered || 0; at = lv.at; test = t.title; }
       }
       const pct = score != null && max ? score / max * 100 : null;
-      return { id: s.id, name: s.name, state, answered, total: tot, score, max, test, pct: pct == null ? null : round1(pct), grade: pct == null ? null : pct >= 92 ? 5 : pct >= 72 ? 4 : pct >= 60 ? 3 : 2, at };
+      return { id: s.id, name: s.name, other: !!a.groupId && s.groupId !== a.groupId, group: gName(s.groupId), state, answered, total: tot, score, max, test, pct: pct == null ? null : round1(pct), grade: pct == null ? null : pct >= 92 ? 5 : pct >= 72 ? 4 : pct >= 60 ? 3 : 2, at };
     }).sort((p, q) => String(p.name).localeCompare(String(q.name)));
-    const count = (st) => rows.filter(r => r.state === st).length;
-    return { task: { id: x.id, title: x.title, category: x.category, total, published: !!x.published }, tasks: xs.map(t => ({ id: t.id, title: t.title, published: !!t.published })), rows, counts: { students: rows.length, none: count('none'), working: count('working'), done: count('done') + count('sent') }, now: ctx.now() };
+    const count = (st) => rows.filter(r => r.state === st && !r.other).length;
+    return { task: { id: x.id, title: x.title, category: x.category, total, published: !!x.published }, tasks: xs.map(t => ({ id: t.id, title: t.title, published: !!t.published })), rows, counts: { students: rows.filter(r => !r.other).length, others: rows.filter(r => r.other).length, none: count('none'), working: count('working'), done: count('done') + count('sent') }, now: ctx.now() };
   };
   /* Points & participation: games (best score of each game) + graded tasks, per student.
    * Teacher: any group. Student: only their own group (names and points only). */
