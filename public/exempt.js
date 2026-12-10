@@ -34,7 +34,7 @@
     const total = d.groups.reduce((s, g) => s + g.rows.length, 0);
     const yes = d.groups.reduce((s, g) => s + g.rows.filter(eff).length, 0);
     el.innerHTML = App.head(t('Exam exemption list'), t('Students who attended and took part well. The site suggests names from attendance and points; tick or untick to make your final list, then download or print it.'),
-      '<button class="btn" id="ex">' + icon('down') + 'Excel</button><button class="btn" id="pa">🖨 ' + esc(t('Print: exempt only')) + '</button><button class="btn" id="pf">🖨 ' + esc(t('Print: full list')) + '</button>') + filters +
+      '<button class="btn primary" id="pl">📋 ' + esc(t('Paste my list')) + '</button><button class="btn" id="ex">' + icon('down') + 'Excel</button><button class="btn" id="pa">🖨 ' + esc(t('Print: exempt only')) + '</button><button class="btn" id="pf">🖨 ' + esc(t('Print: full list')) + '</button>') + filters +
       (!d.groups.length ? App.empty(t('No groups yet')) :
         '<div class="row" style="gap:12px;margin-bottom:12px;flex-wrap:wrap"><div class="card stat"><div class="tiny muted">' + esc(t('Exempt')) + '</div><div class="big">' + yes + ' / ' + total + '</div></div></div>' +
         d.groups.map(groupBlock).join(''));
@@ -62,6 +62,7 @@
       await UI.busy(e.currentTarget, async () => { await App.call('setExemption', { courseId: cid, items: g.rows.map(r => ({ studentId: r.id, value: null })) }); App.render(); });
     });
     $('#ex').onclick = (e) => UI.busy(e.currentTarget, () => excel(d));
+    $('#pl').onclick = () => pasteModal(d, cid);
     $('#pa').onclick = () => printList(d, true);
     $('#pf').onclick = () => printList(d, false);
   };
@@ -95,6 +96,49 @@
       .concat(g.rows.map((r, i) => [i + 1, r.name, eff(r) ? t('Yes') : t('No'), r.att.pct == null ? '' : r.att.pct, r.att.P, r.att.A, r.att.L, r.total, r.games, r.tasks, jor(r), r.suggest ? t('Suggested') : reason(r)])) }));
     if (d.groups.length > 1) sheets.unshift({ name: t('Exempt'), rows: [[t('Group'), t('Student'), t('Attendance') + ' %', t('Total points')]].concat(...d.groups.map(g => g.rows.filter(eff).map(r => [g.name, r.name, r.att.pct == null ? '' : r.att.pct, r.total]))) });
     return UI.exportExcel('Imtihondan_ozod_' + (d.groups.length === 1 ? d.groups[0].name : 'barcha_guruhlar').replace(/[^\w\-]+/g, '_'), sheets);
+  }
+
+  /* Paste a list of names (any order, group titles allowed): matched students are ticked, spelling may differ a little. */
+  const norm = (x) => String(x || '').toLowerCase().replace(/[ʻʼ‘’'`ʹ-]/g, '').replace(/[^a-zа-яёўқғҳ\s]/g, ' ')
+    .replace(/kh/g, 'x').replace(/sh/g, 'w').replace(/ch/g, 'c').replace(/yo/g, 'e').replace(/ye/g, 'e').replace(/ii/g, 'i').replace(/\s+/g, ' ').trim();
+  function lev(a, b) {
+    const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n);
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[n];
+  }
+  const sim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
+  function score(line, name) {
+    const A = norm(line).split(' ').filter(w => w.length > 1), B = norm(name).split(' ').filter(w => w.length > 1);
+    if (A.length < 2 || !B.length) return 0;
+    let tot = 0; const used = new Set();
+    for (const w of A.slice(0, 3)) { let best = 0, bi = -1; B.forEach((v, i) => { if (used.has(i)) return; const x = sim(w, v); if (x > best) { best = x; bi = i; } }); if (best < 0.7) return 0; used.add(bi); tot += best; }
+    return tot / Math.min(A.length, 3);
+  }
+  function pasteModal(d, cid) {
+    const all = []; d.groups.forEach(g => g.rows.forEach(r => all.push({ r, g })));
+    const m = UI.modal({ title: t('Paste my list'), wide: true, sticky: true,
+      body: '<p class="small muted">' + esc(t('Paste the names of the students you exempt (from Telegram or Word). Group titles may stay in the text. Small spelling differences are fine.')) + '</p>' +
+        '<textarea class="i" id="plt" rows="10" style="width:100%"></textarea><label class="row small" style="gap:8px;margin-top:8px"><input type="checkbox" id="plo" checked> ' + esc(t('Students not on my list = not exempt')) + '</label><div id="plr" style="margin-top:10px"></div>',
+      buttons: [{ label: t('Cancel') }, { label: t('Check names'), cls: '', closeAfter: false, onClick: () => { check(); return false; } },
+        { label: t('Tick these students'), cls: 'primary', onClick: async () => {
+          const found = check(); if (!found.length) { UI.toast(t('No names matched'), true); return false; }
+          const ids = new Set(found.map(f => f.r.id)); const other = $('#plo').checked;
+          const items = all.filter(x => ids.has(x.r.id) || other).map(x => ({ studentId: x.r.id, value: ids.has(x.r.id) }));
+          await App.call('setExemption', { courseId: cid, items }); UI.toast(t('{n} students ticked', { n: ids.size })); App.render();
+        } }] });
+    function check() {
+      const lines = $('#plt', m.body).value.split(/\r?\n|,|;/).map(x => x.trim()).filter(Boolean);
+      const found = [], miss = [];
+      lines.forEach(l => {
+        let best = null; all.forEach(x => { const sc = score(l, x.r.name); if (sc > (best ? best.sc : 0)) best = { sc, x }; });
+        if (best && best.sc >= 0.78) { if (!found.some(f => f.r.id === best.x.r.id)) found.push(Object.assign({ line: l, exact: best.sc > 0.97 }, best.x)); }
+        else if (norm(l).split(' ').filter(w => w.length > 2 && !/^\d+$/.test(w)).length >= 2) miss.push(l);
+      });
+      $('#plr', m.body).innerHTML = '<b>' + esc(t('Found: {n}', { n: found.length })) + '</b><div class="small">' + found.map(f => '✓ ' + esc(f.r.name) + ' — ' + esc(f.g.name) + (f.exact ? '' : ' <span class="muted">(' + esc(t('you wrote')) + ': ' + esc(f.line) + ')</span>')).join('<br>') + '</div>' +
+        (miss.length ? '<p class="small" style="margin-top:8px"><b>' + esc(t('Not found on the site (check, or it is a group title)')) + ':</b> ' + miss.map(esc).join(', ') + '</p>' : '');
+      return found;
+    }
   }
 
   /* Black-and-white print (A4): one page per group, signature line. */

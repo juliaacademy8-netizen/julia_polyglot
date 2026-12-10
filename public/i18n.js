@@ -831,6 +831,16 @@ window.I18N = (function () {
     "no activity": ["faollik yo‘q", "нет активности"],
     "late": ["kechikkan", "опоздал"],
     "No": ["Yo‘q", "Нет"],
+    "Paste my list": ["Ro‘yxatimni qo‘yish", "Вставить мой список"],
+    "Paste the names of the students you exempt (from Telegram or Word). Group titles may stay in the text. Small spelling differences are fine.": ["Ozod qilgan talabalaringiz ismlarini shu yerga qo‘ying (Telegram yoki Word’dan). Guruh nomlari qolsa ham bo‘ladi. Ismdagi kichik yozuv farqlari muammo emas.", "Вставьте имена освобождённых студентов (из Telegram или Word). Названия групп можно оставить. Небольшие различия в написании не страшны."],
+    "Students not on my list = not exempt": ["Ro‘yxatimda yo‘q talabalar = ozod emas", "Студенты не из списка = не освобождены"],
+    "Check names": ["Ismlarni tekshirish", "Проверить имена"],
+    "Tick these students": ["Shu talabalarni belgilash", "Отметить этих студентов"],
+    "No names matched": ["Birorta ism topilmadi", "Ни одно имя не найдено"],
+    "{n} students ticked": ["{n} ta talaba belgilandi", "Отмечено студентов: {n}"],
+    "Found: {n}": ["Topildi: {n}", "Найдено: {n}"],
+    "you wrote": ["siz yozgan", "вы написали"],
+    "Not found on the site (check, or it is a group title)": ["Saytda topilmadi (tekshiring yoki bu guruh nomi)", "Не найдено на сайте (проверьте, или это название группы)"],
     "My progress": ["Mening natijam", "Мой прогресс"]
   };
   const out = {};
