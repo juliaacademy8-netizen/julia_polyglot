@@ -438,6 +438,25 @@
   };
 
   /* =========================== SETTINGS =========================== */
+  /* Telegram bot for attendance codes */
+  async function tgSettings(grid) {
+    if (!grid) return;
+    const box = document.createElement('div'); box.className = 'card stack'; grid.appendChild(box);
+    const draw = (st) => {
+      box.innerHTML = '<h2>📲 ' + esc(t('Telegram codes for QR attendance')) + '</h2>' +
+        (st.on ? '<div class="notice"><b>' + esc(t('On')) + '</b> · @' + esc(st.botName) + ' · ' + esc(t('{n} of {m} students connected', { n: st.linked, m: st.students })) + '</div>' +
+          '<p class="small">' + esc(t('After scanning the QR, a student gets a 4-digit code in Telegram, types it on the site and is marked Present. Students connect once: Profile → Connect Telegram (or right after their first scan).')) + '</p>' +
+          '<div class="row"><button class="btn sm" id="tgref">' + esc(t('Refresh')) + '</button><button class="btn sm danger" id="tgoff">' + esc(t('Switch off')) + '</button></div>'
+        : '<p class="small">' + esc(t('Free. 1) In Telegram open @BotFather → /newbot → choose a name and a username ending in “bot”. 2) Copy the token it gives you and paste it here.')) + '</p>' +
+          '<label class="f">' + esc(t('Bot token')) + '<input class="i" id="tgtok" placeholder="123456789:AA…" autocomplete="off"></label><div><button class="btn primary" id="tgsave">' + esc(t('Connect the bot')) + '</button></div>' +
+          '<p class="tiny muted">' + esc(t('Without a bot, the QR marks students Present at once (no code).')) + '</p>');
+      if ($('#tgsave', box)) $('#tgsave', box).onclick = (e) => UI.busy(e.currentTarget, async () => { draw(await App.call('tgSetup', { token: $('#tgtok', box).value })); UI.toast(t('Telegram bot connected')); });
+      if ($('#tgref', box)) $('#tgref', box).onclick = (e) => UI.busy(e.currentTarget, async () => draw(await App.call('tgStatus')));
+      if ($('#tgoff', box)) $('#tgoff', box).onclick = async () => { if (!await UI.confirm(t('Switch off Telegram codes? The QR will mark students Present without a code.'), t('Switch off'))) return; draw(await App.call('tgOff')); };
+    };
+    try { draw(await App.call('tgStatus')); } catch (e) { box.remove(); }
+  }
+
   V.preferences = async function (el) {
     const s = App.me.settings || {};
     el.innerHTML = App.head(t('Settings')) + '<div class="grid-2"><div class="card stack"><h2>' + esc(t('Profile')) + '</h2><div class="fields">' +
@@ -450,6 +469,7 @@
     $('#ss').onclick = (e) => UI.busy(e.currentTarget, async () => { const f = UI.form($('#view .card')); await App.call('saveSettings', f); await App.loadMe(); UI.toast(t('Saved')); App.render(); });
     if ($('#cp')) $('#cp').onclick = (e) => UI.busy(e.currentTarget, async () => { await Platform.changePassword($('#op').value, $('#np').value); UI.toast(t('Password changed')); $('#op').value = $('#np').value = ''; });
     if (Platform.bindExtraSettings) Platform.bindExtraSettings();
+    if (Platform.mode === 'server') tgSettings($('#view .grid-2'));
     if ($('#rosterIn')) $('#rosterIn').onchange = async () => { const f = $('#rosterIn').files[0]; if (!f) return; try { const r = await App.call('importRoster', JSON.parse(await f.text())); UI.toast(t('Roster imported: {g} new groups, {a} students added, {s} already existed.', { g: r.groupsMade, a: r.added, s: r.skipped })); } catch (er) { UI.toast(er.message || String(er)); } $('#rosterIn').value = ''; };
     $('#bk').onclick = (e) => UI.busy(e.currentTarget, async () => {
       const [groups, studs, courses] = await Promise.all([App.call('groups'), App.call('students'), App.call('courses')]);

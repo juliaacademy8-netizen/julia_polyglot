@@ -74,6 +74,31 @@
     App.me = await App.call('me');
   };
 
+  /* Telegram code step after a QR scan: connect Telegram, or type the 4-digit code that came to Telegram. */
+  function tgStep(r, retry, done) {
+    const root = $('#app');
+    const card = (html) => { root.innerHTML = '<div class="card checkin-card stack">' + html + '</div>'; };
+    if (r.needTelegram) {
+      card('<h2>' + esc(r.name || '') + '</h2><p class="muted">' + esc(r.group || '') + '</p><div class="big" style="font-size:44px">📲</div>' +
+        '<p><b>' + esc(t('Connect Telegram first')) + '</b></p><p class="small">' + esc(t('The attendance code comes to your Telegram. Press the button, then press START in the bot. Come back here and press “I connected”.')) + '</p>' +
+        '<a class="btn primary lg" href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(t('Connect Telegram')) + ' (@' + esc(r.botName || '') + ')</a>' +
+        '<button class="btn lg" id="tgagain">' + esc(t('I connected — send the code')) + '</button>');
+      $('#tgagain').onclick = (e) => UI.busy(e.currentTarget, () => retry({}));
+      return true;
+    }
+    if (r.needCode) {
+      card('<h2>' + esc(r.name || '') + '</h2><p class="muted">' + esc(r.group || '') + '</p><div class="big" style="font-size:44px">🔐</div>' +
+        '<p><b>' + esc(t('We sent a 4-digit code to your Telegram')) + '</b>' + (r.botName ? ' (@' + esc(r.botName) + ')' : '') + '</p>' +
+        '<input class="i" id="tgc" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" style="font-size:34px;text-align:center;letter-spacing:12px">' +
+        '<button class="btn primary lg" id="tgok">' + esc(t('Confirm')) + '</button><button class="btn sm ghost" id="tgre">' + esc(t('Send the code again')) + '</button><p class="small" id="tgerr" style="color:var(--bad)"></p>');
+      const go = () => UI.busy($('#tgok'), async () => { const v = $('#tgc').value.trim(); if (!/^\d{4}$/.test(v)) { $('#tgerr').textContent = t('Type the 4 digits from Telegram.'); return; } try { await retry({ code: v }, true); } catch (e) { $('#tgerr').textContent = t(e.message); } });
+      $('#tgok').onclick = go; $('#tgc').onkeydown = (e) => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#tgc').focus(), 50);
+      $('#tgre').onclick = (e) => UI.busy(e.currentTarget, async () => { await retry({}); UI.toast(t('Code sent again')); });
+      return true;
+    }
+    return false;
+  }
+
   /* A student scanned the classroom QR code. */
   App.renderCheckin = async function (ci) {
     const root = $('#app');
@@ -81,8 +106,10 @@
     const done = (html) => { root.innerHTML = '<div class="card checkin-card stack">' + html + '<button class="btn primary lg" id="cgo">' + esc(t('Go to my page')) + '</button></div>'; $('#cgo').onclick = () => { history.replaceState(null, '', location.pathname); location.hash = ''; location.reload(); }; };
     const hm = (d) => new Date(d).toTimeString().slice(0, 5);
     root.innerHTML = '<div class="empty" style="margin:40px auto;max-width:420px"><span class="spinner"></span></div>';
+    const run = async (extra, throwErr) => {
     try {
-      const r = await App.call('qrCheckin', { s: sid, c: code });
+      const r = await App.call('qrCheckin', Object.assign({ s: sid, c: code }, extra));
+      if (tgStep(r, run, done)) return;
       const ok = r.mark !== 'A';
       done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p>' +
         '<div class="big ' + (ok ? 'P' : 'A') + '">' + (ok ? '✓ ' + esc(t('Present')) : 'NB') + '</div>' +
@@ -90,8 +117,11 @@
         (ok ? '' : '<p class="small muted">' + esc(t('You came more than {n} minutes after the start, so this lesson counts as NB.', { n: r.graceMin })) + '</p>') +
         (r.already ? '<p class="small muted">' + esc(t('You have already checked in for this lesson.')) + '</p>' : ''));
     } catch (e) {
+      if (throwErr) throw e;
       done('<h2>' + esc(t('Could not check in')) + '</h2><p>' + esc(t(e.message)) + '</p>');
     }
+    };
+    await run({});
   };
 
   /* A student scanned the fixed group QR (works only around the timetabled lesson). */
@@ -102,8 +132,10 @@
     const done = (html) => { root.innerHTML = '<div class="card checkin-card stack">' + html + '<button class="btn primary lg" id="cgo">' + esc(t('Go to my page')) + '</button></div>'; $('#cgo').onclick = () => { history.replaceState(null, '', location.pathname); location.hash = ''; location.reload(); }; };
     const hm = (d) => new Date(d).toTimeString().slice(0, 5);
     root.innerHTML = '<div class="empty" style="margin:40px auto;max-width:420px"><span class="spinner"></span></div>';
+    const run = async (extra, throwErr) => {
     try {
-      const r = await App.call('groupCheckin', { g, k });
+      const r = await App.call('groupCheckin', Object.assign({ g, k }, extra));
+      if (tgStep(r, run, done)) return;
       if (r.closed) {
         done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p><div class="big A">🔒 ' + esc(t('QR is closed now')) + '</div>' +
           '<p>' + (r.opensAt ? esc(t('It opens at {t} (lesson starts at {s}).', { t: r.opensAt, s: r.start })) : r.endedAt ? esc(t('Check-in for today\'s lesson closed at {t}.', { t: r.endedAt })) : esc(t('Your group has no lesson today.'))) + '</p>');
@@ -114,8 +146,11 @@
         '<p>' + esc(t('Arrival time')) + ': <b>' + hm(r.at) + '</b> · ' + esc(t('Lesson start')) + ': <b>' + esc(r.start) + '</b></p>' +
         (r.already ? '<p class="small muted">' + esc(t('You have already checked in for this lesson.')) + '</p>' : ''));
     } catch (e) {
+      if (throwErr) throw e;
       done('<h2>' + esc(t('Could not check in')) + '</h2><p>' + esc(t(e.message)) + '</p>');
     }
+    };
+    await run({});
   };
 
   App.renderSetup = function () {

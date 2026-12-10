@@ -57,9 +57,31 @@ async function main() {
     const f = await db.getFile(m[1]); if (!f) return null;
     return transcribe(f.data, f.name, f.type);
   }
-  function ctxFor(user) {
-    return { user, store: db.store, ai, transcribeFile, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+  // Telegram bot for attendance codes (free). The teacher pastes the bot token in Settings.
+  let baseUrl = (process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  async function tgApi(token, method, body) {
+    const r = await fetch('https://api.telegram.org/bot' + token + '/' + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { const e = new Error(j.description || ('Telegram error ' + r.status)); e.code = 'bad_request'; throw e; }
+    return j.result;
   }
+  const tg = {
+    send: (token, chatId, text) => tgApi(token, 'sendMessage', { chat_id: chatId, text }),
+    unhook: (token) => tgApi(token, 'deleteWebhook', {}),
+    setup: async (token, hookKey) => {
+      let me; try { me = await tgApi(token, 'getMe'); } catch (e) { const x = new Error('Telegram did not accept this token. Copy it again from @BotFather.'); x.code = 'bad_request'; throw x; }
+      if (!baseUrl) { const x = new Error('The site address is unknown. Open the site by its address and try again.'); x.code = 'bad_request'; throw x; }
+      await tgApi(token, 'setWebhook', { url: baseUrl + '/api/tg/' + hookKey, allowed_updates: ['message'] });
+      return me.username;
+    }
+  };
+  function ctxFor(user) {
+    return { user, store: db.store, ai, tg, transcribeFile, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+  }
+  app.post('/api/tg/:key', async (req, res) => {
+    try { await core.api.tgUpdate(ctxFor(null), { key: req.params.key, update: req.body || {} }); } catch (e) { if (e.code !== 'not_found') console.error('Telegram update:', e.message); }
+    res.json({ ok: true });
+  });
 
   // Unit games (6 per unit, Units 1–13) are added to the A1 course automatically, so students can play at once.
   try {
@@ -170,6 +192,7 @@ load();setInterval(()=>{},1000);
     if (!fn || !Object.prototype.hasOwnProperty.call(core.api, req.params.fn)) return res.status(404).json({ error: 'Unknown action' });
     const user = userFromReq(req);
     if (!user && req.params.fn !== 'meta') return res.status(401).json({ error: 'Please log in' });
+    if (!baseUrl && req.get('host') && !/^(localhost|127\.)/.test(req.get('host'))) baseUrl = (req.headers['x-forwarded-proto'] || req.protocol) + '://' + req.get('host');
     try {
       const out = await fn(ctxFor(user), req.body || {});
       res.json({ ok: true, data: out === undefined ? null : out });
