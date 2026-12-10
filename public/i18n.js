@@ -1,6 +1,19 @@
 /* Interface translations. Key = English text; [Uzbek, Russian]. English is the default and the teaching language. */
 window.I18N = (function () {
   const L = {
+    "Live games in class": ["Darsda jonli o‘yin", "Игры на уроке (live)"],
+    "No unit games yet": ["Hali unit o‘yinlari yo‘q", "Игр юнитов пока нет"],
+    "Open Games and press \"Add unit games (Units 1–13)\".": ["O‘yinlar bo‘limida «Unit o‘yinlarini qo‘shish (1–13)» tugmasini bosing.", "Откройте Игры и нажмите «Добавить игры юнитов (1–13)»."],
+    "Students play the unit games on their own phones; you see who has not joined, who is playing now and everyone’s points.": ["Talabalar unit o‘yinlarini o‘z telefonida o‘ynaydi; siz kim kirmaganini, kim hozir o‘ynayotganini va hammaning ballarini ko‘rasiz.", "Студенты играют в игры юнита на своих телефонах; вы видите, кто не зашёл, кто играет сейчас, и баллы всех."],
+    "Unit": ["Unit", "Юнит"],
+    "Game": ["O‘yin", "Игра"],
+    "All {n} games of the unit": ["Unitning barcha {n} ta o‘yini", "Все {n} игр юнита"],
+    "Log in → Games →": ["Kiring → O‘yinlar →", "Войдите → Игры →"],
+    "play all {n} games": ["{n} ta o‘yinning hammasini o‘ynang", "сыграйте все {n} игр"],
+    "Playing now": ["Hozir o‘ynayapti", "Сейчас играют"],
+    "Finished a game": ["O‘yinni tugatgan", "Закончили игру"],
+    "Leaderboard (today)": ["Reyting (bugun)", "Рейтинг (сегодня)"],
+    "{a} of {b} games": ["{b} tadan {a} ta o‘yin", "{a} из {b} игр"],
     "Live test in class": ["Darsda jonli test", "Тест на уроке (live)"],
     "Students do the test on their phones; you see who has not joined, who is working and who has finished.": ["Talabalar testni telefonda yechadi; siz kim kirmaganini, kim ishlayotganini va kim tugatganini ko‘rasiz.", "Студенты решают тест на телефоне; вы видите, кто не вошёл, кто работает и кто закончил."],
     "Full screen (board)": ["To‘liq ekran (doska)", "Во весь экран (доска)"],

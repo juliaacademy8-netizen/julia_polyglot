@@ -35,9 +35,16 @@
     host.innerHTML = '<div class="game-stage" id="gs"><div class="g-top"><div><b>' + esc(game.title) + '</b><div class="tiny muted">' + esc(t(INFO[game.type][0])) + '</div></div><div class="row"><span class="g-score" id="gsc"></span><button class="btn sm" id="gpres">' + icon('expand') + esc(t('Full screen')) + '</button><button class="btn sm" id="grst">' + esc(t('Restart')) + '</button>' + (onExit ? '<button class="btn sm" id="gx">' + esc(t('Close')) + '</button>' : '') + '</div></div><div id="gb" class="stack"></div></div>';
     const stage = $('#gs', host), box = $('#gb', host);
     const setScore = () => { $('#gsc', host).textContent = total ? score + ' / ' + total : ''; };
+    // Live board in class: the phone reports which game it is playing and how far (at most every 2 seconds).
+    let liveT = null, liveLast = 0;
+    const live = () => {
+      if (!game.id || !App.me || App.me.role !== 'student') return;
+      const send = () => { liveLast = Date.now(); liveT = null; App.call('liveGameProgress', { gameId: game.id, answered: Math.min(total, api.items.length), total: api.items.length, score }).catch(() => {}); };
+      if (liveT) return; const wait = Math.max(0, 2000 - (Date.now() - liveLast)); liveT = setTimeout(send, wait);
+    };
     const api = {
       box, items: shuffle((game.items || []).filter(i => i.q)), all: game.items || [],
-      point(ok) { total++; if (ok) score++; setScore(); },
+      point(ok) { total++; if (ok) score++; setScore(); live(); },
       setTotal(n) { total = n; setScore(); }, add(n) { score += n; setScore(); },
       finish(extra) {
         try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
@@ -50,7 +57,7 @@
           .catch(() => { note.className = 'pts-note bad'; note.textContent = t('Points were not saved: no internet. Play again when you are online.'); });
       }
     };
-    function start() { score = 0; total = 0; setScore(); api.items = shuffle((game.items || []).filter(i => i.q)); if (Number(game.perPlay) > 0) api.items = api.items.slice(0, Number(game.perPlay)); if (!api.items.length) { box.innerHTML = App.empty(t('This game has no items yet')); return; } ENGINES[game.type](api); }
+    function start() { score = 0; total = 0; setScore(); api.items = shuffle((game.items || []).filter(i => i.q)); if (Number(game.perPlay) > 0) api.items = api.items.slice(0, Number(game.perPlay)); live(); if (!api.items.length) { box.innerHTML = App.empty(t('This game has no items yet')); return; } ENGINES[game.type](api); }
     $('#grst', host).onclick = start;
     $('#gpres', host).onclick = () => { present = !present; stage.classList.toggle('present', present); $('#gpres', host).innerHTML = present ? icon('x') + esc(t('Exit full screen')) : icon('expand') + esc(t('Full screen')); };
     if ($('#gx', host)) $('#gx', host).onclick = () => { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } onExit(); };

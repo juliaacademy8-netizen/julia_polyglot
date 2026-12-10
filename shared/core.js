@@ -866,6 +866,43 @@
     const count = (st) => rows.filter(r => r.state === st && !r.other).length;
     return { task: { id: x.id, title: x.title, category: x.category, total, published: !!x.published }, tasks: xs.map(t => ({ id: t.id, title: t.title, published: !!t.published })), rows, counts: { students: rows.filter(r => !r.other).length, others: rows.filter(r => r.other).length, none: count('none'), working: count('working'), done: count('done') + count('sent') }, now: ctx.now() };
   };
+  /* Live unit games in class: each phone reports the game it is playing (k of N); the teacher's board shows
+   * not joined / playing now / finished games with points, for the chosen group and unit (today, Tashkent time). */
+  api.liveGameProgress = async (ctx, a) => {
+    authed(ctx); if (ctx.user.role !== 'student') return { ok: false };
+    const g = ctx.store.get('games', a && a.gameId); if (!g) return { ok: false };
+    const id = 'g_' + g.id + '_' + ctx.user.studentId;
+    const total = clamp(a.total, 0, 200);
+    await ctx.store.put('live', { id, gameId: g.id, studentId: ctx.user.studentId, answered: clamp(a.answered, 0, total || 200), score: clamp(a.score, 0, 200), total, at: ctx.now() });
+    return { ok: true };
+  };
+  api.liveGameStatus = async (ctx, a) => {
+    teacher(ctx); a = a || {};
+    const games = [].concat(a.gameIds || []).map(id => ctx.store.get('games', id)).filter(Boolean);
+    if (!games.length) throw err('Game not found');
+    const gIds = new Set(games.map(g => g.id));
+    const tz = 5 * 3600e3; const d0 = new Date(Date.now() + tz); d0.setUTCHours(0, 0, 0, 0);
+    const since = a.since || new Date(d0.getTime() - tz).toISOString();
+    const fresh = new Date(Date.now() - 3 * 60e3).toISOString(); // a phone that reported in the last 3 minutes is "playing now"
+    const res = ctx.store.all('gameResults').filter(r => gIds.has(r.gameId) && String(r.at) >= since);
+    const lives = ctx.store.all('live').filter(l => l.gameId && gIds.has(l.gameId) && String(l.at) >= since);
+    const activeIds = new Set(res.map(r => r.studentId).concat(lives.map(l => l.studentId)));
+    const studs = ctx.store.all('students').filter(s => s.active !== false && (!a.groupId || s.groupId === a.groupId || activeIds.has(s.id)));
+    const gName = (id) => (ctx.store.get('groups', id) || {}).name || '';
+    const title = (id) => String((ctx.store.get('games', id) || {}).title || '').replace(/^Unit \d+: /, '');
+    const rows = studs.map(s => {
+      const best = {}; let plays = 0, last = '';
+      res.filter(r => r.studentId === s.id).forEach(r => { plays++; best[r.gameId] = Math.max(best[r.gameId] || 0, Number(r.score) || 0); if (String(r.at) > last) last = r.at; });
+      const lv = lives.filter(l => l.studentId === s.id && String(l.at) >= fresh).sort((p, q) => String(q.at).localeCompare(String(p.at)))[0];
+      const now = lv && !(lv.total && lv.answered >= lv.total) && !(res.some(r => r.studentId === s.id && r.gameId === lv.gameId && String(r.at) >= String(lv.at))) ? { game: title(lv.gameId), answered: lv.answered, total: lv.total, score: lv.score } : null;
+      const finished = Object.keys(best).length; const points = Object.values(best).reduce((x, y) => x + y, 0);
+      const state = now ? 'playing' : finished ? 'done' : (lives.some(l => l.studentId === s.id) ? 'playing' : 'none');
+      return { id: s.id, name: s.name, other: !!a.groupId && s.groupId !== a.groupId, group: gName(s.groupId), state, now, finished, plays, points, last: (lv && String(lv.at) > last) ? lv.at : last };
+    }).sort((p, q) => q.points - p.points || String(p.name).localeCompare(String(q.name)));
+    const mine = rows.filter(r => !r.other);
+    return { games: games.map(g => ({ id: g.id, title: g.title, max: g.perPlay || (g.items || []).length })), rows, since,
+      counts: { students: mine.length, none: mine.filter(r => r.state === 'none').length, playing: mine.filter(r => r.now).length, done: mine.filter(r => r.finished).length } };
+  };
   /* Points & participation: games (best score of each game) + graded tasks, per student.
    * Teacher: any group. Student: only their own group (names and points only). */
   api.points = async (ctx, a) => {
