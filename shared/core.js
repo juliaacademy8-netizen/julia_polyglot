@@ -823,6 +823,40 @@
     await ctx.store.put('gameResults', r);
     return { saved: true, points: score, best: Math.max(best0, score), improved: score > best0, attempts: prev.length + 1 };
   };
+  /* Live test in class: the student's phone tells how many questions are answered; the teacher sees every
+   * student of the group: not joined / working (k of N) / finished (score, grade). */
+  api.liveProgress = async (ctx, a) => {
+    authed(ctx); if (ctx.user.role !== 'student') return { ok: false };
+    const x = ctx.store.get('assignments', a && a.assignmentId); if (!x || !assignmentVisible(ctx, x)) return { ok: false };
+    const id = x.id + '_' + ctx.user.studentId;
+    const old = ctx.store.get('live', id);
+    const answered = clamp(Number(a.answered) || 0, 0, (x.questions || []).length);
+    await ctx.store.put('live', { id, assignmentId: x.id, studentId: ctx.user.studentId, answered, total: (x.questions || []).length, openedAt: old ? old.openedAt : ctx.now(), at: ctx.now() });
+    return { ok: true };
+  };
+  api.liveStatus = async (ctx, a) => {
+    teacher(ctx); a = a || {};
+    // one test, or several (e.g. the 4 final-exam variants: each student takes one of them)
+    const xs = [].concat(a.assignmentIds || a.assignmentId || []).map(id => ctx.store.get('assignments', id)).filter(Boolean);
+    if (!xs.length) throw err('Task not found');
+    const x = xs[0]; const total = (x.questions || []).length;
+    const studs = ctx.store.all('students').filter(s => s.active !== false && (!a.groupId || s.groupId === a.groupId));
+    const subsAll = ctx.store.all('submissions');
+    const rows = studs.map(s => {
+      let state = 'none', answered = 0, score = null, max = total, at = '', tot = total, test = '';
+      for (const t of xs) {
+        const sub = subsAll.find(m => m.assignmentId === t.id && m.studentId === s.id);
+        const n = (t.questions || []).length;
+        if (sub) { state = sub.status === 'graded' ? 'done' : 'sent'; tot = n; answered = n; score = sub.score; max = sub.max || n; at = sub.submittedAt; test = t.title; break; }
+        const lv = ctx.store.get('live', t.id + '_' + s.id);
+        if (lv && String(lv.at) > at) { state = 'working'; tot = n; answered = lv.answered || 0; at = lv.at; test = t.title; }
+      }
+      const pct = score != null && max ? score / max * 100 : null;
+      return { id: s.id, name: s.name, state, answered, total: tot, score, max, test, pct: pct == null ? null : round1(pct), grade: pct == null ? null : pct >= 92 ? 5 : pct >= 72 ? 4 : pct >= 60 ? 3 : 2, at };
+    }).sort((p, q) => String(p.name).localeCompare(String(q.name)));
+    const count = (st) => rows.filter(r => r.state === st).length;
+    return { task: { id: x.id, title: x.title, category: x.category, total, published: !!x.published }, tasks: xs.map(t => ({ id: t.id, title: t.title, published: !!t.published })), rows, counts: { students: rows.length, none: count('none'), working: count('working'), done: count('done') + count('sent') }, now: ctx.now() };
+  };
   /* Points & participation: games (best score of each game) + graded tasks, per student.
    * Teacher: any group. Student: only their own group (names and points only). */
   api.points = async (ctx, a) => {

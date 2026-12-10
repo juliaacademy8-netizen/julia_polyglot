@@ -23,6 +23,7 @@
     ['library', 'folder', 'Library'],
     ['games', 'game', 'Games'],
     ['points', 'star', 'Points & participation'],
+    ['livetest', 'task', 'Live test in class'],
     ['videos', 'play', 'Videos'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],
