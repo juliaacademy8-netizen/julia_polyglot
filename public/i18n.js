@@ -782,7 +782,30 @@ window.I18N = (function () {
     'Please log in': ['Iltimos, tizimga kiring', 'Пожалуйста, войдите'],
     'Too many attempts. Try again in 15 minutes.': ['Juda ko‘p urinish. 15 daqiqadan so‘ng qayta urinib ko‘ring.', 'Слишком много попыток. Попробуйте через 15 минут.'],
     'Student': ['Talaba', 'Студент'],
-    'Students ': ['Talabalar', 'Студенты']
+    'Students ': ['Talabalar', 'Студенты'],
+    "All groups": ["Barcha guruhlar", "Все группы"],
+    "Search": ["Qidirish", "Поиск"],
+    "Student name": ["Talaba ismi", "Имя студента"],
+    "Units done": ["Bajarilgan unitlar", "Пройдено юнитов"],
+    "Midterm": ["Oraliq", "Промежуточный"],
+    "Yakuniy": ["Yakuniy", "Итоговый"],
+    "Final practice (200 questions)": ["Finalga tayyorgarlik (200 savol)", "Подготовка к финалу (200 вопросов)"],
+    "Joriy grows as the student finishes Units 1–13 (test, speaking, project); a task not done yet counts 0. Yakuniy = final test + the 200 practice questions. The grade appears after the final test. Click a student to correct the final grade.": ["Joriy ball talaba Unit 1–13 ni (test, speaking, loyiha) bajargan sari oshib boradi; bajarilmagan topshiriq 0 hisoblanadi. Yakuniy = final test + 200 ta tayyorgarlik savoli. Baho final testdan keyin chiqadi. Yakuniy bahoni tuzatish uchun talabani bosing.", "Текущий балл растёт по мере прохождения юнитов 1–13 (тест, speaking, проект); невыполненное задание = 0. Итоговый = финальный тест + 200 тренировочных вопросов. Оценка появляется после финального теста. Нажмите на студента, чтобы исправить итог."],
+    "Keep going — every task makes your English stronger!": ["Davom eting — har bir topshiriq ingliz tilingizni kuchaytiradi!", "Продолжайте — каждое задание делает ваш английский сильнее!"],
+    "All {n} units are done! Now get ready for the final test. 🏆": ["{n} ta unitning hammasi bajarildi! Endi final testga tayyorlaning. 🏆", "Все {n} юнитов пройдены! Теперь готовьтесь к финальному тесту. 🏆"],
+    "Only {n} more units — you are almost there! Don’t stop now! 💪": ["Yana atigi {n} ta unit qoldi — oz qoldi! Harakatdan to‘xtamang! 💪", "Осталось всего {n} юнита — вы почти у цели! Не останавливайтесь! 💪"],
+    "More than half is done! A little more is left — keep going to the next step! 🚀": ["Yarmidan ko‘pi bajarildi! Yana ozroq qoldi — keyingi stepga o‘ting! 🚀", "Больше половины пройдено! Осталось немного — переходите к следующему шагу! 🚀"],
+    "A little more is left — go on to the next step and don’t stop trying! 🚀": ["Yana ozroq qoldi — keyingi stepga o‘ting, harakatdan to‘xtamang! 🚀", "Осталось немного — переходите к следующему шагу и не останавливайтесь! 🚀"],
+    "Excellent! Well done!": ["Ajoyib! Barakalla!", "Отлично! Молодец!"],
+    "Good try!": ["Yaxshi urinish!", "Хорошая попытка!"],
+    "Every attempt makes you stronger. Look at your mistakes and try again!": ["Har bir urinish sizni kuchliroq qiladi. Xatolaringizni ko‘rib, yana urinib ko‘ring!", "Каждая попытка делает вас сильнее. Посмотрите ошибки и попробуйте ещё раз!"],
+    "You solved all {m} questions! You get the full points. 🌟": ["{m} ta savolning hammasini yechdingiz! To‘liq ball olasiz. 🌟", "Вы решили все {m} вопросов! Вы получаете полный балл. 🌟"],
+    "Solve all {m} questions correctly to get the full points. You can try again!": ["To‘liq ball olish uchun {m} ta savolning hammasini to‘g‘ri yeching. Yana urinib ko‘rishingiz mumkin!", "Решите все {m} вопросов правильно, чтобы получить полный балл. Можно попробовать снова!"],
+    "Units finished: {d} of {n}": ["Bajarilgan unitlar: {d} / {n}", "Пройдено юнитов: {d} из {n}"],
+    "Next step: Unit {u}": ["Keyingi step: Unit {u}", "Следующий шаг: Unit {u}"],
+    "Your score: {s} / {m}": ["Sizning balingiz: {s} / {m}", "Ваш балл: {s} / {m}"],
+    "Continue": ["Davom etish", "Продолжить"],
+    "My progress": ["Mening natijam", "Мой прогресс"]
   };
   const out = {};
   Object.keys(L).forEach(k => { out[k] = { uz: L[k][0], ru: L[k][1] }; });

@@ -9,8 +9,10 @@
 (function (root) {
   'use strict';
 
-  const CATEGORIES = ['attendance', 'participation', 'daily', 'homework', 'quiz', 'worksheet', 'midterm', 'final'];
-  const DEFAULT_WEIGHTS = { attendance: 10, participation: 10, daily: 10, homework: 15, quiz: 15, worksheet: 10, midterm: 15, final: 15 };
+  const CATEGORIES = ['attendance', 'participation', 'daily', 'homework', 'quiz', 'worksheet', 'midterm', 'practice', 'final'];
+  const DEFAULT_WEIGHTS = { attendance: 10, participation: 10, daily: 10, homework: 15, quiz: 15, worksheet: 10, midterm: 15, practice: 0, final: 15 };
+  const BEST_OF = ['midterm', 'final']; // exams: the best attempt counts (students take one variant)
+  const YAKUNIY = ['practice', 'final'];  // the final part = final test + the 200 practice questions
   const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking'];
   const ATT = ['P', 'A', 'L', 'E'];
@@ -68,16 +70,34 @@
   function computeGrades(store, course, student) {
     const weights = Object.assign({}, DEFAULT_WEIGHTS, course.weights || {});
     const cat = {};
-    CATEGORIES.forEach(c => { cat[c] = { got: 0, max: 0, items: [] }; });
+    CATEGORIES.forEach(c => { cat[c] = { got: 0, max: 0, items: [], done: 0, required: 0 }; });
     const assigns = store.all('assignments').filter(a => a.courseId === course.id);
     const subs = store.all('submissions').filter(s => s.studentId === student.id);
+    const best = {}; // best attempt per exam category
+    const units = {}; // unit number -> { need, done }
     assigns.forEach(a => {
+      const k = cat[a.category] ? a.category : 'homework'; const c = cat[k];
       const s = subs.find(x => x.assignmentId === a.id);
-      if (!s || s.score == null || s.status !== 'graded') return;
-      const c = cat[a.category] || cat.homework;
-      c.got += Number(s.score); c.max += Number(s.max || a.maxPoints || 0);
-      c.items.push({ title: a.title, score: s.score, max: s.max || a.maxPoints, date: s.gradedAt });
+      const graded = s && s.score != null && s.status === 'graded';
+      if (!a.published && !graded) return; // hidden tasks count only for students who already did them
+      const amax = Number((s && s.max) || a.maxPoints || (a.questions || []).reduce((n, q) => n + (Number(q.points) || 1), 0) || 0);
+      const um = /^Unit (\d+)\b/.exec(a.title || '');
+      if (um && !a.extra) { const u = units[um[1]] || (units[um[1]] = { need: 0, done: 0 }); u.need++; if (s) u.done++; }
+      if (BEST_OF.includes(k)) {
+        if (!graded || !amax) return;
+        const p = Number(s.score) / amax;
+        if (!best[k] || p > best[k].p) best[k] = { p, got: Number(s.score), max: amax };
+        c.items.push({ title: a.title, score: s.score, max: amax, date: s.gradedAt });
+        return;
+      }
+      // Every published task counts: a task not done yet gives 0, so the points grow as the student does Units 1–13.
+      // Extra tasks (e.g. the revision test) count only when the student has done them.
+      if (a.extra && !graded) return;
+      c.required++; c.max += amax;
+      if (s) c.done++;
+      if (graded) { c.got += Number(s.score); c.items.push({ title: a.title, score: s.score, max: amax, date: s.gradedAt }); }
     });
+    BEST_OF.forEach(k => { if (best[k]) { cat[k].got = best[k].got; cat[k].max = best[k].max; cat[k].done = 1; } });
     store.all('marks').filter(m => m.courseId === course.id && m.studentId === student.id).forEach(m => {
       const c = cat[m.category]; if (!c) return;
       c.got += Number(m.score); c.max += Number(m.max) || 0;
@@ -87,17 +107,23 @@
     const pctBy = {};
     CATEGORIES.forEach(c => {
       if (c === 'attendance') pctBy[c] = att.pct;
-      else pctBy[c] = cat[c].max ? round1(cat[c].got / cat[c].max * 100) : null;
+      else pctBy[c] = cat[c].max ? Math.min(100, round1(cat[c].got / cat[c].max * 100)) : null;
     });
     let earned = 0, wAvail = 0, wTotal = 0;
     CATEGORIES.forEach(c => { const w = Number(weights[c]) || 0; wTotal += w; if (pctBy[c] != null) { earned += w * pctBy[c] / 100; wAvail += w; } });
-    const points = round1(earned); // points earned out of wTotal (100, or less while a part such as the final is not set yet)
+    const points = round1(earned); // points earned so far, out of wTotal
     const part = (keys) => { let got = 0, max = 0; keys.forEach(k => { const w = Number(weights[k]) || 0; max += w; if (pctBy[k] != null) got += w * pctBy[k] / 100; }); return { got: round1(got), max }; };
-    const parts = { joriy: part(CATEGORIES.filter(k => k !== 'midterm' && k !== 'final')), midterm: part(['midterm']), final: part(['final']) };
+    const parts = { joriy: part(CATEGORIES.filter(k => k !== 'midterm' && !YAKUNIY.includes(k))), midterm: part(['midterm']), final: part(YAKUNIY) };
     const current = wAvail ? round1(earned / wAvail * 100) : null; // % on what has been assessed so far
     const ov = store.get('overrides', course.id + '_' + student.id);
-    const final = ov && ov.value != null && ov.value !== '' ? Number(ov.value) : points;
-    return { weights, pctBy, cat, attendance: att, points, current, final, total: wTotal, parts, override: ov || null, letter: letter(ov && ov.value != null && ov.value !== '' ? (wTotal ? final / wTotal * 100 : null) : current) };
+    const hasOv = ov && ov.value != null && ov.value !== '';
+    const final = hasOv ? Number(ov.value) : points;
+    // The letter grade is given on the whole course (out of 100) once the final exam is taken (or when there is no final).
+    const finalSet = (Number(weights.final) || 0) > 0;
+    const letterOn = hasOv || !finalSet || pctBy.final != null;
+    const ul = Object.keys(units).map(Number).sort((a, b) => a - b);
+    const unitsInfo = { total: ul.length, done: ul.filter(u => units[u].done >= units[u].need).length, next: ul.find(u => units[u].done < units[u].need) || null };
+    return { weights, pctBy, cat, attendance: att, points, current, final, total: wTotal, parts, units: unitsInfo, override: ov || null, letter: letterOn && wTotal ? letter(final / wTotal * 100) : '—' };
   }
 
   function letter(n) {
@@ -371,7 +397,7 @@
     teacher(ctx);
     if (!a.title || !a.courseId) throw err('Title and course are required');
     const cur = a.id ? ctx.store.get('assignments', a.id) : null;
-    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice']));
+    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice', 'extra']));
     x.questions = (x.questions || []).map(q => Object.assign({ id: uid('q'), points: 1 }, q));
     const qMax = x.questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
     x.maxPoints = x.questions.length ? qMax : (Number(x.maxPoints) || 10);
@@ -402,7 +428,33 @@
     const r = await A1.seed(api, ctx, a || {});
     try { const UG = unitGamesData(); if (UG) r.games = (await UG.seed(api, ctx, { courseId: r.courseId })).added; } catch (e) { /* games are optional */ }
     try { const FX = (typeof root !== 'undefined' && root.FinalExam) || (typeof require === 'function' ? require('./final-exam.js') : null); if (FX) r.tasks += (await FX.seed(api, ctx, { courseId: r.courseId })).added; } catch (e) { /* final variants are optional */ }
+    await api.upgradeA1Grading(ctx);
     return r;
+  };
+  /* A1 grading, Dec 2026: joriy grows as students finish Units 1–13 (test + speaking + project);
+     yakuniy = final test 40 + the 200 practice questions 10. Runs once per A1 course (safe to call again). */
+  const PRACTICE_TITLE = /^Final preparation — 200 practice questions/;
+  const PRACTICE_TEXT = 'Practice for the final exam: all 200 questions of Units 1–13. Your best result here gives up to 10 points of the final part — solve all 200 correctly to get the full 10. After you hand in, you see your mistakes; change your answers and send again as many times as you like.\n' +
+    '🇺🇿 Finalga tayyorgarlik: Unit 1–13 bo‘yicha 200 ta savol. Shu yerdagi natijangiz yakuniy qismdan 10 ballgacha beradi — 200 tasini to‘g‘ri yechsangiz, to‘liq 10 ball. Topshirgach xatolaringizni ko‘rasiz, xohlagancha qayta yechishingiz mumkin.';
+  api.upgradeA1Grading = async (ctx) => {
+    teacher(ctx);
+    let changed = 0;
+    for (const c of ctx.store.all('courses').filter(x => /A1 English/.test(x.name || ''))) {
+      const w = Object.assign({}, DEFAULT_WEIGHTS, c.weights || {});
+      if (!(c.weights && c.weights.practice != null)) {
+        const others = CATEGORIES.filter(k => k !== 'final' && k !== 'practice').reduce((n, k) => n + (Number(w[k]) || 0), 0);
+        if (!Number(w.final) && others <= 50) { w.final = 40; w.practice = 10; } else w.practice = 0;
+        const desc = String(c.description || '').replace('final not set yet', 'final 50 (final test 40 + 200 practice questions 10)');
+        await ctx.store.put('courses', Object.assign({}, c, { weights: w, description: desc }));
+        await logHistory(ctx, { entity: 'weights', courseId: c.id, change: 'A1 grading: final test + 200 practice questions', before: c.weights, after: w });
+        changed++;
+      }
+      for (const a of ctx.store.all('assignments').filter(x => x.courseId === c.id)) {
+        if (PRACTICE_TITLE.test(a.title || '') && a.category !== 'practice') { await ctx.store.put('assignments', Object.assign({}, a, { category: 'practice', instructions: PRACTICE_TEXT })); changed++; }
+        else if (/^Revision test/.test(a.title || '') && a.extra == null) { await ctx.store.put('assignments', Object.assign({}, a, { extra: true })); changed++; }
+      }
+    }
+    return { changed };
   };
   function unitGamesData() { return (typeof root !== 'undefined' && root.UnitGames) || (typeof require === 'function' ? require('./unit-games.js') : null); }
   /* 6 individual phone games per unit (Units 1–13), each saves points per student */
@@ -484,7 +536,13 @@
     if ((x.questions || []).some(q => q.type === 'speaking') && ctx.ai && ctx.ai.enabled) {
       try { await speakingReview(ctx, s, x); } catch (e) { s.aiError = String(e.message || e); await ctx.store.put('submissions', s); }
     }
-    return s;
+    // Progress for the "Well done!" screen: units finished, joriy points, what is next.
+    let progress = null;
+    try {
+      const c = ctx.store.get('courses', x.courseId); const me = ctx.store.get('students', ctx.user.studentId);
+      if (c && me) { const g = computeGrades(ctx.store, c, me); progress = { units: g.units, joriy: g.parts.joriy, final: g.parts.final, points: g.points, total: g.total, category: x.category, practice: !!x.practice }; }
+    } catch (e) { /* progress is optional */ }
+    return Object.assign({}, s, { progress });
   };
   async function speakingReview(ctx, s, x) {
     const c = ctx.store.get('courses', x.courseId);
@@ -749,9 +807,10 @@
     teacher(ctx);
     const c = ctx.store.get('courses', a.courseId); if (!c) throw err('Course not found');
     let studs = ctx.store.all('students').filter(s => (c.groupIds || []).includes(s.groupId));
-    if (a.groupId) studs = studs.filter(s => s.groupId === a.groupId);
-    studs.sort((x, y) => x.name.localeCompare(y.name));
-    return { course: c, rows: studs.map(s => Object.assign({ student: publicStudent(s) }, computeGrades(ctx.store, c, s))) };
+    if (a.groupId && a.groupId !== 'all') studs = studs.filter(s => s.groupId === a.groupId);
+    const gname = (id) => (ctx.store.get('groups', id) || {}).name || '';
+    studs.sort((x, y) => a.groupId === 'all' ? (gname(x.groupId).localeCompare(gname(y.groupId)) || x.name.localeCompare(y.name)) : x.name.localeCompare(y.name));
+    return { course: c, rows: studs.map(s => Object.assign({ student: publicStudent(s), groupName: gname(s.groupId) }, computeGrades(ctx.store, c, s))) };
   };
   api.setOverride = async (ctx, a) => {
     teacher(ctx);
@@ -1048,7 +1107,7 @@
     };
   };
 
-  const exportsObj = { api, CATEGORIES, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter };
+  const exportsObj = { api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObj;
   else root.IRMMCore = exportsObj;
 })(typeof window !== 'undefined' ? window : globalThis);
