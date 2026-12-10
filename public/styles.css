@@ -270,3 +270,9 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 .checkin-card { max-width: 440px; margin: 48px auto; text-align: center; }
 .checkin-card .big { font-size: 44px; font-weight: 800; margin: 8px 0; }
 .checkin-card .big.P { color: var(--P); } .checkin-card .big.A { color: var(--A); }
+
+/* Points & participation */
+.card.stat { min-width: 150px; flex: 1 1 150px; padding: 12px 16px; }
+.card.stat .big { font-size: 26px; font-weight: 800; margin-top: 2px; }
+.pts-note { text-align: center; font-size: 17px; margin: 4px 0 10px; }
+.pts-note.bad { color: var(--bad); }
