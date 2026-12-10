@@ -23,6 +23,7 @@
     ['library', 'folder', 'Library'],
     ['games', 'game', 'Games'],
     ['points', 'star', 'Points & participation'],
+    ['exempt', 'check', 'Exam exemption list'],
     ['livetest', 'task', 'Live test in class'],
     ['livegame', 'game', 'Live games in class'],
     ['videos', 'play', 'Videos'],
