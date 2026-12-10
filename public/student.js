@@ -84,9 +84,15 @@
       const got = s && s.perQ ? s.perQ[q.id] : null;
       return '<div class="q-card"><div class="row between"><b>' + (i + 1) + '. ' + esc(q.q) + '</b><span class="tiny muted num">' + (graded && got != null ? got + ' / ' : '') + esc(q.points || 1) + ' ' + esc(t('pts')) + '</span></div>' + inner + '</div>';
     };
+    // Final exam: show the grade 5/4/3/2 (scale of the yakuniy nazorat: 46–50 = 5, 36–45 = 4, 30–35 = 3) and the percent.
+    const examGrade = (a, s) => {
+      if (a.category !== 'final' || !s.max) return '';
+      const p = s.score / s.max * 100; const g = p >= 92 ? 5 : p >= 72 ? 4 : p >= 60 ? 3 : 2;
+      return ' · ' + Math.round(p) + '% · <b>' + esc(t('Grade')) + ': ' + g + '</b>';
+    };
     el.innerHTML = '<button class="btn ghost sm" id="back" style="margin-bottom:10px">← ' + esc(t('My tasks')) + '</button>' +
       App.head(a.title, [App.catLabel(a.category), a.week ? t('Week {n}', { n: a.week }) : '', a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : '', t('{n} points', { n: a.maxPoints })].filter(Boolean).join(' · ')) +
-      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + (a.practice ? '<div class="small">' + esc(t('Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.')) + '</div>' : '') + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
+      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + examGrade(a, s) + (a.practice ? '<div class="small">' + esc(t('Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.')) + '</div>' : '') + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
       (a.timeLimit && !s ? '<div class="notice" style="margin-bottom:14px">' + esc(t('Time limit: {n} minutes.', { n: a.timeLimit })) + ' <b id="clock"></b></div>' : '') +
       '<form id="tf" class="stack">' + (a.instructions ? '<p class="prose">' + esc(a.instructions) + '</p>' : '') +
       (a.mediaUrl ? '<div>' + (/\.(mp3|wav|m4a|ogg)(\?|$)/i.test(a.mediaUrl) ? '<audio controls src="' + esc(a.mediaUrl) + '" style="width:100%"></audio>' : /\.(mp4|webm)(\?|$)/i.test(a.mediaUrl) ? '<video controls src="' + esc(a.mediaUrl) + '" style="width:100%;border-radius:10px"></video>' : '<a class="btn" href="' + esc(a.mediaUrl) + '" target="_blank" rel="noopener">' + icon('play') + esc(t('Open the video / audio')) + '</a>') + '</div>' : '') +
