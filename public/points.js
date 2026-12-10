@@ -36,7 +36,7 @@
     if (!teacher) return renderStudent(el, d, filters, go);
 
     const rows = d.rows;
-    const none = rows.filter(r => r.games + r.tasks === 0);
+    const none = rows.filter(r => r.games + r.tasks + (r.teamGames || 0) === 0);
     const gname = (groups.find(g => g.id === gid) || {}).name || '';
     el.innerHTML = App.head(t('Points & participation'), t('Each student plays on their own phone. Every finished game gives points (best score of each game counts) and graded tasks add their score. Use "Today" during the lesson to see who has taken part.'),
       '<button class="btn" id="px">' + icon('down') + 'Excel</button><button class="btn" id="pr">' + icon('history') + esc(t('Refresh')) + '</button>') + filters +
@@ -47,16 +47,16 @@
         '<div class="card stat"><div class="tiny muted">' + esc(t('Top student')) + '</div><div class="big" style="font-size:18px">' + esc(rows[0] && rows[0].total ? rows[0].name + ' · ' + rows[0].total : '—') + '</div></div>' +
         (period === 'today' ? '<div class="card stat"><div class="tiny muted">' + esc(t('Live')) + '</div><div class="small">' + esc(t('Updates every 20 seconds')) + '</div></div>' : '') + '</div>' +
         (none.length ? '<div class="panel" style="margin-bottom:12px"><b>' + esc(t('Not taken part yet ({n})', { n: none.length })) + ':</b> ' + none.map(r => esc(r.name)).join(', ') + '</div>' : '<div class="panel" style="margin-bottom:12px">✅ ' + esc(t('Everyone has taken part.')) + '</div>') +
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="n">#</th><th class="sticky">' + esc(t('Student')) + '</th><th class="n">' + esc(t('Games played')) + '</th><th class="n">' + esc(t('Plays')) + '</th><th class="n">' + esc(t('Game points')) + '</th><th class="n">' + esc(t('Tasks done')) + '</th><th class="n">' + esc(t('Task points')) + '</th><th class="n">' + esc(t('Total points')) + '</th><th>' + esc(t('Last activity')) + '</th></tr></thead><tbody>' +
-        rows.map(r => '<tr class="click" data-st="' + r.id + '"' + (r.games + r.tasks === 0 ? ' style="opacity:.6"' : '') + '><td class="n">' + medal(r.place) + '</td><td class="sticky">' + esc(r.name) + '</td><td class="n">' + r.games + '</td><td class="n">' + r.attempts + '</td><td class="n">' + r.gamePoints + '</td><td class="n">' + r.tasks + '</td><td class="n">' + r.taskPoints + '</td><td class="n"><b>' + r.total + '</b></td><td class="small">' + esc(when(r.last)) + '</td></tr>').join('') +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="n">#</th><th class="sticky">' + esc(t('Student')) + '</th><th class="n">' + esc(t('Games played')) + '</th><th class="n">' + esc(t('Plays')) + '</th><th class="n">' + esc(t('Game points')) + '</th><th class="n">' + esc(t('Tasks done')) + '</th><th class="n">' + esc(t('Task points')) + '</th><th class="n">' + esc(t('Team games')) + '</th><th class="n">' + esc(t('Total points')) + '</th><th>' + esc(t('Last activity')) + '</th></tr></thead><tbody>' +
+        rows.map(r => '<tr class="click" data-st="' + r.id + '"' + (r.games + r.tasks + (r.teamGames || 0) === 0 ? ' style="opacity:.6"' : '') + '><td class="n">' + medal(r.place) + '</td><td class="sticky">' + esc(r.name) + '</td><td class="n">' + r.games + '</td><td class="n">' + r.attempts + '</td><td class="n">' + r.gamePoints + '</td><td class="n">' + r.tasks + '</td><td class="n">' + r.taskPoints + '</td><td class="n">' + (r.teamPoints || 0) + '</td><td class="n"><b>' + r.total + '</b></td><td class="small">' + esc(when(r.last)) + '</td></tr>').join('') +
         '</tbody></table></div><p class="tiny muted" style="margin-top:8px">' + esc(t('Click a student to see each game and task. A student can replay a game; only the best score counts, so points cannot be collected twice.')) + '</p>');
 
     bindFilters(el, go);
     $('#pr').onclick = () => App.render();
     $$('[data-st]', el).forEach(tr => tr.onclick = () => detailModal(rows.find(r => r.id === tr.dataset.st), d.activities));
     $('#px').onclick = (e) => UI.busy(e.currentTarget, () => {
-      const head = ['#', t('Student'), t('Games played'), t('Plays'), t('Game points'), t('Tasks done'), t('Task points'), t('Total points'), t('Last activity')];
-      const sum = rows.map(r => [r.place || '', r.name, r.games, r.attempts, r.gamePoints, r.tasks, r.taskPoints, r.total, r.last ? when(r.last) : '']);
+      const head = ['#', t('Student'), t('Games played'), t('Plays'), t('Game points'), t('Tasks done'), t('Task points'), t('Team games'), t('Total points'), t('Last activity')];
+      const sum = rows.map(r => [r.place || '', r.name, r.games, r.attempts, r.gamePoints, r.tasks, r.taskPoints, r.teamPoints || 0, r.total, r.last ? when(r.last) : '']);
       const acts = d.activities;
       const mat = [[t('Student')].concat(acts.map(a => a.title + (a.max ? ' (' + a.max + ')' : '')))].concat(rows.map(r => [r.name].concat(acts.map(a => { const x = r.acts[a.id]; return !x ? '' : x.pending ? t('to check') : x.best; }))));
       const per = (PERIODS.find(p => p[0] === period) || [0, ''])[1];
@@ -75,7 +75,7 @@
   function actList(r, acts) {
     const list = (acts || []).map(a => ({ a, x: r.acts[a.id] }));
     const done = list.filter(z => z.x), todo = list.filter(z => !z.x && z.a.kind === 'game');
-    return '<div class="stack-sm">' + (done.length ? done.map(({ a, x }) => '<div class="row between" style="border-bottom:1px solid var(--line);padding:6px 0"><span>' + (a.kind === 'game' ? '🎮 ' : '📝 ') + esc(a.title) + (x.n > 1 ? ' <span class="tiny muted">' + esc(t('played {n} times', { n: x.n })) + '</span>' : '') + '</span><b>' + (x.pending ? '<span class="pill warn">' + esc(t('to check')) + '</span>' : esc(x.best + (x.of ? ' / ' + x.of : ''))) + '</b></div>').join('') : '<p class="muted">' + esc(t('Nothing yet.')) + '</p>') +
+    return '<div class="stack-sm">' + (done.length ? done.map(({ a, x }) => '<div class="row between" style="border-bottom:1px solid var(--line);padding:6px 0"><span>' + (a.kind === 'game' ? '🎮 ' : a.kind === 'team' ? '' : '📝 ') + esc(a.title) + (x.teamName ? ' <span class="tiny muted">' + esc(x.teamName) + (x.place ? ' · ' + x.place + '-' + esc(t('place')) : '') + '</span>' : '') + (x.n > 1 ? ' <span class="tiny muted">' + esc(t('played {n} times', { n: x.n })) + '</span>' : '') + '</span><b>' + (x.pending ? '<span class="pill warn">' + esc(t('to check')) + '</span>' : esc(x.best + (x.of ? ' / ' + x.of : ''))) + '</b></div>').join('') : '<p class="muted">' + esc(t('Nothing yet.')) + '</p>') +
       (todo.length ? '<details style="margin-top:8px"><summary class="small">' + esc(t('Not played yet ({n})', { n: todo.length })) + '</summary><p class="small muted">' + todo.map(z => esc(z.a.title)).join(' · ') + '</p></details>' : '') + '</div>';
   }
   function detailModal(r, acts) {
