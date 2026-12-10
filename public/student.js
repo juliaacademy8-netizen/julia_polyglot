@@ -103,6 +103,14 @@
       (locked ? '' : '<div class="row"><button class="btn primary lg" id="send">' + icon('send') + esc(s ? t('Send again') : t('Hand in')) + '</button><span class="tiny muted">' + esc(t('Answers are saved when you hand in.')) + '</span></div>') + '</form>';
     $('#back').onclick = () => App.go('mytasks');
     App.bindSay(el);
+    // Live test: tell the teacher's screen that this student opened the test and how many questions are answered.
+    if (!s && (a.questions || []).length) {
+      const answered = () => (a.questions || []).filter(q => { const f = $('[name="q_' + q.id + '"]:checked', el) || $('[name="q_' + q.id + '"]:not([type=radio])', el); return f && String(f.value || '').trim(); }).length;
+      let last = -1, tm = null;
+      const ping = () => { const n = answered(); if (n === last) return; last = n; App.call('liveProgress', { assignmentId: a.id, answered: n }).catch(() => {}); };
+      ping();
+      $('#tf').addEventListener('change', () => { clearTimeout(tm); tm = setTimeout(ping, 1500); });
+    }
     $$('[data-wc]', el).forEach(d => { const ta = $('[name=q_' + d.dataset.wc + ']', el); const upd = () => { d.textContent = t('{n} words', { n: (ta.value.trim().match(/\S+/g) || []).length }); }; ta.addEventListener('input', upd); upd(); });
     if ($('#clock')) {
       let left = a.timeLimit * 60; const tick = () => { if (!$('#clock')) return clearInterval(iv); left--; $('#clock').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); if (left <= 0) { clearInterval(iv); UI.toast(t('Time is up. Your answers are being handed in.')); $('#send').click(); } };
