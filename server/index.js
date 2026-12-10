@@ -61,6 +61,12 @@ async function main() {
     return { user, store: db.store, ai, transcribeFile, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
   }
 
+  // Unit games (6 per unit, Units 1–13) are added to the A1 course automatically, so students can play at once.
+  try {
+    const r = await require('../shared/unit-games.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
+    if (r.added || r.updated) console.log('Unit games: ' + r.added + ' added, ' + r.updated + ' updated');
+  } catch (e) { console.error('Unit games seed failed:', e.message); }
+
   app.get('/api/status', (req, res) => {
     res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
   });

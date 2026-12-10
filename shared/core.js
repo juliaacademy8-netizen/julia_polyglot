@@ -394,7 +394,18 @@
     teacher(ctx);
     const A1 = (typeof root !== 'undefined' && root.A1Course) || (typeof require === 'function' ? require('./a1-course.js') : null);
     if (!A1) throw err('A1 course data is missing');
-    return A1.seed(api, ctx, a || {});
+    const r = await A1.seed(api, ctx, a || {});
+    try { const UG = unitGamesData(); if (UG) r.games = (await UG.seed(api, ctx, { courseId: r.courseId })).added; } catch (e) { /* games are optional */ }
+    return r;
+  };
+  function unitGamesData() { return (typeof root !== 'undefined' && root.UnitGames) || (typeof require === 'function' ? require('./unit-games.js') : null); }
+  /* 6 individual phone games per unit (Units 1–13), each saves points per student */
+  api.loadUnitGames = async (ctx, a) => {
+    teacher(ctx);
+    const UG = unitGamesData(); if (!UG) throw err('Unit games data is missing');
+    const r = await UG.seed(api, ctx, a || {});
+    if (!r.course) throw err('Add the ready A1 course first (Courses page).');
+    return r;
   };
   /* AI pre-checks every open answer that is waiting; the teacher still approves each score */
   api.aiCheckAll = async (ctx, a) => {
@@ -780,14 +791,21 @@
     let list = ctx.store.all('games');
     if (ctx.user.role === 'student') list = list.filter(g => g.published && (!g.courseId || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
     if (a && a.courseId) list = list.filter(g => g.courseId === a.courseId);
-    return list.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+    if (ctx.user.role === 'student') { // the student's own best score and number of plays on each game
+      const mine = ctx.store.all('gameResults').filter(r => r.studentId === ctx.user.studentId);
+      list = list.map(g => { const rs = mine.filter(r => r.gameId === g.id); if (!rs.length) return g; const b = rs.reduce((m, r) => Number(r.score) > Number(m.score) ? r : m, rs[0]); return Object.assign({}, g, { myBest: Number(b.score) || 0, myOf: Number(b.total) || 0, myPlays: rs.length }); });
+    }
+    // unit games in unit order (week, then their order), other games newest first
+    const order = (g) => g.key ? (Number(g.week) || 0) * 100 + ['words', 'clues', 'gaps', 'grammar', 'sentences', 'spell'].indexOf(String(g.key).split('-')[1]) : -1;
+    return list.sort((x, y) => (x.key || y.key) ? (x.key && y.key ? order(x) - order(y) : x.key ? 1 : -1) : String(y.createdAt).localeCompare(String(x.createdAt)));
   };
   api.saveGame = async (ctx, a) => {
     teacher(ctx);
     if (!a.title) throw err('Title is required');
     if (!GAME_TYPES.includes(a.type)) throw err('Unknown game type');
     const cur = a.id ? ctx.store.get('games', a.id) : null;
-    const g = Object.assign(cur || { id: uid('gm'), createdAt: ctx.now(), published: false, plays: 0 }, pick(a, ['title', 'type', 'courseId', 'week', 'items', 'published', 'topic', 'level']));
+    const g = Object.assign(cur || { id: uid('gm'), createdAt: ctx.now(), published: false, plays: 0 }, pick(a, ['title', 'type', 'courseId', 'week', 'items', 'published', 'topic', 'level', 'key', 'unit', 'perPlay']));
+    if (g.perPlay !== undefined) g.perPlay = Number(g.perPlay) > 0 ? clamp(g.perPlay, 1, 100) : '';
     g.items = (g.items || []).filter(i => i && i.q);
     await ctx.store.put('games', g); return g;
   };
@@ -795,11 +813,64 @@
   api.gameResult = async (ctx, a) => {
     authed(ctx);
     const g = ctx.store.get('games', a.gameId); if (!g) return false;
-    if (ctx.user.role === 'student') {
-      const r = { id: uid('gr'), gameId: g.id, studentId: ctx.user.studentId, score: Number(a.score) || 0, total: Number(a.total) || 0, at: ctx.now() };
-      await ctx.store.put('gameResults', r);
+    if (ctx.user.role !== 'student') return { saved: false };
+    const st = ctx.store.get('students', ctx.user.studentId);
+    const total = clamp(a.total, 0, 200), score = clamp(a.score, 0, total || 200);
+    const prev = ctx.store.all('gameResults').filter(r => r.gameId === g.id && r.studentId === ctx.user.studentId);
+    const best0 = prev.reduce((m, r) => Math.max(m, Number(r.score) || 0), 0);
+    const r = { id: uid('gr'), gameId: g.id, studentId: ctx.user.studentId, groupId: st ? st.groupId : ctx.user.groupId, courseId: g.courseId || '', week: g.week || '', unit: g.unit || '', type: g.type, score, total, at: ctx.now() };
+    await ctx.store.put('gameResults', r);
+    return { saved: true, points: score, best: Math.max(best0, score), improved: score > best0, attempts: prev.length + 1 };
+  };
+  /* Points & participation: games (best score of each game) + graded tasks, per student.
+   * Teacher: any group. Student: only their own group (names and points only). */
+  api.points = async (ctx, a) => {
+    authed(ctx); a = a || {};
+    const isT = ctx.user.role === 'teacher';
+    const groupId = isT ? a.groupId : ctx.user.groupId;
+    const courseId = a.courseId || '';
+    const week = a.week ? Number(a.week) : null;
+    let since = '';
+    if (a.period === 'today' || a.period === 'week') {
+      const tz = 5 * 3600e3; const d = new Date(Date.now() + tz); d.setUTCHours(0, 0, 0, 0); // days in Tashkent time
+      if (a.period === 'week') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      since = new Date(d.getTime() - tz).toISOString();
     }
-    return true;
+    const studs = ctx.store.all('students').filter(s => s.active !== false && (!groupId || s.groupId === groupId));
+    const ids = new Set(studs.map(s => s.id));
+    const games = ctx.store.all('games').filter(g => (!courseId || g.courseId === courseId) && (week == null || Number(g.week) === week) && (isT || g.published));
+    const gIds = new Set(games.map(g => g.id));
+    const tasks = ctx.store.all('assignments').filter(x => x.published && (!courseId || x.courseId === courseId) && (week == null || Number(x.week) === week));
+    const tIds = new Set(tasks.map(x => x.id));
+    const res = ctx.store.all('gameResults').filter(r => ids.has(r.studentId) && gIds.has(r.gameId) && (!since || String(r.at) >= since));
+    const subs = ctx.store.all('submissions').filter(s => ids.has(s.studentId) && tIds.has(s.assignmentId) && (!since || String(s.submittedAt) >= since));
+    const rows = studs.map(s => {
+      const acts = {}; let gp = 0, att = 0, played = 0, tp = 0, done = 0, last = '';
+      res.filter(r => r.studentId === s.id).forEach(r => {
+        const k = acts[r.gameId] || (acts[r.gameId] = { best: 0, of: 0, n: 0 });
+        k.n++; att++; if (Number(r.score) >= k.best) { k.best = Number(r.score) || 0; k.of = Number(r.total) || 0; }
+        if (String(r.at) > last) last = r.at;
+      });
+      Object.keys(acts).forEach(k => { gp += acts[k].best; played++; });
+      subs.filter(x => x.studentId === s.id).forEach(x => {
+        done++; if (String(x.submittedAt) > last) last = x.submittedAt;
+        const sc = x.status === 'graded' && x.score != null ? Number(x.score) : null;
+        acts[x.assignmentId] = { best: sc, of: Number(x.max) || 0, n: 1, task: true, pending: sc == null };
+        if (sc != null) tp += sc;
+      });
+      return { id: s.id, name: s.name, groupId: s.groupId, games: played, attempts: att, gamePoints: round1(gp), tasks: done, taskPoints: round1(tp), total: round1(gp + tp), last, acts };
+    }).sort((x, y) => y.total - x.total || String(x.name).localeCompare(String(y.name)));
+    let place = 0, prevTotal = null;
+    rows.forEach((r, i) => { if (r.total !== prevTotal) { place = i + 1; prevTotal = r.total; } r.place = r.total > 0 ? place : null; });
+    const activities = games.map(g => ({ id: g.id, kind: 'game', title: g.title, week: g.week, type: g.type, max: g.perPlay || (g.items || []).length }))
+      .concat(tasks.map(x => ({ id: x.id, kind: 'task', title: x.title, week: x.week, category: x.category, max: x.maxPoints })))
+      .sort((x, y) => (Number(x.week) || 0) - (Number(y.week) || 0) || (x.kind === y.kind ? 0 : x.kind === 'task' ? -1 : 1));
+    const out = { groupId, period: a.period || 'all', week, rows, activities, participated: rows.filter(r => r.games + r.tasks > 0).length, students: rows.length };
+    if (!isT) {
+      out.me = ctx.user.studentId;
+      out.rows = rows.map(r => r.id === ctx.user.studentId ? r : { id: r.id, name: r.name, place: r.place, total: r.total, games: r.games, tasks: r.tasks });
+    }
+    return out;
   };
   const GAME_ITEM_HINT = {
     matching: 'q = English word or phrase, a = short definition', memory: 'q = word, a = its matching definition or picture-word',

@@ -32,7 +32,7 @@
   /* ---------- runner ---------- */
   App.playGame = function (host, game, onExit) {
     let score = 0, total = 0, present = false;
-    host.innerHTML = '<div class="game-stage" id="gs"><div class="g-top"><div><b>' + esc(game.title) + '</b><div class="tiny muted">' + esc(t(INFO[game.type][0])) + '</div></div><div class="row"><span class="g-score" id="gsc"></span><button class="btn sm" id="gpres">' + icon('expand') + esc(t('Present')) + '</button><button class="btn sm" id="grst">' + esc(t('Restart')) + '</button>' + (onExit ? '<button class="btn sm" id="gx">' + esc(t('Close')) + '</button>' : '') + '</div></div><div id="gb" class="stack"></div></div>';
+    host.innerHTML = '<div class="game-stage" id="gs"><div class="g-top"><div><b>' + esc(game.title) + '</b><div class="tiny muted">' + esc(t(INFO[game.type][0])) + '</div></div><div class="row"><span class="g-score" id="gsc"></span><button class="btn sm" id="gpres">' + icon('expand') + esc(t('Full screen')) + '</button><button class="btn sm" id="grst">' + esc(t('Restart')) + '</button>' + (onExit ? '<button class="btn sm" id="gx">' + esc(t('Close')) + '</button>' : '') + '</div></div><div id="gb" class="stack"></div></div>';
     const stage = $('#gs', host), box = $('#gb', host);
     const setScore = () => { $('#gsc', host).textContent = total ? score + ' / ' + total : ''; };
     const api = {
@@ -43,12 +43,16 @@
         try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         box.innerHTML = '<div class="empty" style="background:var(--card)"><div class="timer">' + (total ? Math.round(score / total * 100) + '%' : '★') + '</div><h3>' + esc(total ? t('You scored {s} out of {n}', { s: score, n: total }) : t('Well done!')) + '</h3>' + (extra || '') + '<button class="btn primary" id="again">' + esc(t('Play again')) + '</button></div>';
         $('#again', box).onclick = start;
-        App.call('gameResult', { gameId: game.id, score, total }).catch(() => {});
+        if (!game.id || !App.me || App.me.role !== 'student') return;
+        const note = document.createElement('p'); note.className = 'pts-note'; note.textContent = t('Saving your points…'); $('#again', box).before(note);
+        App.call('gameResult', { gameId: game.id, score, total: total || score })
+          .then(r => { note.innerHTML = r && r.saved ? '⭐ <b>+' + esc(r.points) + ' ' + esc(t('points')) + '</b> · ' + esc(t('saved for {name}', { name: App.me.name || '' })) + '<br><span class="tiny muted">' + esc(t('Your best in this game: {b} · plays: {n}', { b: r.best, n: r.attempts })) + '</span>' : ''; })
+          .catch(() => { note.className = 'pts-note bad'; note.textContent = t('Points were not saved: no internet. Play again when you are online.'); });
       }
     };
-    function start() { score = 0; total = 0; setScore(); api.items = shuffle((game.items || []).filter(i => i.q)); if (!api.items.length) { box.innerHTML = App.empty(t('This game has no items yet')); return; } ENGINES[game.type](api); }
+    function start() { score = 0; total = 0; setScore(); api.items = shuffle((game.items || []).filter(i => i.q)); if (Number(game.perPlay) > 0) api.items = api.items.slice(0, Number(game.perPlay)); if (!api.items.length) { box.innerHTML = App.empty(t('This game has no items yet')); return; } ENGINES[game.type](api); }
     $('#grst', host).onclick = start;
-    $('#gpres', host).onclick = () => { present = !present; stage.classList.toggle('present', present); $('#gpres', host).innerHTML = present ? icon('x') + esc(t('Exit full screen')) : icon('expand') + esc(t('Present')); };
+    $('#gpres', host).onclick = () => { present = !present; stage.classList.toggle('present', present); $('#gpres', host).innerHTML = present ? icon('x') + esc(t('Exit full screen')) : icon('expand') + esc(t('Full screen')); };
     if ($('#gx', host)) $('#gx', host).onclick = () => { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } onExit(); };
     start();
   };
@@ -259,15 +263,36 @@
   }
 
   /* ---------- library & builder ---------- */
+  const UNIT_OF = (g) => g.unit || (g.week ? (Number(g.week) <= 7 ? Number(g.week) : Number(g.week) - 1) : null);
+  const ON = 'border-color:var(--brand);color:var(--brand)';
   V.games = async function (el) {
     const teacher = App.me.role === 'teacher';
-    const [list, courses] = await Promise.all([App.call('games'), App.call('courses')]);
-    el.innerHTML = App.head(t('Games'), teacher ? t('Twelve game types that run right here. Make one from any topic, by hand or with AI, and play it on the projector.') : t('Practise with games your teacher made.'), teacher ? '<button class="btn primary" id="newg">' + icon('plus') + esc(t('New game')) + '</button>' : '') +
-      (list.length ? '<div class="grid">' + list.map(g => '<div class="card stack-sm"><div class="row between"><span class="pill info">' + esc(t(INFO[g.type][0])) + '</span>' + (teacher ? '<span class="pill ' + (g.published ? 'good' : 'warn') + '">' + esc(g.published ? t('Published') : t('Draft')) + '</span>' : '') + '</div><h3>' + esc(g.title) + '</h3><p class="tiny muted">' + esc(t('{n} items', { n: (g.items || []).length })) + (g.week ? ' · ' + esc(t('Week {n}', { n: g.week })) : '') + ' · ' + esc((courses.find(c => c.id === g.courseId) || {}).name || '') + '</p><div class="row"><button class="btn primary sm" data-play="' + g.id + '">' + icon('play') + esc(t('Play')) + '</button>' + (teacher ? '<button class="btn sm" data-ed="' + g.id + '">' + icon('edit') + esc(t('Edit')) + '</button>' : '') + '</div></div>').join('') + '</div>'
-        : App.empty(t('No games yet'), teacher ? t('Create a game in a minute: choose a type, add words or questions, or let AI write them.') : t('Your teacher has not published games yet.'), teacher ? '<button class="btn primary" id="newg2">' + esc(t('Create a game')) + '</button>' : '')) +
+    const [all, courses] = await Promise.all([App.call('games'), App.call('courses')]);
+    const units = Array.from(new Set(all.filter(g => g.key).map(UNIT_OF))).sort((a, b) => a - b);
+    const f = App.params.unit != null ? String(App.params.unit) : '';
+    const list = all.filter(g => !f || (f === 'other' ? !g.key : g.key && String(UNIT_OF(g)) === f));
+    const badge = (g) => teacher ? '<span class="pill ' + (g.published ? 'good' : 'warn') + '">' + esc(g.published ? t('Published') : t('Draft')) + '</span>'
+      : (g.myPlays ? '<span class="pill good">⭐ ' + esc(g.myBest + (g.myOf ? ' / ' + g.myOf : '')) + '</span>' : '<span class="pill warn">' + esc(t('New')) + '</span>');
+    const card = (g) => '<div class="card stack-sm"><div class="row between"><span class="pill info">' + esc(t(INFO[g.type][0])) + '</span>' + badge(g) + '</div><h3>' + esc(g.title) + '</h3>' +
+      '<p class="tiny muted">' + esc(g.perPlay ? t('{n} questions per game', { n: g.perPlay }) : t('{n} items', { n: (g.items || []).length })) + (g.week ? ' · ' + esc(t('Week {n}', { n: g.week })) : '') + (g.myPlays ? ' · ' + esc(t('played {n} times', { n: g.myPlays })) : '') + '</p>' +
+      '<div class="row"><button class="btn primary sm" data-play="' + g.id + '">' + icon('play') + esc(t('Play')) + '</button>' + (teacher ? '<button class="btn sm" data-ed="' + g.id + '">' + icon('edit') + esc(t('Edit')) + '</button>' : '') + '</div></div>';
+    const sections = [];
+    list.forEach(g => { const k = g.key ? 'u' + UNIT_OF(g) : 'other'; let s = sections.find(x => x.k === k); if (!s) sections.push(s = { k, title: g.key ? t('Unit {n}', { n: UNIT_OF(g) }) : t('Other games'), items: [] }); s.items.push(g); });
+    const body = sections.map(s => (sections.length > 1 || s.k !== 'other' ? '<h2 style="margin:18px 0 10px">' + esc(s.title) + (!teacher && s.k !== 'other' ? ' <span class="tiny muted">' + esc(t('{a} of {b} played', { a: s.items.filter(g => g.myPlays).length, b: s.items.length })) + '</span>' : '') + '</h2>' : '') + '<div class="grid">' + s.items.map(card).join('') + '</div>').join('');
+    const actions = teacher
+      ? '<button class="btn" id="ugames">' + icon('down') + esc(t('Add unit games (Units 1–13)')) + '</button><button class="btn" id="gopts">' + icon('star') + esc(t('Points & participation')) + '</button><button class="btn primary" id="newg">' + icon('plus') + esc(t('New game')) + '</button>'
+      : '<button class="btn primary" id="gopts">⭐ ' + esc(t('My points')) + '</button>';
+    const chips = units.length ? '<div class="chips" style="margin-bottom:6px"><button class="chip" data-u="" style="' + (!f ? ON : '') + '">' + esc(t('All')) + '</button>' +
+      units.map(u => '<button class="chip" data-u="' + u + '" style="' + (f === String(u) ? ON : '') + '">' + esc(t('Unit {n}', { n: u })) + '</button>').join('') +
+      (all.some(g => !g.key) ? '<button class="chip" data-u="other" style="' + (f === 'other' ? ON : '') + '">' + esc(t('Other games')) + '</button>' : '') + '</div>' : '';
+    el.innerHTML = App.head(t('Games'), teacher ? t('Twelve game types that run right here. Make one from any topic, by hand or with AI, and play it on the projector.') : t('Play on your phone. Every game you finish gives you points; your teacher sees them.'), actions) + chips +
+      (list.length ? body : App.empty(t('No games yet'), teacher ? t('Create a game in a minute: choose a type, add words or questions, or let AI write them.') : t('Your teacher has not published games yet.'), teacher ? '<button class="btn primary" id="newg2">' + esc(t('Create a game')) + '</button>' : '')) +
       (teacher ? '<h2 style="margin:22px 0 10px">' + esc(t('Game types')) + '</h2><div class="game-types">' + Object.keys(INFO).map(k => '<button class="gt" data-new="' + k + '"><b>' + esc(t(INFO[k][0])) + '</b><span>' + esc(t(INFO[k][1])) + '</span></button>').join('') + '</div>' : '');
-    $$('[data-play]', el).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
+    $$('[data-u]', el).forEach(b => b.onclick = () => App.go('games', b.dataset.u ? { unit: b.dataset.u } : {}));
+    $$('[data-play]', el).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play, back: f }));
+    $('#gopts').onclick = () => App.go('points');
     if (!teacher) return;
+    $('#ugames').onclick = (e) => UI.busy(e.currentTarget, async () => { const r = await App.call('loadUnitGames', {}); UI.toast(t('Unit games ready: {a} added, {b} updated.', { a: r.added, b: r.updated })); App.render(); });
     const nw = (type) => gameEditor({ type: type || 'matching', items: [], courseId: App.cache.courseId }, courses);
     if ($('#newg')) $('#newg').onclick = () => nw(); if ($('#newg2')) $('#newg2').onclick = () => nw();
     $$('[data-new]', el).forEach(b => b.onclick = () => nw(b.dataset.new));
@@ -278,7 +303,7 @@
     const g = list.find(x => x.id === App.params.gameId);
     if (!g) { App.go('games'); return; }
     el.innerHTML = '<div id="gh"></div>';
-    App.playGame($('#gh'), g, () => App.go('games'));
+    const back = App.params.back; App.playGame($('#gh'), g, () => App.go('games', back ? { unit: back } : {}));
   };
 
   function itemsToText(items) { return (items || []).map(i => [i.q, i.a || ''].concat(i.options && i.options.length ? [i.options.filter(o => !same(o, i.a)).join('; ')] : []).join(' | ')).join('\n'); }
