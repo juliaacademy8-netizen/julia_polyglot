@@ -6,7 +6,7 @@
   const V = App.views;
   App.call = (fn, args) => Platform.call(fn, args || {});
 
-  const CAT_LABEL = { attendance: 'Attendance', participation: 'Participation', daily: 'Daily tasks', homework: 'Homework', quiz: 'Weekly quizzes', worksheet: 'Worksheets', midterm: 'Midterm exam', final: 'Final exam' };
+  const CAT_LABEL = { attendance: 'Attendance', participation: 'Participation', daily: 'Daily tasks', homework: 'Homework', quiz: 'Weekly quizzes', worksheet: 'Worksheets', midterm: 'Midterm exam', practice: 'Final practice (200 questions)', final: 'Final exam' };
   App.catLabel = (c) => t(CAT_LABEL[c] || c);
   const ATT_LABEL = { P: 'Present', A: 'Absent', L: 'Late', E: 'Excused' };
   App.attLabel = (c) => t(ATT_LABEL[c] || c);

@@ -71,6 +71,10 @@ async function main() {
     const r = await require('../shared/final-exam.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
     if (r.added || r.updated) console.log('Final exam variants: ' + r.added + ' added, ' + r.updated + ' updated');
   } catch (e) { console.error('Final exam seed failed:', e.message); }
+  try {
+    const r = await core.api.upgradeA1Grading(ctxFor({ role: 'teacher', id: 'teacher' }));
+    if (r.changed) console.log('A1 grading upgraded: ' + r.changed + ' changes');
+  } catch (e) { console.error('A1 grading upgrade failed:', e.message); }
 
   app.get('/api/status', (req, res) => {
     res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });

@@ -51,6 +51,43 @@
   };
   UI.icon = function (name, cls) { return '<svg class="' + (cls || 'ico') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (P[name] || P.star) + '"/></svg>'; };
 
+  /* ---------- "Well done!" celebration with fireworks ---------- */
+  UI.celebrate = function (o) {
+    o = o || {};
+    const old = document.querySelector('.celebrate'); if (old) old.remove();
+    const box = document.createElement('div'); box.className = 'celebrate'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<canvas aria-hidden="true"></canvas><div class="celebrate-card"><div class="celebrate-emoji" aria-hidden="true">' + esc(o.emoji || '🎉') + '</div><h2>' + esc(o.title || t('Well done!')) + '</h2>' +
+      (o.score ? '<div class="celebrate-score">' + esc(o.score) + '</div>' : '') +
+      (o.bar != null ? '<div class="celebrate-bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.min(100, o.bar)) + '%"></i></div>' : '') +
+      (o.lines || []).filter(Boolean).map(l => '<p>' + esc(l) + '</p>').join('') +
+      (o.cheer ? '<p class="celebrate-cheer">' + esc(o.cheer) + '</p>' : '') +
+      '<button class="btn primary" type="button">' + esc(o.button || t('Continue')) + '</button></div>';
+    document.body.appendChild(box);
+    const btn = box.querySelector('button'); let raf = 0, done = false;
+    const close = () => { if (done) return; done = true; cancelAnimationFrame(raf); box.remove(); document.removeEventListener('keydown', key); if (o.onClose) o.onClose(); };
+    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
+    btn.onclick = close; document.addEventListener('keydown', key); setTimeout(() => btn.focus(), 50);
+    if (o.fireworks === false || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return close;
+    const cv = box.querySelector('canvas'); const cx = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const size = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
+    const colors = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff', '#ff9f1c', '#7b2ff7'];
+    const rockets = [], sparks = []; const t0 = performance.now(); let nextLaunch = 0; const dur = o.duration || 4200;
+    const launch = () => rockets.push({ x: innerWidth * (0.15 + Math.random() * 0.7), y: innerHeight, vx: (Math.random() - 0.5) * 2, vy: -(innerHeight / 55 + Math.random() * 4), ty: innerHeight * (0.12 + Math.random() * 0.35), c: colors[Math.floor(Math.random() * colors.length)] });
+    const burst = (r) => { const n = 60 + Math.floor(Math.random() * 40); for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, sp = 2 + Math.random() * 4.5; sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: Math.random() < 0.3 ? colors[Math.floor(Math.random() * colors.length)] : r.c }); } };
+    const frame = (now) => {
+      if (done) return;
+      const el = now - t0;
+      if (el < dur && now > nextLaunch) { launch(); if (Math.random() < 0.5) launch(); nextLaunch = now + 260 + Math.random() * 320; }
+      cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,0.22)'; cx.fillRect(0, 0, innerWidth, innerHeight); cx.globalCompositeOperation = 'lighter';
+      for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.x += r.vx; r.y += r.vy; r.vy += 0.12; cx.fillStyle = r.c; cx.beginPath(); cx.arc(r.x, r.y, 2.4, 0, 7); cx.fill(); if (r.y <= r.ty || r.vy >= 0) { burst(r); rockets.splice(i, 1); } }
+      for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.06; p.life -= 0.013; if (p.life <= 0) { sparks.splice(i, 1); continue; } cx.globalAlpha = p.life; cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 7); cx.fill(); }
+      cx.globalAlpha = 1;
+      if (el < dur + 2500 || sparks.length) raf = requestAnimationFrame(frame); else cx.clearRect(0, 0, innerWidth, innerHeight);
+    };
+    raf = requestAnimationFrame(frame);
+    return close;
+  };
+
   /* ---------- toasts, busy, modals ---------- */
   UI.toast = function (msg, bad) {
     let box = UI.$('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }

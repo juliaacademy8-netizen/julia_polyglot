@@ -295,3 +295,20 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 .lt-chips{display:flex;flex-wrap:wrap;gap:6px}.lt-chip{border:2px solid #d33;color:#b00;border-radius:999px;padding:3px 10px;font-weight:600;font-size:15px}
 .lt-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee;font-size:15px}
 .lt-bar{flex:1;max-width:160px;height:10px;background:#eee;border-radius:6px;overflow:hidden}.lt-bar i{display:block;height:100%;background:#e0a000}
+
+/* "Well done!" celebration */
+.celebrate { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: radial-gradient(ellipse at center, rgba(15, 30, 70, .72), rgba(5, 10, 25, .88)); animation: cel-in .25s ease-out; }
+.celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.celebrate-card { position: relative; background: var(--card); color: var(--fg); border-radius: 20px; padding: 26px 24px 22px; width: min(420px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.4); display: grid; gap: 10px; animation: cel-pop .45s cubic-bezier(.2,1.4,.4,1); }
+.celebrate-emoji { font-size: 54px; line-height: 1; }
+.celebrate-card h2 { font-size: 28px; margin: 0; }
+.celebrate-score { font-size: 20px; font-weight: 700; color: var(--brand); }
+.celebrate-card p { margin: 0; font-size: 15px; }
+.celebrate-cheer { font-weight: 600; color: var(--brand); }
+.celebrate-bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.celebrate-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #06d6a0, #4cc9f0); }
+.celebrate .btn { justify-self: center; margin-top: 6px; min-width: 160px; }
+.progress-card .celebrate-bar { margin: 8px 0; }
+@keyframes cel-in { from { opacity: 0; } }
+@keyframes cel-pop { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .celebrate, .celebrate-card { animation: none; } }

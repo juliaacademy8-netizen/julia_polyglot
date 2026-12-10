@@ -276,28 +276,40 @@
     const cid = await pickCourse(courses);
     const c = courses.find(x => x.id === cid);
     const cg = groups.filter(g => (c.groupIds || []).includes(g.id));
-    const gid = App.params.groupId && cg.some(g => g.id === App.params.groupId) ? App.params.groupId : (cg[0] && cg[0].id);
+    const gid = App.params.groupId && (App.params.groupId === 'all' || cg.some(g => g.id === App.params.groupId)) ? App.params.groupId : (cg.length > 1 ? 'all' : (cg[0] && cg[0].id));
+    const all = gid === 'all';
     const gb = await App.call('gradebook', { courseId: cid, groupId: gid });
-    const cats = App.meta.CATEGORIES; const w = gb.course.weights || App.meta.DEFAULT_WEIGHTS;
+    const w = gb.course.weights || App.meta.DEFAULT_WEIGHTS;
+    const cats = App.meta.CATEGORIES.filter(k => Number(w[k]) > 0 || gb.rows.some(r => r.pctBy[k] != null && k !== 'attendance'));
+    const pts = (p) => UI.n1(p.got) + '<span class="faint"> / ' + p.max + '</span>';
+    const un = (r) => r.units && r.units.total ? r.units.done + '<span class="faint"> / ' + r.units.total + '</span>' : '<span class="faint">—</span>';
     el.innerHTML = App.head(t('Gradebook'), t('Final grade = sum of each part × its weight. You can correct any final grade; every change is kept in the history.'),
       '<button class="btn" id="marks">' + icon('plus') + esc(t('Enter marks')) + '</button><button class="btn" id="hist">' + icon('history') + esc(t('History')) + '</button><button class="btn" id="gx">' + icon('down') + 'Excel</button><button class="btn" id="gp">' + icon('down') + 'PDF</button>') +
       '<div class="row" style="margin-bottom:12px"><label class="f" style="min-width:240px">' + esc(t('Course')) + App.courseSelect(courses, cid) + '</label>' +
-      (cg.length ? '<label class="f">' + esc(t('Group')) + '<select class="i" id="gg">' + cg.map(g => UI.opt(g.id, g.name, gid)).join('') + '</select></label>' : '') +
+      (cg.length ? '<label class="f">' + esc(t('Group')) + '<select class="i" id="gg">' + (cg.length > 1 ? UI.opt('all', t('All groups'), gid) : '') + cg.map(g => UI.opt(g.id, g.name, gid)).join('') + '</select></label>' : '') +
+      '<label class="f" style="min-width:200px">' + esc(t('Search')) + '<input class="i" id="gq" placeholder="' + esc(t('Student name')) + '"></label>' +
       '<button class="btn sm ghost" id="wts" style="align-self:flex-end">' + icon('cog') + esc(t('Change weights')) + '</button></div>' +
       (!cg.length ? App.empty(t('No groups in this course'), t('Edit the course and tick the groups that take it.')) : !gb.rows.length ? App.empty(t('No students in this group')) :
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sticky">' + esc(t('Student')) + '</th>' + cats.map(k => '<th class="n wrap" title="' + esc(App.catLabel(k)) + '">' + esc(App.catLabel(k)) + '<div class="tiny faint">' + w[k] + '</div></th>').join('') + '<th class="n">' + esc(t('Points')) + '</th><th class="n">' + esc(t('Final')) + '</th><th>' + esc(t('Grade')) + '</th></tr></thead><tbody>' +
-        gb.rows.map(r => '<tr class="click" data-st="' + r.student.id + '"><td class="sticky">' + esc(r.student.name) + '</td>' + cats.map(k => '<td class="n">' + (r.pctBy[k] == null ? '<span class="faint">—</span>' : UI.n1(r.pctBy[k])) + '</td>').join('') +
-          '<td class="n">' + UI.n1(r.points) + '</td><td class="n"><b>' + UI.n1(r.final) + '</b>' + (r.override ? ' <span class="pill warn" title="' + esc(r.override.reason || '') + '">' + esc(t('corrected')) + '</span>' : '') + '</td><td>' + esc(r.letter) + '</td></tr>').join('') + '</tbody></table></div>' +
-        '<p class="tiny muted" style="margin-top:8px">' + esc(t('Columns show the percentage earned in each part. Points = what the student has earned so far (joriy + midterm + final). Click a student to correct the final grade.')) + '</p>');
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="sticky">' + esc(t('Student')) + '</th>' + (all ? '<th>' + esc(t('Group')) + '</th>' : '') +
+        '<th class="n wrap">' + esc(t('Units done')) + '</th><th class="n">' + esc(t('Joriy')) + '</th><th class="n">' + esc(t('Midterm')) + '</th><th class="n">' + esc(t('Yakuniy')) + '</th>' +
+        cats.map(k => '<th class="n wrap" title="' + esc(App.catLabel(k)) + '">' + esc(App.catLabel(k)) + '<div class="tiny faint">' + w[k] + '</div></th>').join('') + '<th class="n">' + esc(t('Total')) + '</th><th>' + esc(t('Grade')) + '</th></tr></thead><tbody>' +
+        gb.rows.map(r => '<tr class="click" data-st="' + r.student.id + '" data-name="' + esc(r.student.name.toLowerCase()) + '"><td class="sticky">' + esc(r.student.name) + '</td>' + (all ? '<td class="small">' + esc(r.groupName) + '</td>' : '') +
+          '<td class="n">' + un(r) + '</td><td class="n">' + pts(r.parts.joriy) + '</td><td class="n">' + pts(r.parts.midterm) + '</td><td class="n">' + pts(r.parts.final) + '</td>' +
+          cats.map(k => '<td class="n faint-cell">' + (r.pctBy[k] == null ? '<span class="faint">—</span>' : UI.n1(r.pctBy[k]) + '%') + '</td>').join('') +
+          '<td class="n"><b>' + UI.n1(r.final) + '</b>' + (r.override ? ' <span class="pill warn" title="' + esc(r.override.reason || '') + '">' + esc(t('corrected')) + '</span>' : '') + '</td><td>' + esc(r.letter) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p class="tiny muted" style="margin-top:8px">' + esc(t('Joriy grows as the student finishes Units 1–13 (test, speaking, project); a task not done yet counts 0. Yakuniy = final test + the 200 practice questions. The grade appears after the final test. Click a student to correct the final grade.')) + '</p>');
+    if ($('#gq')) $('#gq').oninput = (e) => { const q = e.target.value.trim().toLowerCase(); $$('[data-name]', el).forEach(tr => { tr.style.display = !q || tr.dataset.name.includes(q) ? '' : 'none'; }); };
     $('[name=courseId]', el).onchange = (e) => App.go('gradebook', { courseId: e.target.value });
     if ($('#gg')) $('#gg').onchange = (e) => App.go('gradebook', { courseId: cid, groupId: e.target.value });
     $('#wts').onclick = () => App.go('courses', { courseId: cid, tab: 'weights' });
     $('#marks').onclick = () => marksModal(c, gb.rows);
     $('#hist').onclick = () => historyModal({ courseId: cid });
     $$('[data-st]', el).forEach(r => r.onclick = () => overrideModal(c, gb.rows.find(x => x.student.id === r.dataset.st)));
-    const gname = (cg.find(g => g.id === gid) || {}).name || '';
-    const head = [t('Student')].concat(cats.map(k => App.catLabel(k) + ' (' + w[k] + ')')).concat([t('Points'), t('Final'), t('Grade')]);
-    const rows = gb.rows.map(r => [r.student.name].concat(cats.map(k => r.pctBy[k] == null ? '' : r.pctBy[k])).concat([r.points, r.final, r.letter]));
+    const gname = all ? t('All groups') : ((cg.find(g => g.id === gid) || {}).name || '');
+    const head = [t('Student')].concat(all ? [t('Group')] : []).concat([t('Units done'), t('Joriy') + ' (' + (gb.rows[0] ? gb.rows[0].parts.joriy.max : '') + ')', t('Midterm') + ' (' + (gb.rows[0] ? gb.rows[0].parts.midterm.max : '') + ')', t('Yakuniy') + ' (' + (gb.rows[0] ? gb.rows[0].parts.final.max : '') + ')'])
+      .concat(cats.map(k => App.catLabel(k) + ' % (' + w[k] + ')')).concat([t('Total'), t('Grade')]);
+    const rows = gb.rows.map(r => [r.student.name].concat(all ? [r.groupName] : []).concat([r.units && r.units.total ? r.units.done + '/' + r.units.total : '', r.parts.joriy.got, r.parts.midterm.got, r.parts.final.got])
+      .concat(cats.map(k => r.pctBy[k] == null ? '' : r.pctBy[k])).concat([r.final, r.letter]));
     $('#gx').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportExcel('Grades_' + c.name + '_' + gname, [{ name: t('Gradebook'), rows: [head].concat(rows) }, { name: t('Weights'), rows: [[t('Part'), t('Weight')]].concat(cats.map(k => [App.catLabel(k), w[k]])) }]));
     $('#gp').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportPdf('Grades_' + c.name + '_' + gname, t('Academic report') + ' — ' + c.name, gname + ' · ' + (App.me.name || ''), [{ head, body: rows.map(r => r.map(x => String(x))) }], true));
   };
@@ -359,7 +371,7 @@
     UI.chart($('#c1'), { type: 'bar', legend: false, data: { labels: cats.map(App.catLabel), datasets: [{ data: cats.map(k => d.catAvg[k] || 0), backgroundColor: p.brand, borderRadius: 4 }] }, options: { indexAxis: 'y', scales: { x: { min: 0, max: 100 } } } });
     UI.chart($('#c2'), { type: 'line', legend: false, data: { labels: d.weekly.map(x => t('W{n}', { n: x.week })), datasets: [{ data: d.weekly.map(x => x.avg), borderColor: p.brand, backgroundColor: p.soft, fill: true, tension: .3, pointRadius: 3 }] }, options: { scales: { y: { min: 0, max: 100 } } } });
     UI.chart($('#c3'), { type: 'doughnut', data: { labels: ['A (86–100)', 'B (71–85)', 'C (56–70)', 'F (<56)'], datasets: [{ data: [d.dist.A, d.dist.B, d.dist.C, d.dist.F], backgroundColor: [p.good, p.brand, p.warn, p.bad], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'right' } } } });
-    const gname = (cg.find(g => g.id === gid) || {}).name || '';
+    const gname = all ? t('All groups') : ((cg.find(g => g.id === gid) || {}).name || '');
     const head = [t('Student'), t('Attendance'), t('Homework'), t('Weekly quizzes'), t('Midterm exam'), t('Final exam'), t('Final'), t('Grade')];
     const rows = d.rows.map(r => [r.student.name, r.attendance.pct, r.pctBy.homework, r.pctBy.quiz, r.pctBy.midterm, r.pctBy.final, r.final, r.letter].map(x => x == null ? '' : x));
     $('#ax').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportExcel('Report_' + c.name + '_' + gname, [{ name: t('Students'), rows: [head].concat(rows) }, { name: t('Weekly progress'), rows: [[t('Week'), t('Average')]].concat(d.weekly.map(x => [x.week, x.avg])) }]));

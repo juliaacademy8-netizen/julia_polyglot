@@ -4,11 +4,40 @@
   const { esc, icon, $, $$ } = UI;
   const V = App.views;
 
+  /* Motivation: a short line that depends on how far the student is in Units 1–13. */
+  function cheerLine(u) {
+    if (!u || !u.total) return t('Keep going — every task makes your English stronger!');
+    const left = u.total - u.done;
+    if (left <= 0) return t('All {n} units are done! Now get ready for the final test. 🏆', { n: u.total });
+    if (left <= 3) return t('Only {n} more units — you are almost there! Don’t stop now! 💪', { n: left });
+    if (u.done >= u.total / 2) return t('More than half is done! A little more is left — keep going to the next step! 🚀');
+    return t('A little more is left — go on to the next step and don’t stop trying! 🚀');
+  }
+  App.cheerLine = cheerLine;
+  function celebrate(r) {
+    const p = r.progress || {}; const u = p.units;
+    const graded = r.status === 'graded' && r.score != null && r.max;
+    const pct = graded ? r.score / r.max : null;
+    const title = pct == null ? t('Well done!') : pct >= 0.86 ? t('Excellent! Well done!') : pct >= 0.56 ? t('Well done!') : t('Good try!');
+    const emoji = pct == null ? '🎉' : pct >= 0.86 ? '🏆' : pct >= 0.56 ? '🎉' : '💪';
+    const lines = [];
+    if (pct == null) lines.push(t('Handed in. Your teacher will check it.'));
+    else if (pct < 0.56) lines.push(t('Every attempt makes you stronger. Look at your mistakes and try again!'));
+    if (p.practice && graded) lines.push(r.score >= r.max ? t('You solved all {m} questions! You get the full points. 🌟', { m: r.max }) : t('Solve all {m} questions correctly to get the full points. You can try again!', { m: r.max }));
+    if (u && u.total) lines.push(t('Units finished: {d} of {n}', { d: u.done, n: u.total }) + (u.next ? ' · ' + t('Next step: Unit {u}', { u: u.next }) : ''));
+    if (p.joriy && p.joriy.max) lines.push(t('Joriy') + ': ' + UI.n1(p.joriy.got) + ' / ' + p.joriy.max);
+    UI.celebrate({ emoji, title, score: graded ? t('Your score: {s} / {m}', { s: UI.n1(r.score), m: r.max }) : '', bar: u && u.total ? u.done / u.total * 100 : null, lines, cheer: cheerLine(u), fireworks: pct == null || pct >= 0.4 });
+  }
+
   V.home = async function (el) {
     const d = await App.call('dashboard');
     el.innerHTML = App.head(t('Hello, {name}!', { name: App.me.name.split(' ').slice(-1)[0] }), (App.me.group ? App.me.group.name + ' · ' : '') + UI.fmtDate(new Date())) +
       '<div class="kpis">' + App.kpi(t('Tasks to do'), d.todo.length, t('{n} of {m} done', { n: d.done, m: d.total })) + App.kpi(t('Attendance'), UI.pct(d.attendance.pct), t('{p} present · {a} absent', { p: d.attendance.P, a: d.attendance.A })) +
       d.grades.map(g => App.kpi(g.course, UI.n1(g.g.final) + ' / ' + (g.g.total || 100), g.g.letter + ' · ' + t('Joriy') + ' ' + UI.n1(g.g.parts.joriy.got) + '/' + g.g.parts.joriy.max + (g.g.parts.midterm.max ? ' · Midterm ' + UI.n1(g.g.parts.midterm.got) + '/' + g.g.parts.midterm.max : '') + (g.g.parts.final.max ? ' · Final ' + UI.n1(g.g.parts.final.got) + '/' + g.g.parts.final.max : ''))).join('') + '</div>' +
+      d.grades.filter(g => g.g.units && g.g.units.total).map(g => '<div class="card progress-card" style="margin-top:16px"><div class="row between"><h2>' + esc(t('My progress')) + ' — ' + esc(g.course) + '</h2><b>' + esc(t('Units finished: {d} of {n}', { d: g.g.units.done, n: g.g.units.total })) + '</b></div>' +
+        '<div class="celebrate-bar"><i style="width:' + Math.max(3, g.g.units.done / g.g.units.total * 100) + '%"></i></div>' +
+        '<p class="small">' + esc(t('Joriy') + ': ' + UI.n1(g.g.parts.joriy.got) + ' / ' + g.g.parts.joriy.max) + (g.g.units.next ? ' · ' + esc(t('Next step: Unit {u}', { u: g.g.units.next })) : '') + '</p>' +
+        '<p class="small" style="font-weight:600;color:var(--brand)">' + esc(cheerLine(g.g.units)) + '</p></div>').join('') +
       '<div class="grid-2" style="margin-top:16px"><div class="card"><div class="row between"><h2>' + esc(t('To do')) + '</h2><button class="btn sm" data-go="mytasks">' + esc(t('All tasks')) + '</button></div>' +
       (d.todo.length ? '<div class="stack-sm" style="margin-top:10px">' + d.todo.map(a => '<button class="card click" style="text-align:left;padding:12px" data-task="' + a.id + '"><div class="row between"><b>' + esc(a.title) + '</b><span class="pill info">' + esc(App.catLabel(a.category)) + '</span></div><div class="tiny muted">' + esc(a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : t('No deadline')) + '</div></button>').join('') + '</div>' : '<p class="muted small" style="margin-top:10px">' + esc(t('All done. Well done!')) + '</p>') + '</div>' +
       '<div class="card"><h2>' + esc(t('My courses')) + '</h2><div class="stack-sm" style="margin-top:10px">' + (d.courses.length ? d.courses.map(c => '<button class="btn" style="justify-content:flex-start" data-course="' + c.id + '">' + icon('book') + esc(c.name) + '</button>').join('') : '<p class="muted small">' + esc(t('You are not in a course yet.')) + '</p>') + '</div>' +
@@ -161,8 +190,8 @@
         if (file) { const up = await Platform.upload(file); payload.fileUrl = up.url; payload.fileName = up.name; }
         else if (s && s.fileUrl) { payload.fileUrl = s.fileUrl; payload.fileName = s.fileName; }
         const r = await App.call('submit', payload);
-        UI.toast(r.status === 'graded' ? t('Done! Your score: {s} / {m}', { s: UI.n1(r.score), m: r.max }) : t('Handed in. Your teacher will check it.'));
         App.go('dotask', { id: a.id });
+        celebrate(r);
       }, t('Sending…'));
     };
   };
