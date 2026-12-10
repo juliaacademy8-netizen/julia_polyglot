@@ -18,6 +18,7 @@
     ['tasks', 'task', 'Tasks & quizzes'],
     ['grading', 'check', 'Grading'],
     ['attendance', 'cal', 'Attendance'],
+    ['schedule', 'cal', 'My timetable & QR'],
     ['gradebook', 'grid', 'Gradebook'],
     ['library', 'folder', 'Library'],
     ['games', 'game', 'Games'],
@@ -58,6 +59,9 @@
     const ci = new URLSearchParams(location.search).get('checkin');
     if (ci && App.me.role === 'student') return App.renderCheckin(ci);
     if (ci) history.replaceState(null, '', location.pathname + location.hash);
+    const gq = new URLSearchParams(location.search).get('gq');
+    if (gq && App.me.role === 'student') return App.renderGroupCheckin(gq);
+    if (gq) history.replaceState(null, '', location.pathname + location.hash);
     window.addEventListener('hashchange', () => App.render());
     App.render();
   };
@@ -86,6 +90,30 @@
     }
   };
 
+  /* A student scanned the fixed group QR (works only around the timetabled lesson). */
+  App.renderGroupCheckin = async function (gq) {
+    const root = $('#app');
+    const i = String(gq).lastIndexOf('.');
+    const g = String(gq).slice(0, i), k = String(gq).slice(i + 1);
+    const done = (html) => { root.innerHTML = '<div class="card checkin-card stack">' + html + '<button class="btn primary lg" id="cgo">' + esc(t('Go to my page')) + '</button></div>'; $('#cgo').onclick = () => { history.replaceState(null, '', location.pathname); location.hash = ''; location.reload(); }; };
+    const hm = (d) => new Date(d).toTimeString().slice(0, 5);
+    root.innerHTML = '<div class="empty" style="margin:40px auto;max-width:420px"><span class="spinner"></span></div>';
+    try {
+      const r = await App.call('groupCheckin', { g, k });
+      if (r.closed) {
+        done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p><div class="big A">🔒 ' + esc(t('QR is closed now')) + '</div>' +
+          '<p>' + (r.opensAt ? esc(t('It opens at {t} (lesson starts at {s}).', { t: r.opensAt, s: r.start })) : r.endedAt ? esc(t('Check-in for today\'s lesson closed at {t}.', { t: r.endedAt })) : esc(t('Your group has no lesson today.'))) + '</p>');
+        return;
+      }
+      done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p>' +
+        '<div class="big P">✓ ' + esc(t('Present')) + '</div>' +
+        '<p>' + esc(t('Arrival time')) + ': <b>' + hm(r.at) + '</b> · ' + esc(t('Lesson start')) + ': <b>' + esc(r.start) + '</b></p>' +
+        (r.already ? '<p class="small muted">' + esc(t('You have already checked in for this lesson.')) + '</p>' : ''));
+    } catch (e) {
+      done('<h2>' + esc(t('Could not check in')) + '</h2><p>' + esc(t(e.message)) + '</p>');
+    }
+  };
+
   App.renderSetup = function () {
     $('#app').innerHTML = authShell('<form id="f"><div><h2>' + esc(t('Create the owner account')) + '</h2><p class="muted small" style="margin-top:4px">' + esc(t('This is a one-time step. You will be the administrator.')) + '</p></div>' +
       '<label class="f">' + esc(t('Your full name')) + '<input class="i" name="name" required autocomplete="name"></label>' +
@@ -99,7 +127,7 @@
     $('#app').innerHTML = authShell('<form id="f"><div><h2>' + esc(t('Log in')) + '</h2><p class="muted small" style="margin-top:4px">' + esc(t('Students: use the login and password your teacher gave you.')) + '</p></div>' +
       '<label class="f">' + esc(t('Login')) + '<input class="i" name="username" required autocomplete="username" autocapitalize="off"></label>' +
       '<label class="f">' + esc(t('Password')) + '<input class="i" type="password" name="password" required autocomplete="current-password"></label>' +
-      (new URLSearchParams(location.search).get('checkin') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
+      (new URLSearchParams(location.search).get('checkin') || new URLSearchParams(location.search).get('gq') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
       '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a></form>');
