@@ -212,5 +212,16 @@
       '<p class="small muted">' + esc(t('Teacher')) + ': ' + esc((App.me.settings || {}).teacherName || '') + '</p></div>' +
       (Platform.mode === 'server' ? '<div class="card stack"><h2>' + esc(t('Change password')) + '</h2><label class="f">' + esc(t('Current password')) + '<input class="i" type="password" id="op" autocomplete="current-password"></label><label class="f">' + esc(t('New password')) + '<input class="i" type="password" id="np" autocomplete="new-password"></label><div><button class="btn primary" id="cp">' + esc(t('Change password')) + '</button></div></div>' : '') + '</div>';
     if ($('#cp')) $('#cp').onclick = (e) => UI.busy(e.currentTarget, async () => { await Platform.changePassword($('#op').value, $('#np').value); UI.toast(t('Password changed')); $('#op').value = $('#np').value = ''; });
+    if (Platform.mode === 'server') {
+      try {
+        const tg = await App.call('tgMe');
+        if (tg.on) {
+          const box = document.createElement('div'); box.className = 'card stack'; $('.grid-2', el).appendChild(box);
+          box.innerHTML = '<h2>📲 Telegram</h2>' + (tg.linked ? '<div class="notice"><b>✓ ' + esc(t('Connected')) + '</b> · @' + esc(tg.botName) + '</div><p class="small">' + esc(t('Your attendance codes come to this Telegram.')) + '</p>'
+            : '<p class="small">' + esc(t('Connect Telegram to get attendance codes. Press the button, then press START in the bot.')) + '</p><div><a class="btn primary" href="' + esc(tg.url) + '" target="_blank" rel="noopener">' + esc(t('Connect Telegram')) + '</a> <button class="btn" id="tgchk">' + esc(t('Check')) + '</button></div>');
+          if ($('#tgchk', box)) $('#tgchk', box).onclick = () => App.render();
+        }
+      } catch (e) { /* Telegram is optional */ }
+    }
   };
 })();

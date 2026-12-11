@@ -438,6 +438,25 @@
   };
 
   /* =========================== SETTINGS =========================== */
+  /* Telegram bot for attendance codes */
+  async function tgSettings(grid) {
+    if (!grid) return;
+    const box = document.createElement('div'); box.className = 'card stack'; grid.appendChild(box);
+    const draw = (st) => {
+      box.innerHTML = '<h2>📲 ' + esc(t('Telegram codes for QR attendance')) + '</h2>' +
+        (st.on ? '<div class="notice"><b>' + esc(t('On')) + '</b> · @' + esc(st.botName) + ' · ' + esc(t('{n} of {m} students connected', { n: st.linked, m: st.students })) + '</div>' +
+          '<p class="small">' + esc(t('After scanning the QR, a student gets a 4-digit code in Telegram, types it on the site and is marked Present. Students connect once: Profile → Connect Telegram (or right after their first scan).')) + '</p>' +
+          '<div class="row"><button class="btn sm" id="tgref">' + esc(t('Refresh')) + '</button><button class="btn sm danger" id="tgoff">' + esc(t('Switch off')) + '</button></div>'
+        : '<p class="small">' + esc(t('Free. 1) In Telegram open @BotFather → /newbot → choose a name and a username ending in “bot”. 2) Copy the token it gives you and paste it here.')) + '</p>' +
+          '<label class="f">' + esc(t('Bot token')) + '<input class="i" id="tgtok" placeholder="123456789:AA…" autocomplete="off"></label><div><button class="btn primary" id="tgsave">' + esc(t('Connect the bot')) + '</button></div>' +
+          '<p class="tiny muted">' + esc(t('Without a bot, the QR marks students Present at once (no code).')) + '</p>');
+      if ($('#tgsave', box)) $('#tgsave', box).onclick = (e) => UI.busy(e.currentTarget, async () => { draw(await App.call('tgSetup', { token: $('#tgtok', box).value })); UI.toast(t('Telegram bot connected')); });
+      if ($('#tgref', box)) $('#tgref', box).onclick = (e) => UI.busy(e.currentTarget, async () => draw(await App.call('tgStatus')));
+      if ($('#tgoff', box)) $('#tgoff', box).onclick = async () => { if (!await UI.confirm(t('Switch off Telegram codes? The QR will mark students Present without a code.'), t('Switch off'))) return; draw(await App.call('tgOff')); };
+    };
+    try { draw(await App.call('tgStatus')); } catch (e) { box.remove(); }
+  }
+
   V.preferences = async function (el) {
     const s = App.me.settings || {};
     el.innerHTML = App.head(t('Settings')) + '<div class="grid-2"><div class="card stack"><h2>' + esc(t('Profile')) + '</h2><div class="fields">' +
@@ -450,6 +469,7 @@
     $('#ss').onclick = (e) => UI.busy(e.currentTarget, async () => { const f = UI.form($('#view .card')); await App.call('saveSettings', f); await App.loadMe(); UI.toast(t('Saved')); App.render(); });
     if ($('#cp')) $('#cp').onclick = (e) => UI.busy(e.currentTarget, async () => { await Platform.changePassword($('#op').value, $('#np').value); UI.toast(t('Password changed')); $('#op').value = $('#np').value = ''; });
     if (Platform.bindExtraSettings) Platform.bindExtraSettings();
+    if (Platform.mode === 'server') tgSettings($('#view .grid-2'));
     if ($('#rosterIn')) $('#rosterIn').onchange = async () => { const f = $('#rosterIn').files[0]; if (!f) return; try { const r = await App.call('importRoster', JSON.parse(await f.text())); UI.toast(t('Roster imported: {g} new groups, {a} students added, {s} already existed.', { g: r.groupsMade, a: r.added, s: r.skipped })); } catch (er) { UI.toast(er.message || String(er)); } $('#rosterIn').value = ''; };
     $('#bk').onclick = (e) => UI.busy(e.currentTarget, async () => {
       const [groups, studs, courses] = await Promise.all([App.call('groups'), App.call('students'), App.call('courses')]);
@@ -490,7 +510,7 @@
     const gname = (id) => App.groupName(groups, id);
     const today = tashToday();
     const isToday = (g) => saved.some(r => r.groupId === g && r.day === today);
-    el.innerHTML = App.head(t('My timetable & QR'), t('Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson until 30 minutes after it starts = present. At other times the QR is closed.'),
+    el.innerHTML = App.head(t('My timetable & QR'), t('Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson: up to 10 minutes after the start = present, later (until the lesson ends) = NB. At other times the QR is closed.'),
       '<button class="btn" id="fill">' + icon('cal') + esc(t('Fill with my IUSI timetable')) + '</button><button class="btn primary" id="save">' + esc(t('Save')) + '</button>') +
       '<div class="card"><h2>' + esc(t('My timetable')) + '</h2><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="st"></table></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn sm" id="add">' + icon('plus') + esc(t('Add a lesson')) + '</button></div></div>' +
@@ -502,7 +522,7 @@
         (rows.length ? rows.map((r, i) => '<tr' + (r.day === today ? ' style="background:#eef3fa"' : '') + ' data-i="' + i + '"><td><select class="i" data-f="day">' + DAYS.map((d, k) => UI.opt(k + 1, t(d), r.day)).join('') + '</select></td>' +
           '<td><input class="i" type="time" data-f="start" value="' + esc(r.start || '') + '"></td><td><input class="i" type="time" data-f="end" value="' + esc(r.end || '') + '"></td>' +
           '<td><select class="i" data-f="groupId">' + UI.opt('', '—', r.groupId) + groups.map(g => UI.opt(g.id, g.name, r.groupId)).join('') + '</select></td>' +
-          '<td><input class="i" data-f="room" value="' + esc(r.room || '') + '" style="width:80px"></td><td><input class="i" type="number" min="0" max="90" data-f="late" value="' + esc(r.late == null ? 30 : r.late) + '" style="width:80px"></td>' +
+          '<td><input class="i" data-f="room" value="' + esc(r.room || '') + '" style="width:80px"></td><td><input class="i" type="number" min="0" max="90" data-f="late" value="' + esc(r.late == null ? 10 : r.late) + '" style="width:80px"></td>' +
           '<td><button class="btn sm ghost" data-del="' + i + '">✕</button></td></tr>').join('') : '<tr><td colspan="7" class="muted">' + esc(t('No lessons yet. Press "Fill with my IUSI timetable".')) + '</td></tr>') + '</tbody>';
       $$('[data-f]', tbl).forEach(inp => inp.onchange = () => { const i = +inp.closest('tr').dataset.i; const f = inp.dataset.f; rows[i][f] = f === 'day' || f === 'late' ? Number(inp.value) : inp.value; });
       $$('[data-del]', tbl).forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
@@ -539,10 +559,10 @@
       const body = document.createElement('div'); body.innerHTML = posterHtml(g);
       UI.modal({ title: t('Group QR code'), body, wide: true });
     }
-    $('#add', el).onclick = () => { rows.push({ day: today <= 6 ? today : 1, start: '10:00', end: '11:20', groupId: '', room: '', late: 30 }); draw(); };
+    $('#add', el).onclick = () => { rows.push({ day: today <= 6 ? today : 1, start: '10:00', end: '11:20', groupId: '', room: '', late: 10 }); draw(); };
     $('#fill', el).onclick = () => {
       if (rows.length && !confirm(t('Replace the table with your IUSI timetable?'))) return;
-      rows = IUSI_TIMETABLE.map(x => ({ day: x[0], start: x[1], end: x[2], room: x[3], groupId: guessGroup(groups, x[4]), late: 30 }));
+      rows = IUSI_TIMETABLE.map(x => ({ day: x[0], start: x[1], end: x[2], room: x[3], groupId: guessGroup(groups, x[4]), late: 10 }));
       draw();
       if (rows.some(r => !r.groupId)) UI.toast(t('Some groups were not found by name. Choose them in the table, then Save.'), true);
       else UI.toast(t('Check the groups, then press Save.'));

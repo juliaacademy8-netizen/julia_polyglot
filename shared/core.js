@@ -201,7 +201,7 @@
   };
 
   /* students */
-  function publicStudent(s) { return pick(s, ['id', 'name', 'username', 'groupId', 'email', 'phone', 'notes', 'initialPassword', 'active', 'createdAt']); }
+  function publicStudent(s) { return Object.assign(pick(s, ['id', 'name', 'username', 'groupId', 'email', 'phone', 'notes', 'initialPassword', 'active', 'createdAt']), { tgLinked: !!s.tgChatId }); }
   api.students = async (ctx, a) => {
     teacher(ctx);
     let list = ctx.store.all('students');
@@ -724,7 +724,7 @@
     if (!sess || !sess.open) throw err('This QR code is no longer active. Ask your teacher.');
     const s = ctx.store.get('students', ctx.user.studentId);
     if (!s || s.groupId !== sess.groupId) throw err('This QR code is for another group.');
-    const step = Math.floor(Date.now() / QR_STEP); let ok = false;
+    const step = Math.floor(Date.now() / QR_STEP); let ok = !!tgPendingScan(ctx, s, a);
     for (let k = 0; k < QR_VALID && !ok; k++) ok = qrCode(sess, step - k) === String(a.c || '');
     if (!ok) throw err('This QR code has expired. Scan the code on the screen again.');
     const attId = sess.groupId + '_' + sess.date;
@@ -732,7 +732,9 @@
     const times = attTimes(rec);
     const g = ctx.store.get('groups', sess.groupId);
     if (times[s.id]) return { already: true, mark: rec.records[s.id] || 'P', at: times[s.id], startAt: sess.startAt, graceMin: sess.graceMin, name: s.name, group: g ? g.name : '' };
-    const now = Date.now();
+    const gate = await tgGate(ctx, s, a, attId, Date.now());
+    if (gate.at == null) return Object.assign({ name: s.name, group: g ? g.name : '' }, gate);
+    const now = gate.at;
     const late = now > Date.parse(sess.startAt) + sess.graceMin * 60000;
     times[s.id] = new Date(now).toISOString();
     if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = late ? 'A' : 'P';
@@ -741,13 +743,15 @@
   };
   /* Fixed QR per group + the teacher's weekly timetable.
      One printable QR per group (it never changes). A logged-in student of that group who scans it
-     from OPEN_BEFORE minutes before a timetabled lesson until `late` minutes after its start is marked present.
+     from OPEN_BEFORE minutes before a timetabled lesson until `late` minutes after its start is marked present; later, until the lesson ends, = NB.
      Outside that window the QR does nothing. Time zone: Tashkent (UTC+5, no daylight saving). */
   const TZ_MIN = 5 * 60, OPEN_BEFORE = 15;
   function tashNow(ms) { const d = new Date(ms + TZ_MIN * 60000); return { day: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; }
   const hm2min = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
   const min2hm = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
-  const lateOf = (r) => (r.late == null ? 30 : r.late);
+  const lateOf = (r) => (r.late == null ? 10 : r.late);
+  // The QR stays open until the lesson ends (or 80 min); scanning later than `late` minutes after the start = NB.
+  const endOf = (r) => { const e = hm2min(r.end); return isFinite(e) && e > hm2min(r.start) ? e : hm2min(r.start) + 80; };
   async function groupQrSecret(ctx) {
     let m = ctx.store.get('sysmeta', 'groupqr');
     if (!m) { m = { id: 'groupqr', secret: uid('g') + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) }; await ctx.store.put('sysmeta', m); }
@@ -760,12 +764,94 @@
     const rows = (a.rows || []).map(r => ({
       id: r.id || uid('l'), day: Math.max(1, Math.min(7, Number(r.day) || 1)), start: String(r.start || '').trim(), end: String(r.end || '').trim(),
       groupId: String(r.groupId || ''), room: String(r.room || '').slice(0, 30), title: String(r.title || '').slice(0, 80),
-      late: Math.max(0, Math.min(90, r.late === '' || r.late == null || !isFinite(Number(r.late)) ? 30 : Number(r.late)))
+      late: Math.max(0, Math.min(90, r.late === '' || r.late == null || !isFinite(Number(r.late)) ? 10 : Number(r.late)))
     }));
     rows.forEach(r => { if (!isFinite(hm2min(r.start))) throw err('Write the start time like 10:00'); if (r.end && !isFinite(hm2min(r.end))) throw err('Write the end time like 11:20'); });
     await ctx.store.put('schedule', { id: 'main', rows, updatedAt: ctx.now() });
     return api.schedule(ctx);
   };
+  /* ---------- Telegram: attendance codes ----------
+     The teacher connects a free Telegram bot (token from @BotFather) in Settings. Each student links Telegram once
+     (Profile → Connect Telegram). Then after scanning the QR, the student gets a 4-digit code in Telegram and types it
+     on the site → Present. Without a bot the QR works as before (no code). */
+  const TG_CODE_MIN = 5;
+  function tgConf(ctx) { const m = ctx.store.get('sysmeta', 'telegram'); return m && m.token && ctx.tg ? m : null; }
+  async function tgLinkUrl(ctx, st, conf) {
+    const cur = ctx.store.get('students', st.id);
+    const code = (cur && cur.tgLink) || ('s' + uid('').slice(-6) + Math.random().toString(36).slice(2, 8));
+    if (!cur.tgLink) await ctx.store.put('students', Object.assign({}, cur, { tgLink: code }));
+    return 'https://t.me/' + conf.botName + '?start=' + code;
+  }
+  api.tgStatus = async (ctx) => {
+    teacher(ctx);
+    const m = ctx.store.get('sysmeta', 'telegram');
+    const studs = ctx.store.all('students').filter(x => x.active !== false);
+    return { available: !!ctx.tg, on: !!(m && m.token), botName: m && m.botName || '', linked: studs.filter(x => x.tgChatId).length, students: studs.length };
+  };
+  api.tgSetup = async (ctx, a) => {
+    teacher(ctx);
+    if (!ctx.tg) throw err('Telegram works only on the online site');
+    const token = String(a.token || '').trim();
+    if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token)) throw err('This does not look like a bot token. Copy the whole token from @BotFather.');
+    const old = ctx.store.get('sysmeta', 'telegram') || {};
+    const hookKey = old.token === token && old.hookKey ? old.hookKey : uid('h') + Math.random().toString(36).slice(2);
+    const botName = await ctx.tg.setup(token, hookKey);
+    await ctx.store.put('sysmeta', { id: 'telegram', token, botName, hookKey, at: ctx.now() });
+    return api.tgStatus(ctx);
+  };
+  api.tgOff = async (ctx) => {
+    teacher(ctx);
+    const m = ctx.store.get('sysmeta', 'telegram');
+    if (m && m.token && ctx.tg) { try { await ctx.tg.unhook(m.token); } catch (e) { /* ignore */ } }
+    await ctx.store.put('sysmeta', { id: 'telegram' });
+    return api.tgStatus(ctx);
+  };
+  api.tgMe = async (ctx) => { // student: is my Telegram linked? + link to connect
+    authed(ctx);
+    if (ctx.user.role !== 'student') throw err('Students only');
+    const conf = tgConf(ctx); const st = ctx.store.get('students', ctx.user.studentId);
+    if (!conf) return { on: false };
+    return { on: true, linked: !!st.tgChatId, botName: conf.botName, url: st.tgChatId ? '' : await tgLinkUrl(ctx, st, conf) };
+  };
+  api.tgUpdate = async (ctx, a) => { // webhook from Telegram (public, checked by the secret key in the URL)
+    const conf = tgConf(ctx); if (!conf || String(a.key || '') !== conf.hookKey) throw err('Not found', 'not_found');
+    const msg = (a.update || {}).message; if (!msg || !msg.chat) return null;
+    const chat = String(msg.chat.id); const text = String(msg.text || '').trim();
+    const m = /^\/start\s+(\S+)/.exec(text);
+    const st = m && ctx.store.all('students').find(x => x.tgLink && x.tgLink === m[1]);
+    if (st) {
+      await ctx.store.put('students', Object.assign({}, st, { tgChatId: chat, tgLink: '' }));
+      await ctx.tg.send(conf.token, chat, '✅ ' + st.name + ', Telegram ulandi! Endi davomat kodlari shu yerga keladi.\n✅ Telegram is connected. Attendance codes will come here.');
+    } else {
+      const me = ctx.store.all('students').find(x => x.tgChatId === chat);
+      await ctx.tg.send(conf.token, chat, me ? '👋 ' + me.name + ', siz ulangansiz. Darsda QR kodni skaner qiling — kod shu yerga keladi.' : 'Saytga kiring → Profil → «Telegramni ulash» tugmasini bosing.\nLog in to the site → Profile → “Connect Telegram”.');
+    }
+    return null;
+  };
+  // Called by both QR check-ins right before the student is marked. Returns { at } to go on, or an answer for the phone.
+  async function tgGate(ctx, st, a, attId, now) {
+    const conf = tgConf(ctx); if (!conf) return { at: now };
+    const p = ctx.store.get('tgcodes', st.id);
+    const live = p && p.attId === attId && Date.now() < p.exp ? p : null;
+    if (a.code != null && a.code !== '') {
+      if (!live) throw err('The code has expired. Scan the QR code again.');
+      if (String(a.code).replace(/\D/g, '') !== live.code) throw err('Wrong code. Look at the code in Telegram.');
+      await ctx.store.del('tgcodes', st.id);
+      return { at: live.scanAt };
+    }
+    const cur = ctx.store.get('students', st.id);
+    if (!cur.tgChatId) return { needTelegram: true, url: await tgLinkUrl(ctx, cur, conf), botName: conf.botName };
+    const c = live || { id: st.id, attId, code: String(1000 + Math.floor(Math.random() * 9000)), scanAt: now, exp: now + TG_CODE_MIN * 60000 };
+    if (!live) await ctx.store.put('tgcodes', c);
+    try { await ctx.tg.send(conf.token, cur.tgChatId, '🔐 Davomat kodi / Attendance code: ' + c.code + '\nSaytga shu kodni yozing. ' + TG_CODE_MIN + ' daqiqa amal qiladi.\nType this code on the site. Valid for ' + TG_CODE_MIN + ' minutes.'); }
+    catch (e) { throw err('Could not send the code to Telegram. Open the bot, press Start, and try again.'); }
+    return { needCode: true, botName: conf.botName };
+  }
+  function tgPendingScan(ctx, st, a) { // when the student types the code, use the time of the scan
+    if (a.code == null || a.code === '') return null;
+    const p = ctx.store.get('tgcodes', st.id); return p && Date.now() < p.exp ? p.scanAt : null;
+  }
+
   api.groupQrKey = async (ctx, a) => { teacher(ctx); return { key: qrHash((await groupQrSecret(ctx)) + ':g:' + String(a.groupId || '')) }; };
   api.groupCheckin = async (ctx, a) => {
     authed(ctx);
@@ -775,14 +861,14 @@
     const s = ctx.store.get('students', ctx.user.studentId);
     if (!s || s.groupId !== gid) throw err('This QR code is for another group.');
     const g = ctx.store.get('groups', gid);
-    const now = Date.now(), tn = tashNow(now);
+    const now = tgPendingScan(ctx, s, a) || Date.now(), tn = tashNow(now);
     const today = schedRows(ctx).filter(r => r.groupId === gid && r.day === tn.day).sort((x, y) => hm2min(x.start) - hm2min(y.start));
-    const row = today.find(r => { const st = hm2min(r.start); return tn.min >= st - OPEN_BEFORE && tn.min <= st + lateOf(r); });
+    const row = today.find(r => { const st = hm2min(r.start); return tn.min >= st - OPEN_BEFORE && tn.min <= endOf(r); });
     const base = { name: s.name, group: g ? g.name : '' };
     if (!row) {
       const nxt = today.find(r => hm2min(r.start) - OPEN_BEFORE > tn.min);
       if (nxt) return Object.assign(base, { closed: true, opensAt: min2hm(hm2min(nxt.start) - OPEN_BEFORE), start: nxt.start });
-      if (today.length) { const l = today[today.length - 1]; return Object.assign(base, { closed: true, endedAt: min2hm(hm2min(l.start) + lateOf(l)), start: l.start }); }
+      if (today.length) { const l = today[today.length - 1]; return Object.assign(base, { closed: true, endedAt: min2hm(endOf(l)), start: l.start }); }
       return Object.assign(base, { closed: true, noLesson: true });
     }
     const attId = gid + '_' + tn.date;
@@ -790,8 +876,10 @@
     const times = attTimes(rec);
     Object.assign(base, { start: row.start, late: lateOf(row) });
     if (times[s.id]) return Object.assign(base, { already: true, mark: rec.records[s.id] || 'P', at: times[s.id] });
-    times[s.id] = new Date(now).toISOString();
-    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = 'P';
+    const gate = await tgGate(ctx, s, a, attId, now); if (gate.at == null) return Object.assign(base, gate);
+    times[s.id] = new Date(gate.at).toISOString();
+    const lateNow = tashNow(gate.at).min > hm2min(row.start) + lateOf(row);
+    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = lateNow ? 'A' : 'P';
     await ctx.store.put('attendance', rec);
     return Object.assign(base, { mark: rec.records[s.id], at: times[s.id] });
   };
@@ -861,7 +949,7 @@
       list = list.map(g => { const rs = mine.filter(r => r.gameId === g.id); if (!rs.length) return g; const b = rs.reduce((m, r) => Number(r.score) > Number(m.score) ? r : m, rs[0]); return Object.assign({}, g, { myBest: Number(b.score) || 0, myOf: Number(b.total) || 0, myPlays: rs.length }); });
     }
     // unit games in unit order (week, then their order), other games newest first
-    const order = (g) => g.key ? (Number(g.week) || 0) * 100 + ['words', 'clues', 'gaps', 'grammar', 'sentences', 'spell'].indexOf(String(g.key).split('-')[1]) : -1;
+    const order = (g) => g.key ? (Number(g.week) || 0) * 100 + ['words', 'clues', 'gaps', 'grammar', 'sentences', 'spell', 'memory', 'wheel', 'battle'].indexOf(String(g.key).split('-')[1]) : -1;
     return list.sort((x, y) => (x.key || y.key) ? (x.key && y.key ? order(x) - order(y) : x.key ? 1 : -1) : String(y.createdAt).localeCompare(String(x.createdAt)));
   };
   api.saveGame = async (ctx, a) => {
