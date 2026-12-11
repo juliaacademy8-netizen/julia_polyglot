@@ -743,13 +743,15 @@
   };
   /* Fixed QR per group + the teacher's weekly timetable.
      One printable QR per group (it never changes). A logged-in student of that group who scans it
-     from OPEN_BEFORE minutes before a timetabled lesson until `late` minutes after its start is marked present.
+     from OPEN_BEFORE minutes before a timetabled lesson until `late` minutes after its start is marked present; later, until the lesson ends, = NB.
      Outside that window the QR does nothing. Time zone: Tashkent (UTC+5, no daylight saving). */
   const TZ_MIN = 5 * 60, OPEN_BEFORE = 15;
   function tashNow(ms) { const d = new Date(ms + TZ_MIN * 60000); return { day: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; }
   const hm2min = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : NaN; };
   const min2hm = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
-  const lateOf = (r) => (r.late == null ? 30 : r.late);
+  const lateOf = (r) => (r.late == null ? 10 : r.late);
+  // The QR stays open until the lesson ends (or 80 min); scanning later than `late` minutes after the start = NB.
+  const endOf = (r) => { const e = hm2min(r.end); return isFinite(e) && e > hm2min(r.start) ? e : hm2min(r.start) + 80; };
   async function groupQrSecret(ctx) {
     let m = ctx.store.get('sysmeta', 'groupqr');
     if (!m) { m = { id: 'groupqr', secret: uid('g') + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) }; await ctx.store.put('sysmeta', m); }
@@ -762,7 +764,7 @@
     const rows = (a.rows || []).map(r => ({
       id: r.id || uid('l'), day: Math.max(1, Math.min(7, Number(r.day) || 1)), start: String(r.start || '').trim(), end: String(r.end || '').trim(),
       groupId: String(r.groupId || ''), room: String(r.room || '').slice(0, 30), title: String(r.title || '').slice(0, 80),
-      late: Math.max(0, Math.min(90, r.late === '' || r.late == null || !isFinite(Number(r.late)) ? 30 : Number(r.late)))
+      late: Math.max(0, Math.min(90, r.late === '' || r.late == null || !isFinite(Number(r.late)) ? 10 : Number(r.late)))
     }));
     rows.forEach(r => { if (!isFinite(hm2min(r.start))) throw err('Write the start time like 10:00'); if (r.end && !isFinite(hm2min(r.end))) throw err('Write the end time like 11:20'); });
     await ctx.store.put('schedule', { id: 'main', rows, updatedAt: ctx.now() });
@@ -861,12 +863,12 @@
     const g = ctx.store.get('groups', gid);
     const now = tgPendingScan(ctx, s, a) || Date.now(), tn = tashNow(now);
     const today = schedRows(ctx).filter(r => r.groupId === gid && r.day === tn.day).sort((x, y) => hm2min(x.start) - hm2min(y.start));
-    const row = today.find(r => { const st = hm2min(r.start); return tn.min >= st - OPEN_BEFORE && tn.min <= st + lateOf(r); });
+    const row = today.find(r => { const st = hm2min(r.start); return tn.min >= st - OPEN_BEFORE && tn.min <= endOf(r); });
     const base = { name: s.name, group: g ? g.name : '' };
     if (!row) {
       const nxt = today.find(r => hm2min(r.start) - OPEN_BEFORE > tn.min);
       if (nxt) return Object.assign(base, { closed: true, opensAt: min2hm(hm2min(nxt.start) - OPEN_BEFORE), start: nxt.start });
-      if (today.length) { const l = today[today.length - 1]; return Object.assign(base, { closed: true, endedAt: min2hm(hm2min(l.start) + lateOf(l)), start: l.start }); }
+      if (today.length) { const l = today[today.length - 1]; return Object.assign(base, { closed: true, endedAt: min2hm(endOf(l)), start: l.start }); }
       return Object.assign(base, { closed: true, noLesson: true });
     }
     const attId = gid + '_' + tn.date;
@@ -876,7 +878,8 @@
     if (times[s.id]) return Object.assign(base, { already: true, mark: rec.records[s.id] || 'P', at: times[s.id] });
     const gate = await tgGate(ctx, s, a, attId, now); if (gate.at == null) return Object.assign(base, gate);
     times[s.id] = new Date(gate.at).toISOString();
-    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = 'P';
+    const lateNow = tashNow(gate.at).min > hm2min(row.start) + lateOf(row);
+    if (!rec.records[s.id] || rec.records[s.id] === 'A') rec.records[s.id] = lateNow ? 'A' : 'P';
     await ctx.store.put('attendance', rec);
     return Object.assign(base, { mark: rec.records[s.id], at: times[s.id] });
   };

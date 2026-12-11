@@ -510,7 +510,7 @@
     const gname = (id) => App.groupName(groups, id);
     const today = tashToday();
     const isToday = (g) => saved.some(r => r.groupId === g && r.day === today);
-    el.innerHTML = App.head(t('My timetable & QR'), t('Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson until 30 minutes after it starts = present. At other times the QR is closed.'),
+    el.innerHTML = App.head(t('My timetable & QR'), t('Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson: up to 10 minutes after the start = present, later (until the lesson ends) = NB. At other times the QR is closed.'),
       '<button class="btn" id="fill">' + icon('cal') + esc(t('Fill with my IUSI timetable')) + '</button><button class="btn primary" id="save">' + esc(t('Save')) + '</button>') +
       '<div class="card"><h2>' + esc(t('My timetable')) + '</h2><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="st"></table></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn sm" id="add">' + icon('plus') + esc(t('Add a lesson')) + '</button></div></div>' +
@@ -522,7 +522,7 @@
         (rows.length ? rows.map((r, i) => '<tr' + (r.day === today ? ' style="background:#eef3fa"' : '') + ' data-i="' + i + '"><td><select class="i" data-f="day">' + DAYS.map((d, k) => UI.opt(k + 1, t(d), r.day)).join('') + '</select></td>' +
           '<td><input class="i" type="time" data-f="start" value="' + esc(r.start || '') + '"></td><td><input class="i" type="time" data-f="end" value="' + esc(r.end || '') + '"></td>' +
           '<td><select class="i" data-f="groupId">' + UI.opt('', '—', r.groupId) + groups.map(g => UI.opt(g.id, g.name, r.groupId)).join('') + '</select></td>' +
-          '<td><input class="i" data-f="room" value="' + esc(r.room || '') + '" style="width:80px"></td><td><input class="i" type="number" min="0" max="90" data-f="late" value="' + esc(r.late == null ? 30 : r.late) + '" style="width:80px"></td>' +
+          '<td><input class="i" data-f="room" value="' + esc(r.room || '') + '" style="width:80px"></td><td><input class="i" type="number" min="0" max="90" data-f="late" value="' + esc(r.late == null ? 10 : r.late) + '" style="width:80px"></td>' +
           '<td><button class="btn sm ghost" data-del="' + i + '">✕</button></td></tr>').join('') : '<tr><td colspan="7" class="muted">' + esc(t('No lessons yet. Press "Fill with my IUSI timetable".')) + '</td></tr>') + '</tbody>';
       $$('[data-f]', tbl).forEach(inp => inp.onchange = () => { const i = +inp.closest('tr').dataset.i; const f = inp.dataset.f; rows[i][f] = f === 'day' || f === 'late' ? Number(inp.value) : inp.value; });
       $$('[data-del]', tbl).forEach(b => b.onclick = () => { rows.splice(+b.dataset.del, 1); draw(); });
@@ -559,10 +559,10 @@
       const body = document.createElement('div'); body.innerHTML = posterHtml(g);
       UI.modal({ title: t('Group QR code'), body, wide: true });
     }
-    $('#add', el).onclick = () => { rows.push({ day: today <= 6 ? today : 1, start: '10:00', end: '11:20', groupId: '', room: '', late: 30 }); draw(); };
+    $('#add', el).onclick = () => { rows.push({ day: today <= 6 ? today : 1, start: '10:00', end: '11:20', groupId: '', room: '', late: 10 }); draw(); };
     $('#fill', el).onclick = () => {
       if (rows.length && !confirm(t('Replace the table with your IUSI timetable?'))) return;
-      rows = IUSI_TIMETABLE.map(x => ({ day: x[0], start: x[1], end: x[2], room: x[3], groupId: guessGroup(groups, x[4]), late: 30 }));
+      rows = IUSI_TIMETABLE.map(x => ({ day: x[0], start: x[1], end: x[2], room: x[3], groupId: guessGroup(groups, x[4]), late: 10 }));
       draw();
       if (rows.some(r => !r.groupId)) UI.toast(t('Some groups were not found by name. Choose them in the table, then Save.'), true);
       else UI.toast(t('Check the groups, then press Save.'));

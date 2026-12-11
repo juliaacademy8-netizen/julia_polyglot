@@ -85,7 +85,7 @@ window.I18N = (function () {
     "All time": ["Hammasi", "За всё время"],
     "My timetable & QR": ["Dars jadvalim va QR", "Моё расписание и QR"],
     "My timetable": ["Dars jadvalim", "Моё расписание"],
-    "Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson until 30 minutes after it starts = present. At other times the QR is closed.": ["Har bir guruhning bitta doimiy QR kodi bor. Talaba saytga kirgan holda telefon bilan darsdan 15 daqiqa oldin ochiladi va dars boshlanganidan 30 daqiqagacha skanerlasa — «keldi». Boshqa vaqtda QR yopiq.", "У каждой группы один постоянный QR. Студент (войдя в систему) сканирует его с 15 минут до урока до 30 минут после начала = присутствовал. В другое время QR закрыт."],
+    "Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson: up to 10 minutes after the start = present, later (until the lesson ends) = NB. At other times the QR is closed.": ["Har bir guruhning bitta doimiy QR kodi bor. Talabalar uni telefonda (saytga kirgan holda) darsdan 15 daqiqa oldin skaner qiladi: dars boshlanganidan 10 daqiqagacha = present, keyin (dars tugaguncha) = NB. Boshqa vaqtda QR yopiq.", "У каждой группы один постоянный QR-код. Студенты сканируют его телефоном (войдя на сайт) за 15 минут до урока: до 10 минут после начала = присутствует, позже (до конца урока) = НБ. В другое время QR закрыт."],
     "Fill with my IUSI timetable": ["IUSI jadvalimni qo‘yish", "Заполнить моим расписанием IUSI"],
     "Add a lesson": ["Dars qo‘shish", "Добавить урок"],
     "Group QR codes": ["Guruhlar QR kodlari", "QR-коды групп"],

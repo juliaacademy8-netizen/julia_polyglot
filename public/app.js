@@ -141,9 +141,11 @@
           '<p>' + (r.opensAt ? esc(t('It opens at {t} (lesson starts at {s}).', { t: r.opensAt, s: r.start })) : r.endedAt ? esc(t('Check-in for today\'s lesson closed at {t}.', { t: r.endedAt })) : esc(t('Your group has no lesson today.'))) + '</p>');
         return;
       }
+      const ok = r.mark !== 'A';
       done('<h2>' + esc(r.name) + '</h2><p class="muted">' + esc(r.group) + '</p>' +
-        '<div class="big P">✓ ' + esc(t('Present')) + '</div>' +
+        '<div class="big ' + (ok ? 'P' : 'A') + '">' + (ok ? '✓ ' + esc(t('Present')) : 'NB') + '</div>' +
         '<p>' + esc(t('Arrival time')) + ': <b>' + hm(r.at) + '</b> · ' + esc(t('Lesson start')) + ': <b>' + esc(r.start) + '</b></p>' +
+        (ok ? '' : '<p class="small muted">' + esc(t('You came more than {n} minutes after the start, so this lesson counts as NB.', { n: r.late })) + '</p>') +
         (r.already ? '<p class="small muted">' + esc(t('You have already checked in for this lesson.')) + '</p>' : ''));
     } catch (e) {
       if (throwErr) throw e;
