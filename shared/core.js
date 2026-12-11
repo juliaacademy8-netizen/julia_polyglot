@@ -949,7 +949,7 @@
       list = list.map(g => { const rs = mine.filter(r => r.gameId === g.id); if (!rs.length) return g; const b = rs.reduce((m, r) => Number(r.score) > Number(m.score) ? r : m, rs[0]); return Object.assign({}, g, { myBest: Number(b.score) || 0, myOf: Number(b.total) || 0, myPlays: rs.length }); });
     }
     // unit games in unit order (week, then their order), other games newest first
-    const order = (g) => g.key ? (Number(g.week) || 0) * 100 + ['words', 'clues', 'gaps', 'grammar', 'sentences', 'spell', 'memory', 'wheel', 'battle'].indexOf(String(g.key).split('-')[1]) : -1;
+    const order = (g) => g.key ? (Number(g.week) || 0) * 100 + ['words', 'clues', 'gaps', 'grammar', 'sentences', 'spell', 'memory', 'association', 'team', 'wheel', 'battle', 'speaking'].indexOf(String(g.key).split('-')[1]) : -1;
     return list.sort((x, y) => (x.key || y.key) ? (x.key && y.key ? order(x) - order(y) : x.key ? 1 : -1) : String(y.createdAt).localeCompare(String(x.createdAt)));
   };
   api.saveGame = async (ctx, a) => {

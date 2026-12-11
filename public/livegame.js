@@ -13,14 +13,17 @@
   V.livegame = async function (el) {
     clearInterval(timer);
     const [games, groups] = await Promise.all([App.call('games'), App.call('groups')]);
-    const ug = games.filter(g => g.key && g.published);
-    const units = Array.from(new Set(ug.map(UNIT_OF))).sort((a, b) => a - b);
+    const CLASS = ['memory', 'association', 'team', 'wheel', 'battle', 'speaking']; // projector games are not phone games
+    const ug = games.filter(g => g.key && g.published && !CLASS.includes(g.type));
+    const UOF = (g) => /^xmas-/.test(g.key || '') ? 0 : UNIT_OF(g);
+    const uName = (u) => u === 0 ? '🎄 ' + t('New Year') : t('Unit {n}', { n: u });
+    const units = Array.from(new Set(ug.map(UOF))).sort((a, b) => a - b);
     if (!ug.length) { el.innerHTML = App.head(t('Live games in class')) + App.empty(t('No unit games yet'), t('Open Games and press "Add unit games (Units 1–13)".')); return; }
     const gid = App.params.groupId && groups.some(g => g.id === App.params.groupId) ? App.params.groupId : (App.cache.liveGroup && groups.some(g => g.id === App.cache.liveGroup) ? App.cache.liveGroup : (groups[0] || {}).id);
     if (gid) App.cache.liveGroup = gid;
-    const unit = Number(App.params.unit || App.cache.liveUnit || units[0]);
+    const unit = Number(App.params.unit != null && App.params.unit !== '' ? App.params.unit : (App.cache.liveUnit != null ? App.cache.liveUnit : units[0]));
     App.cache.liveUnit = unit;
-    const inUnit = ug.filter(g => UNIT_OF(g) === unit);
+    const inUnit = ug.filter(g => UOF(g) === unit);
     const one = App.params.game && inUnit.find(g => g.id === App.params.game);
     const ids = one ? [one.id] : inUnit.map(g => g.id);
     const go = (ch) => App.go('livegame', Object.assign({ groupId: gid, unit, game: one ? one.id : '' }, ch));
@@ -29,11 +32,11 @@
       '<button class="btn primary" id="lg-full">⛶ ' + esc(t('Full screen (board)')) + '</button>') +
       '<div class="row" style="flex-wrap:wrap;gap:10px;margin-bottom:12px">' +
       '<label class="f">' + esc(t('Group')) + '<select class="i" id="lg-g">' + groups.map(g => UI.opt(g.id, g.name, gid)).join('') + '</select></label>' +
-      '<label class="f">' + esc(t('Unit')) + '<select class="i" id="lg-u">' + units.map(u => UI.opt(u, t('Unit {n}', { n: u }), unit)).join('') + '</select></label>' +
-      '<label class="f" style="min-width:260px">' + esc(t('Game')) + '<select class="i" id="lg-x">' + UI.opt('', t('All {n} games of the unit', { n: inUnit.length }), one ? one.id : '') + inUnit.map(g => UI.opt(g.id, g.title.replace(/^Unit \d+: /, ''), one ? one.id : '')).join('') + '</select></label></div>' +
+      '<label class="f">' + esc(t('Unit')) + '<select class="i" id="lg-u">' + units.map(u => UI.opt(u, uName(u), unit)).join('') + '</select></label>' +
+      '<label class="f" style="min-width:260px">' + esc(t('Game')) + '<select class="i" id="lg-x">' + UI.opt('', t('All {n} games of the unit', { n: inUnit.length }), one ? one.id : '') + inUnit.map(g => UI.opt(g.id, g.title.replace(/^(Unit \d+|🎄 New Year): /, ''), one ? one.id : '')).join('') + '</select></label></div>' +
       '<div id="lg-board" class="lt-board">' +
       '<div class="lt-top"><div><div class="lt-k">' + esc(t('Open on your phone')) + '</div><div class="lt-url">' + esc(SITE.replace(/^https?:\/\//, '')) + '</div>' +
-      '<div class="lt-how">' + esc(t('Log in → Games →')) + ' <b>' + esc(t('Unit {n}', { n: unit })) + (one ? ' → ' + esc(one.title.replace(/^Unit \d+: /, '')) : ' → ' + esc(t('play all {n} games', { n: inUnit.length }))) + '</b></div></div>' +
+      '<div class="lt-how">' + esc(t('Log in → Games →')) + ' <b>' + esc(uName(unit)) + (one ? ' → ' + esc(one.title.replace(/^Unit \d+: /, '')) : ' → ' + esc(t('play all {n} games', { n: inUnit.length }))) + '</b></div></div>' +
       '<div id="lg-qr" class="lt-qr"></div></div>' +
       '<div class="lt-counts" id="lg-c"></div>' +
       '<div class="lt-grid"><div class="lt-q card" id="lg-top"></div><div class="lt-list card" id="lg-l"></div></div></div>';

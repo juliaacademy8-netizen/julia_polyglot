@@ -835,7 +835,8 @@ window.I18N = (function () {
     "This does not look like a bot token. Copy the whole token from @BotFather.": ["Bu bot tokeniga o‘xshamaydi. @BotFather bergan tokenni to‘liq nusxalang.", "Это не похоже на токен бота. Скопируйте весь токен из @BotFather."],
     "Telegram did not accept this token. Copy it again from @BotFather.": ["Telegram bu tokenni qabul qilmadi. @BotFather dan qayta nusxalang.", "Telegram не принял токен. Скопируйте его снова из @BotFather."],
     "New Year & Christmas": ["Yangi yil va Rojdestvo", "Новый год и Рождество"],
-    "New Year": ["Yangi yil", "Новый год"]
+    "New Year": ["Yangi yil", "Новый год"],
+    "Team C": ["C jamoa", "Команда C"]
   };
   const out = {};
   Object.keys(L).forEach(k => { out[k] = { uz: L[k][0], ru: L[k][1] }; });

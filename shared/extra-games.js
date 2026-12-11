@@ -1,5 +1,7 @@
-/* New Year & Christmas games (A1) for the A1 English — IUSI course: 6 phone games + 3 class games for the projector.
- * Original content written for the platform. Added to the course automatically (seed), like the unit games. */
+/* Extra games for the A1 English — IUSI course, added automatically (seed) like the unit games:
+ *  - New Year & Christmas: 6 phone games + 3 class games for the projector
+ *  - Unit 12 (Feelings): 6 class games to play together (memory, association, team, wheel, battle, speaking)
+ * Original content written for the platform. */
 (function (root) {
   'use strict';
   const T = '🎄 New Year: ';
@@ -107,7 +109,79 @@
       { q: 'The first month of the year is ____.', a: 'January', options: ['January', 'February', 'December', 'May'] },
       { q: '“Thank you for the present!” — “____”', a: 'You’re welcome!', options: ['You’re welcome!', 'Goodbye!', 'I’m fine.', 'Happy birthday!'] },
       { q: 'Which word is NOT about winter?', a: 'beach', options: ['beach', 'snow', 'ice', 'gloves'] }
-    ] }
+    ] },
+    // ---------- Unit 12 — Feelings: class games (projector) ----------
+    { key: 'u12-memory', unit: 12, week: 13, type: 'memory', title: 'Unit 12: Feelings memory (class)', items: [
+      { q: 'happy', a: '😊' }, { q: 'sad', a: '😢' }, { q: 'angry', a: '😠' }, { q: 'surprised', a: '😲' },
+      { q: 'tired', a: '😴' }, { q: 'worried', a: '😟' }, { q: 'excited', a: '🤩' }, { q: 'bored', a: '🥱' },
+      { q: 'I feel sick', a: '🤢' }, { q: 'I have a headache', a: '🤕' }, { q: 'I have a cold', a: '🤧' }, { q: 'stressed', a: '😫' }
+    ] },
+    { key: 'u12-association', unit: 12, week: 13, type: 'association', title: 'Unit 12: What goes with it? (class)', items: [
+      { q: 'headache', a: 'medicine', options: ['medicine', 'football', 'ice cream', 'party'] },
+      { q: 'tired', a: 'sleep', options: ['sleep', 'run', 'dance', 'shout'] },
+      { q: 'excited', a: 'can’t wait', options: ['can’t wait', 'bored', 'worried', 'sad'] },
+      { q: 'lucky', a: 'found money', options: ['found money', 'lost my phone', 'broke my leg', 'failed an exam'] },
+      { q: 'upset', a: 'cry', options: ['cry', 'laugh', 'dance', 'sing'] },
+      { q: 'angry', a: 'shout', options: ['shout', 'smile', 'sleep', 'say thank you'] },
+      { q: 'feel sick', a: 'doctor', options: ['doctor', 'waiter', 'pilot', 'singer'] },
+      { q: 'hurt my knee', a: 'put ice on it', options: ['put ice on it', 'eat cake', 'run fast', 'play football'] },
+      { q: 'news', a: 'headline', options: ['headline', 'recipe', 'song', 'plov'] },
+      { q: 'prices', a: 'go up', options: ['go up', 'wake up', 'get up', 'give up'] },
+      { q: 'apologize', a: 'I’m sorry', options: ['I’m sorry', 'Thank you', 'Hello', 'Cheers'] },
+      { q: 'bored', a: 'nothing to do', options: ['nothing to do', 'a big party', 'a new game', 'a good film'] },
+      { q: 'worried', a: 'a problem', options: ['a problem', 'a present', 'a holiday', 'good news'] },
+      { q: 'stressed', a: 'three exams', options: ['three exams', 'a holiday', 'a long sleep', 'a nice walk'] }
+    ] },
+    { key: 'u12-team', unit: 12, week: 13, type: 'team', title: 'Unit 12: Team competition (class)', items: [
+      { q: '“I’ve got a headache.” — “You ____ take some medicine.”', a: 'should', options: ['should', 'shouldn’t', 'should to', 'are should'] },
+      { q: '“I can’t sleep.” — “You ____ drink coffee in the evening.”', a: 'shouldn’t', options: ['shouldn’t', 'should', 'don’t should', 'not should'] },
+      { q: 'I didn’t sleep well, ____ I’m tired today.', a: 'so', options: ['so', 'because', 'before', 'after'] },
+      { q: 'I’m happy ____ I passed my exam.', a: 'because', options: ['because', 'so', 'before', 'after'] },
+      { q: 'Wash your hands ____ you eat.', a: 'before', options: ['before', 'so', 'because', 'but'] },
+      { q: '____ the lesson, we went to the café.', a: 'After', options: ['After', 'Because', 'So', 'Should'] },
+      { q: 'I won a prize! I’m so ____!', a: 'pleased', options: ['pleased', 'upset', 'bored', 'worried'] },
+      { q: 'My friend forgot my birthday. I’m a bit ____.', a: 'upset', options: ['upset', 'excited', 'lucky', 'pleased'] },
+      { q: 'It’s my holiday tomorrow. I ____ wait!', a: 'can’t', options: ['can’t', 'can', 'should', 'don’t'] },
+      { q: '“What’s the ____?” — “I feel sick.”', a: 'matter', options: ['matter', 'problem with', 'wrong', 'happen'] },
+      { q: 'I hurt my knee. I ____ play football today.', a: 'shouldn’t', options: ['shouldn’t', 'should', 'can', 'must to'] },
+      { q: 'The film was very long. I was ____.', a: 'bored', options: ['bored', 'excited', 'lucky', 'surprised'] }
+    ] },
+    { key: 'u12-wheel', unit: 12, week: 13, type: 'wheel', title: 'Unit 12: Question wheel (class)', items: [
+      { q: 'When do you feel stressed? Why?', a: 'I feel stressed before exams because I worry a lot.' },
+      { q: 'What should a person do when they have a cold?', a: 'They should stay in bed, drink hot tea and take medicine.' },
+      { q: 'What makes you excited?', a: 'Travelling makes me excited. I love new places.' },
+      { q: 'Tell us about a time when you were lucky.', a: 'Last year I found my lost phone in a taxi. I was very lucky!' },
+      { q: 'What do you do before you go to bed?', a: 'Before I go to bed, I brush my teeth and read a little.' },
+      { q: 'What news did you hear this week?', a: 'I heard that prices went up again.' },
+      { q: 'What should students do before an exam?', a: 'They should sleep well and revise their notes.' },
+      { q: 'When were you really surprised?', a: 'I was surprised when my friends made a party for me.' },
+      { q: 'What makes you angry?', a: 'It makes me angry when people are late.' },
+      { q: 'What do you do when you feel bored?', a: 'When I’m bored, I call a friend or go for a walk.' },
+      { q: 'Give advice: “I can’t sleep at night.”', a: 'You should go to bed early. You shouldn’t use your phone in bed.' },
+      { q: 'Give advice: “I want to learn English faster.”', a: 'You should watch films in English and speak every day.' }
+    ] },
+    { key: 'u12-battle', unit: 12, week: 13, type: 'battle', title: 'Unit 12: Quiz battle (class)', items: [
+      { q: 'Opposite of “happy”:', a: 'sad', options: ['sad', 'lucky', 'excited', 'pleased'] },
+      { q: 'You have a cold. You should…', a: 'drink hot tea', options: ['drink hot tea', 'swim in cold water', 'eat ice cream', 'stay up late'] },
+      { q: 'Which one is a feeling?', a: 'worried', options: ['worried', 'headline', 'medicine', 'knee'] },
+      { q: 'Which one is a health problem?', a: 'stomach ache', options: ['stomach ache', 'headline', 'price', 'crime'] },
+      { q: 'I was late, ____ I said sorry.', a: 'so', options: ['so', 'because', 'before', 'after'] },
+      { q: 'She is crying ____ she is upset.', a: 'because', options: ['because', 'so', 'after', 'should'] },
+      { q: 'Past simple of “feel”:', a: 'felt', options: ['felt', 'feeled', 'fell', 'feels'] },
+      { q: 'Past simple of “hurt”:', a: 'hurt', options: ['hurt', 'hurted', 'hurting', 'hurts'] },
+      { q: '“I’m so sorry!” means you want to ____.', a: 'apologize', options: ['apologize', 'celebrate', 'rescue', 'continue'] },
+      { q: 'Prices ____ — now bread is cheaper.', a: 'fell', options: ['fell', 'rose', 'went up', 'grew'] },
+      { q: 'You ____ go to work with a high temperature.', a: 'shouldn’t', options: ['shouldn’t', 'should', 'can', 'must'] },
+      { q: 'A person in the news who nobody can find is ____.', a: 'missing', options: ['missing', 'lucky', 'successful', 'pleased'] }
+    ] },
+    { key: 'u12-speaking', unit: 12, week: 13, type: 'speaking', title: 'Unit 12: Speaking cards (class)', items: [
+      { q: 'Talk for 1 minute: the last time you were ill.', a: 'Last … I had a …; I felt …; I stayed in bed; I took some medicine; after two days I felt better' },
+      { q: 'Talk for 1 minute: a day when you were very happy.', a: 'I was really happy because …; I felt excited; it was the best day; I can’t forget it' },
+      { q: 'Your friend is stressed before exams. Give advice.', a: 'You should …; you shouldn’t …; why don’t you …; don’t worry' },
+      { q: 'Talk about good news and bad news you heard this month.', a: 'I heard that …; prices went up / fell; I was surprised because …; it was sad news' },
+      { q: 'What makes you angry, bored or worried? Explain why.', a: 'I get angry when …; I feel bored because …; I’m worried about …, so I …' },
+      { q: 'Your plans for the holidays: how do you feel about them?', a: 'I’m going to …; I’m so excited; I can’t wait; before that I have to …' }
+    ] },
   ];
   async function seed(api, ctx, opts) {
     opts = opts || {};
@@ -124,5 +198,5 @@
     return { added, updated, course: course.id };
   }
   const exp = { GAMES, seed };
-  if (typeof module !== 'undefined' && module.exports) module.exports = exp; else root.XmasGames = exp;
+  if (typeof module !== 'undefined' && module.exports) module.exports = exp; else root.ExtraGames = exp;
 })(typeof window !== 'undefined' ? window : globalThis);

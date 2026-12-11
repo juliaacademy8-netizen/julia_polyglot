@@ -264,7 +264,10 @@
   }
 
   function teamsSetup(api, go) {
-    api.box.innerHTML = '<div class="card stack" style="max-width:460px;margin:0 auto;width:100%"><h3>' + esc(t('Teams')) + '</h3><div class="stack-sm" id="tn">' + ['Team A', 'Team B'].map((n, k) => '<input class="i" value="' + esc(t(n)) + '" aria-label="' + esc(t('Team name')) + ' ' + (k + 1) + '">').join('') + '</div><div class="row"><button class="btn sm" id="addt">' + icon('plus') + esc(t('Add team')) + '</button><div class="grow"></div><button class="btn primary" id="startg">' + esc(t('Start')) + '</button></div></div>';
+    api.box.innerHTML = '<div class="card stack" style="max-width:460px;margin:0 auto;width:100%"><h3>' + esc(t('Teams')) + '</h3><div class="stack-sm" id="tn">' + ['Team A', 'Team B', 'Team C'].map((n, k) => '<input class="i" value="' + esc(t(n)) + '" aria-label="' + esc(t('Team name')) + ' ' + (k + 1) + '">').join('') + '</div><div class="row"><button class="btn sm" id="addt">' + icon('plus') + esc(t('Add team')) + '</button><div class="grow"></div><button class="btn primary" id="startg">' + esc(t('Start')) + '</button></div></div>';
+    const quick = document.createElement('div'); quick.className = 'row'; quick.innerHTML = '<span class="small muted">' + esc(t('Teams')) + ':</span>' + [2, 3, 4].map(n => '<button class="btn sm' + (n === 3 ? ' primary' : '') + '" data-tc="' + n + '">' + n + '</button>').join('');
+    $('#tn', api.box).before(quick);
+    $$('[data-tc]', quick).forEach(b => b.onclick = () => { const n = Number(b.dataset.tc); const box = $('#tn', api.box); const cur = $$('input', box); for (let k = cur.length; k < n; k++) { const i = document.createElement('input'); i.className = 'i'; i.value = t('Team') + ' ' + String.fromCharCode(65 + k); box.appendChild(i); } $$('input', box).slice(n).forEach(i => i.remove()); $$('[data-tc]', quick).forEach(x => x.classList.toggle('primary', x === b)); });
     $('#addt', api.box).onclick = () => { const n = $$('#tn input', api.box).length; if (n >= 6) return; const i = document.createElement('input'); i.className = 'i'; i.value = t('Team') + ' ' + String.fromCharCode(65 + n); $('#tn', api.box).appendChild(i); };
     $('#startg', api.box).onclick = () => go($$('#tn input', api.box).map(i => ({ name: i.value.trim() || 'Team', pts: 0 })));
   }
