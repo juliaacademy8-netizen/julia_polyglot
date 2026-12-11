@@ -275,21 +275,24 @@
   V.games = async function (el) {
     const teacher = App.me.role === 'teacher';
     const [all, courses] = await Promise.all([App.call('games'), App.call('courses')]);
-    const units = Array.from(new Set(all.filter(g => g.key).map(UNIT_OF))).sort((a, b) => a - b);
+    const isX = (g) => /^xmas-/.test(g.key || '');
+    const units = Array.from(new Set(all.filter(g => g.key && !isX(g)).map(UNIT_OF))).sort((a, b) => a - b);
     const f = App.params.unit != null ? String(App.params.unit) : '';
-    const list = all.filter(g => !f || (f === 'other' ? !g.key : g.key && String(UNIT_OF(g)) === f));
+    const list = all.filter(g => !f || (f === 'xmas' ? isX(g) : f === 'other' ? !g.key : g.key && !isX(g) && String(UNIT_OF(g)) === f));
     const badge = (g) => teacher ? '<span class="pill ' + (g.published ? 'good' : 'warn') + '">' + esc(g.published ? t('Published') : t('Draft')) + '</span>'
       : (g.myPlays ? '<span class="pill good">⭐ ' + esc(g.myBest + (g.myOf ? ' / ' + g.myOf : '')) + '</span>' : '<span class="pill warn">' + esc(t('New')) + '</span>');
     const card = (g) => '<div class="card stack-sm"><div class="row between"><span class="pill info">' + esc(t(INFO[g.type][0])) + '</span>' + badge(g) + '</div><h3>' + esc(g.title) + '</h3>' +
       '<p class="tiny muted">' + esc(g.perPlay ? t('{n} questions per game', { n: g.perPlay }) : t('{n} items', { n: (g.items || []).length })) + (g.week ? ' · ' + esc(t('Week {n}', { n: g.week })) : '') + (g.myPlays ? ' · ' + esc(t('played {n} times', { n: g.myPlays })) : '') + '</p>' +
       '<div class="row"><button class="btn primary sm" data-play="' + g.id + '">' + icon('play') + esc(t('Play')) + '</button>' + (teacher ? '<button class="btn sm" data-ed="' + g.id + '">' + icon('edit') + esc(t('Edit')) + '</button>' : '') + '</div></div>';
     const sections = [];
-    list.forEach(g => { const k = g.key ? 'u' + UNIT_OF(g) : 'other'; let s = sections.find(x => x.k === k); if (!s) sections.push(s = { k, title: g.key ? t('Unit {n}', { n: UNIT_OF(g) }) : t('Other games'), items: [] }); s.items.push(g); });
+    list.forEach(g => { const k = isX(g) ? 'xmas' : g.key ? 'u' + UNIT_OF(g) : 'other'; let s = sections.find(x => x.k === k); if (!s) sections.push(s = { k, title: k === 'xmas' ? '🎄 ' + t('New Year & Christmas') : g.key ? t('Unit {n}', { n: UNIT_OF(g) }) : t('Other games'), items: [] }); s.items.push(g); });
+    sections.sort((a, b) => (b.k === 'xmas') - (a.k === 'xmas'));
     const body = sections.map(s => (sections.length > 1 || s.k !== 'other' ? '<h2 style="margin:18px 0 10px">' + esc(s.title) + (!teacher && s.k !== 'other' ? ' <span class="tiny muted">' + esc(t('{a} of {b} played', { a: s.items.filter(g => g.myPlays).length, b: s.items.length })) + '</span>' : '') + '</h2>' : '') + '<div class="grid">' + s.items.map(card).join('') + '</div>').join('');
     const actions = teacher
       ? '<button class="btn" id="ugames">' + icon('down') + esc(t('Add unit games (Units 1–13)')) + '</button><button class="btn" id="gopts">' + icon('star') + esc(t('Points & participation')) + '</button><button class="btn primary" id="newg">' + icon('plus') + esc(t('New game')) + '</button>'
       : '<button class="btn primary" id="gopts">⭐ ' + esc(t('My points')) + '</button>';
     const chips = units.length ? '<div class="chips" style="margin-bottom:6px"><button class="chip" data-u="" style="' + (!f ? ON : '') + '">' + esc(t('All')) + '</button>' +
+      (all.some(isX) ? '<button class="chip" data-u="xmas" style="' + (f === 'xmas' ? ON : '') + '">🎄 ' + esc(t('New Year')) + '</button>' : '') +
       units.map(u => '<button class="chip" data-u="' + u + '" style="' + (f === String(u) ? ON : '') + '">' + esc(t('Unit {n}', { n: u })) + '</button>').join('') +
       (all.some(g => !g.key) ? '<button class="chip" data-u="other" style="' + (f === 'other' ? ON : '') + '">' + esc(t('Other games')) + '</button>' : '') + '</div>' : '';
     el.innerHTML = App.head(t('Games'), teacher ? t('Twelve game types that run right here. Make one from any topic, by hand or with AI, and play it on the projector.') : t('Play on your phone. Every game you finish gives you points; your teacher sees them.'), actions) + chips +
