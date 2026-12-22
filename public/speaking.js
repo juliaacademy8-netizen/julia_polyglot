@@ -2,6 +2,7 @@
 'use strict';
 const C = window.SpeakingCourse;
 let ME = null; // { name, waitlist, progress }
+let AI_ON = false; // from /api/free/me: AI promises are shown only when the server has AI
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -63,7 +64,9 @@ $('joinForm').addEventListener('submit', async (e) => {
 });
 
 async function loadMe() {
-  try { const r = await fetch('/api/free/me', { cache: 'no-store' }); const d = await r.json(); ME = d.lead; } catch (e) { ME = null; }
+  try { const r = await fetch('/api/free/me', { cache: 'no-store' }); const d = await r.json(); ME = d.lead; AI_ON = !!d.ai; } catch (e) { ME = null; }
+  $('aiLead').classList.toggle('hide', !AI_ON); $('aiChip').classList.toggle('hide', !AI_ON);
+  $('videoChip').classList.toggle('hide', !C.FREE.every(n => C.LESSONS[n].video));
   $('joinCard').classList.toggle('hide', !!ME); $('helloCard').classList.toggle('hide', !ME);
   if (ME) $('helloName').textContent = 'Xush kelibsiz, ' + ME.name + '!';
   renderList();
@@ -102,8 +105,7 @@ function renderLesson(n) {
   el.innerHTML = `
   <div class="lhead"><button class="back" onclick="location.hash=''">← Barcha darslar</button></div>
   <div class="ltitle">${n}-dars. ${esc(t.title)}</div><p class="lsub">${esc(t.uz)}</p>
-  <div class="video">${v ? `<iframe src="${v}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="Video dars"></iframe>`
-    : `<div><div style="font-size:42px">🎬</div><b>Video dars tez orada joylanadi</b><br><span style="opacity:.85">Hozircha pastdagi mashqlar bilan boshlang</span></div>`}</div>
+  ${v ? `<div class="video"><iframe src="${v}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen title="Video dars"></iframe></div>` : ''}
 
   <div class="card step"><h3><span class="num">1</span>Dars maqsadi</h3><p>${esc(L.goal)}</p>
     <p style="margin-top:10px"><b>Warm-up:</b> ${esc(L.warmup)} <button class="say" title="Tinglash" onclick="say(${esc(JSON.stringify(L.warmup))})">🔊</button></p></div>
@@ -123,7 +125,7 @@ function renderLesson(n) {
   <div class="card step"><h3><span class="num">5</span>Mini-test</h3><div id="quiz"></div><p id="quizRes" style="font-weight:700;margin-top:8px"></p></div>
 
   <div class="card step"><h3><span class="num">6</span>Speaking: ${esc(L.task.title)}</h3>
-    <p>Quyidagi savollarga javob berib, <b>ovozingizni yozing</b>. AI javobingizni tekshirib, baho va maslahat beradi.</p>
+    <p>Quyidagi savollarga javob berib, <b>ovozingizni yozing</b>. ${AI_ON ? 'AI javobingizni tekshirib, baho va maslahat beradi.' : "Keyin o'zingizni tinglab, namuna javob bilan solishtiring."}</p>
     <ol class="prompts">${L.task.prompts.map(p => `<li>${esc(p)}</li>`).join('')}</ol>
     <button class="btn ghost" onclick="const m=document.getElementById('model');m.style.display=m.style.display==='block'?'none':'block'">💡 Namuna javobni ko'rish</button>
     <div class="model" id="model">${esc(L.task.model)} <button class="say" onclick="say(${esc(JSON.stringify(L.task.model))})">🔊</button></div>
@@ -131,7 +133,7 @@ function renderLesson(n) {
       <button class="btn red" id="recBtn">🎙 Yozishni boshlash</button><span class="timer hide" id="timer">0:00</span><span class="dot hide" id="dot"></span>
     </div>
     <audio id="player" controls class="hide"></audio>
-    <div class="rec hide" id="sendRow"><button class="btn" id="sendBtn">🤖 AI'ga tekshirtirish</button><button class="btn ghost" id="againBtn">↺ Qayta yozish</button></div>
+    <div class="rec hide" id="sendRow"><button class="btn${AI_ON ? '' : ' hide'}" id="sendBtn">🤖 AI'ga tekshirtirish</button><button class="btn ghost" id="againBtn">↺ Qayta yozish</button></div>
     <div class="err" id="recErr"></div>
     <div id="fb"></div>
   </div>
