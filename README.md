@@ -28,3 +28,9 @@ Build command `npm install`, start command `npm start`.
 
 ## A1 English — IUSI course
 `shared/a1-course.js` (built by `tools/gen-a1.js`) holds a ready 16-week A1 course. Teacher: Courses → "Add the ready A1 course (IUSI)".
+
+## Speaking A1 — free public mini-course
+Public page: `/speaking` (no login). 20-lesson outline, lessons 1–3 free (`shared/speaking-course.js`).
+Visitors sign up with name + phone/Telegram, do the lessons, record speaking and get AI feedback (needs `GROQ_API_KEY`), and can join the waitlist for the full course.
+Teacher: `/speaking/leads` shows everyone who signed up (CSV download). Add a lesson video by putting a YouTube link into `video` for that lesson.
+Instagram link: `/speaking?from=instagram` (source is saved).
