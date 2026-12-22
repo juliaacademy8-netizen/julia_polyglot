@@ -26,6 +26,12 @@ Build command `npm install`, start command `npm start`.
 ## One-click deploy on Render
 `render.yaml` is a Render Blueprint: Render → New → Blueprint → this repo. It creates the web service and a Postgres database; set `ANTHROPIC_API_KEY` when asked. Then Settings → Custom Domain (e.g. juliapolyglot.uz) and copy the DNS records to the domain registrar.
 
+## App on phones and computers (PWA)
+The site installs as an app: `public/manifest.webmanifest`, icons in `public/icons/`, service worker `public/sw.js`
+(own scripts always from the network, libraries/icons cached, `/api` and `/files` never cached, `offline.html` when there is no internet),
+and `public/pwa.js` ("Install the app" button on the login page and in the menu; steps for iPhone/Android/computer).
+On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` caching rules change, bump `VERSION` in it.
+
 ## A1 English — IUSI course
 `shared/a1-course.js` (built by `tools/gen-a1.js`) holds a ready 16-week A1 course. Teacher: Courses → "Add the ready A1 course (IUSI)".
 
