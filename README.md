@@ -40,3 +40,8 @@ Public page: `/speaking` (no login). 20-lesson outline, lessons 1–3 free (`sha
 Visitors sign up with name + phone/Telegram, do the lessons, record speaking and get AI feedback (needs `GROQ_API_KEY`), and can join the waitlist for the full course.
 Teacher: `/speaking/leads` shows everyone who signed up (CSV download). Add a lesson video by putting a YouTube link into `video` for that lesson.
 Instagram link: `/speaking?from=instagram` (source is saved).
+
+## HSK 1 — free public Chinese lessons
+Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/hsk1-course.js` (3 lessons). Same sign-up as `/speaking`; Chinese progress and waitlist are kept in `lead.hsk1`; the teacher sees both at `/speaking/leads`.
+Add a lesson video by putting a YouTube link into `video`. Audio is computer-made (`tools/gen-hsk1-audio.py`); replace any `public/hsk1/audio/<id>.mp3` with a real recording to use it.
+Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?from=instagram`.

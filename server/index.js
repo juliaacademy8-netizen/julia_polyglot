@@ -229,6 +229,7 @@ load();setInterval(()=>{},1000);
   app.use('/vendor/xlsx', express.static(path.join(ROOT, 'node_modules/xlsx/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf', express.static(path.join(ROOT, 'node_modules/jspdf/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf-autotable', express.static(path.join(ROOT, 'node_modules/jspdf-autotable/dist'), { maxAge: '7d' }));
+  app.use('/hsk1', express.static(path.join(ROOT, 'public/hsk1'), { maxAge: '7d', index: false, redirect: false })); // lesson audio and stroke data
   app.use(express.static(path.join(ROOT, 'public'), fresh));
   app.use((req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/index.html')); });
 
