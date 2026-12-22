@@ -371,7 +371,7 @@
     UI.chart($('#c1'), { type: 'bar', legend: false, data: { labels: cats.map(App.catLabel), datasets: [{ data: cats.map(k => d.catAvg[k] || 0), backgroundColor: p.brand, borderRadius: 4 }] }, options: { indexAxis: 'y', scales: { x: { min: 0, max: 100 } } } });
     UI.chart($('#c2'), { type: 'line', legend: false, data: { labels: d.weekly.map(x => t('W{n}', { n: x.week })), datasets: [{ data: d.weekly.map(x => x.avg), borderColor: p.brand, backgroundColor: p.soft, fill: true, tension: .3, pointRadius: 3 }] }, options: { scales: { y: { min: 0, max: 100 } } } });
     UI.chart($('#c3'), { type: 'doughnut', data: { labels: ['A (86–100)', 'B (71–85)', 'C (56–70)', 'F (<56)'], datasets: [{ data: [d.dist.A, d.dist.B, d.dist.C, d.dist.F], backgroundColor: [p.good, p.brand, p.warn, p.bad], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'right' } } } });
-    const gname = all ? t('All groups') : ((cg.find(g => g.id === gid) || {}).name || '');
+    const gname = (cg.find(g => g.id === gid) || {}).name || '';
     const head = [t('Student'), t('Attendance'), t('Homework'), t('Weekly quizzes'), t('Midterm exam'), t('Final exam'), t('Final'), t('Grade')];
     const rows = d.rows.map(r => [r.student.name, r.attendance.pct, r.pctBy.homework, r.pctBy.quiz, r.pctBy.midterm, r.pctBy.final, r.final, r.letter].map(x => x == null ? '' : x));
     $('#ax').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportExcel('Report_' + c.name + '_' + gname, [{ name: t('Students'), rows: [head].concat(rows) }, { name: t('Weekly progress'), rows: [[t('Week'), t('Average')]].concat(d.weekly.map(x => [x.week, x.avg])) }]));

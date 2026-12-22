@@ -35,6 +35,7 @@
     const spot = ov.querySelector('.tour-spot'), card = ov.querySelector('.tour-card'), dim = ov.querySelector('.tour-dim');
     const rail = document.getElementById('rail');
     function show() {
+      if (STEPS[i].install && window.PWA && PWA.standalone && PWA.standalone()) i++; // already opened as the installed app
       const s = STEPS[i];
       const target = s.nav ? document.querySelector('#rail .nav a[href="#' + s.nav + '"]') : null;
       if (target && !wide() && rail) rail.classList.add('open'); // phones: open the menu so the item can be shown
@@ -43,7 +44,7 @@
       card.innerHTML = '<div class="tour-n">' + (i + 1) + ' / ' + STEPS.length + '</div><h3>' + UI.esc(s.title) + '</h3><p>' + UI.esc(text) + '</p>' +
         '<div class="tour-btns">' + (s.last ? '' : '<button class="btn ghost sm" data-k="skip">O‘tkazib yuborish</button>') + '<span class="grow"></span>' +
         (i > 0 && !s.last ? '<button class="btn sm" data-k="back">← Orqaga</button>' : '') +
-        (s.install && deferredInstall ? '<button class="btn sm" data-k="install">📲 O‘rnatish</button>' : '') +
+        (s.install && (deferredInstall || window.PWA) ? '<button class="btn sm" data-k="install">📲 O‘rnatish</button>' : '') +
         '<button class="btn primary sm" data-k="next">' + (s.last ? '1-darsni ochish →' : 'Keyingi →') + '</button></div>';
       requestAnimationFrame(() => place(target)); setTimeout(() => place(target), 260); // after the phone menu slides in
       card.querySelector('[data-k=next]').focus();
@@ -67,7 +68,10 @@
       const k = e.target.closest('[data-k]'); if (!k) return;
       if (k.dataset.k === 'skip') return finish();
       if (k.dataset.k === 'back') { i = Math.max(0, i - 1); return show(); }
-      if (k.dataset.k === 'install' && deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (x) { /* ignore */ } deferredInstall = null; i++; return show(); }
+      if (k.dataset.k === 'install') { // the app's own installer (public/pwa.js) when present: browser prompt or step-by-step help
+        if (window.PWA && PWA.install) { finish(); await PWA.install(); return; }
+        if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (x) { /* ignore */ } deferredInstall = null; i++; return show(); }
+      }
       if (STEPS[i].last) { finish(); App.go('mycourses'); return; }
       i++; show();
     });

@@ -135,7 +135,8 @@
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
       '<a class="btn lg" href="/bepul" style="text-align:center">🎁 Bepul darslar — ro‘yxatdan o‘tish</a>' +
-      '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a></form>');
+      '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a>' +
+      (window.PWA ? PWA.button('lg') : '') + '</form>');
     bindLangPicker();
     $('#f').onsubmit = async (e) => {
       e.preventDefault(); const f = UI.form(e.target);
@@ -175,11 +176,13 @@
       '<nav class="nav" aria-label="' + esc(t('Main')) + '">' + nav.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(t(n[2])) + '</span>' + (n[0] === 'grading' && badge ? '<span class="badge">' + badge + '</span>' : '') + '</a>').join('') + '</nav>' +
       '<div class="rail-foot"><div class="seg" id="lang" role="group" aria-label="Language">' + ['en', 'uz', 'ru'].map(l => '<button data-l="' + l + '" class="' + (UI.lang === l ? 'on' : '') + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
       '<div class="small"><b>' + esc(App.me.name) + '</b>' + (App.me.group ? '<div class="muted tiny">' + esc(App.me.group.name) + '</div>' : '') + '</div>' +
+      (window.PWA ? PWA.button('sm') : '') +
       (Platform.mode === 'server' ? '<button class="btn sm ghost" id="logout" style="justify-content:flex-start">' + icon('logout') + esc(t('Log out')) + '</button>' : '') + '</div></aside>' +
       '<div class="main">' + (Platform.roleBar ? Platform.roleBar() : '') + '<header class="topbar"><button class="btn ghost sm menu-btn" id="menu" aria-label="Menu">' + icon('menu') + '</button><div class="title">' + esc(t(active[2])) + '</div><div class="grow"></div><div id="top-actions" class="row"></div></header>' +
-      '<main class="content" id="view"></main></div></div>';
+      '<main class="content" id="view"></main></div>' + tabBar(nav, active) + '</div>';
     $$('#lang [data-l]').forEach(b => b.onclick = () => { UI.setLang(b.dataset.l); App.render(); });
     if ($('#logout')) $('#logout').onclick = async () => { await Platform.logout(); location.hash = ''; location.reload(); };
+    if ($('#tab-menu')) $('#tab-menu').onclick = () => $('#menu').click();
     $('#menu').onclick = () => { $('#rail').classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = () => { $('#rail').classList.remove('open'); s.remove(); }; document.body.appendChild(s); };
     $$('#rail .nav a').forEach(a => a.addEventListener('click', () => { App.params = {}; $('#rail').classList.remove('open'); const s = $('.scrim'); if (s) s.remove(); }));
     if (Platform.bindRoleBar) Platform.bindRoleBar();
@@ -187,6 +190,17 @@
     try { await V[route](view); } catch (e) { UI.fail(e); view.innerHTML = '<div class="empty"><h3>' + esc(t('Something went wrong')) + '</h3><p>' + esc(e.message) + '</p></div>'; }
     window.scrollTo(0, 0);
   };
+
+  /* Phone / tablet: app-style tab bar at the bottom with the 4 most used sections + Menu (all sections). */
+  const TABS = { teacher: ['dashboard', 'attendance', 'grading', 'groups'], student: ['home', 'mytasks', 'games', 'points'] };
+  const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks' };
+  function tabBar(nav, active) {
+    const keys = TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
+    const items = keys.map(k => nav.find(n => n[0] === k)).filter(Boolean);
+    const lbl = (n) => t(TAB_LABEL[n[2]] || n[2]);
+    return '<nav class="tabbar" aria-label="' + esc(t('Main')) + '">' + items.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(lbl(n)) + '</span></a>').join('') +
+      '<button type="button" id="tab-menu">' + icon('menu') + '<span>' + esc(t('Menu')) + '</span></button></nav>';
+  }
 
   App.head = function (title, sub, actions) {
     return '<div class="page-head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<p class="muted">' + esc(sub) + '</p>' : '') + '</div><div class="row">' + (actions || '') + '</div></div>';
@@ -244,7 +258,7 @@
     const g = groups.find(x => x.id === gid);
     el.innerHTML = App.head(t('Groups & students'), t('Each student gets a personal login and password.'), '<button class="btn primary" id="newg">' + icon('plus') + esc(t('New group')) + '</button>') +
       (!groups.length ? App.empty(t('No groups yet'), t('Create your first group, for example 26K-02 Law.'), '<button class="btn primary" id="newg2">' + esc(t('Create a group')) + '</button>') :
-        '<div class="grid-2" style="grid-template-columns:minmax(0,300px) minmax(0,1fr)"><div class="stack-sm">' + groups.map(x => '<div class="card click" data-g="' + x.id + '" style="padding:12px;' + (x.id === gid ? 'border-color:var(--brand);background:var(--brand-soft)' : '') + '"><div class="row between"><b>' + esc(x.name) + '</b><span class="pill num">' + x.count + '</span></div>' + (x.faculty || x.schedule ? '<div class="tiny muted">' + esc([x.faculty, x.schedule, x.room].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>').join('') + '</div>' +
+        '<div class="grid-2 split-list"><div class="stack-sm">' + groups.map(x => '<div class="card click" data-g="' + x.id + '" style="padding:12px;' + (x.id === gid ? 'border-color:var(--brand);background:var(--brand-soft)' : '') + '"><div class="row between"><b>' + esc(x.name) + '</b><span class="pill num">' + x.count + '</span></div>' + (x.faculty || x.schedule ? '<div class="tiny muted">' + esc([x.faculty, x.schedule, x.room].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>').join('') + '</div>' +
         '<div class="card stack"><div class="row between"><div><h2>' + esc(g.name) + '</h2><p class="muted small">' + esc([g.faculty, g.schedule, g.room].filter(Boolean).join(' · ')) + '</p></div><div class="row"><button class="btn sm" id="editg">' + icon('edit') + esc(t('Edit group')) + '</button>' + (g.free ? '<a class="btn sm primary" href="/bepul/royxat.csv">' + icon('down') + 'Excel: bepul kursga yozilganlar</a>' : '<button class="btn sm" id="cards">' + icon('down') + esc(t('Login cards (PDF)')) + '</button>') + '</div></div>' +
         (g.free ? '<div class="notice small">Bu guruhga odamlar o‘zlari yoziladi: <b>' + esc(location.origin) + '/bepul</b>. Ular faqat «Bepul start» kursini ko‘radi, boshqa kurslar yopiq. Login = telefon / Telegram, parolni o‘zlari tanlagan.</div>' : '') +
         '<div class="row"><button class="btn primary sm" id="adds">' + icon('plus') + esc(t('Add student')) + '</button><button class="btn sm" id="bulk">' + icon('users') + esc(t('Add a list of students')) + '</button></div>' +

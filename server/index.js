@@ -175,6 +175,9 @@ load();setInterval(()=>{},1000);
 </script></body></html>`);
   });
 
+  // Free public Speaking A1 mini-course (/speaking) for Instagram followers.
+  require('./free-course').mount(app, { db, ai, transcribe, SECRET, userFromReq, uid: core.uid, root: ROOT });
+
   app.post('/api/call/:fn', async (req, res) => {
     const fn = core.api[req.params.fn];
     if (!fn || !Object.prototype.hasOwnProperty.call(core.api, req.params.fn)) return res.status(404).json({ error: 'Unknown action' });
