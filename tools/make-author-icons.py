@@ -4,7 +4,7 @@ SRC=sys.argv[1]; OUT=sys.argv[2]  # usage: python3 tools/make-author-icons.py ph
 FONT=sys.argv[3] if len(sys.argv)>3 else 'Unbounded-Bold.ttf'; NAVY=(29,74,134); WHITE=(255,255,255)
 im=Image.open(SRC).convert('RGB')
 # Page portrait 4:5
-im.crop((268,440,548,790)).resize((800,1000),Image.LANCZOS).save(OUT+'/author/julia.jpg',quality=86,progressive=True)
+im.crop((275,440,539,770)).resize((800,1000),Image.LANCZOS).save(OUT+'/author/julia.jpg',quality=86,progressive=True)
 face=im.crop((312,462,502,652)).resize((1024,1024),Image.LANCZOS)
 
 def icon(S, safe):

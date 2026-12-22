@@ -16,20 +16,24 @@
     highlights: [
       { big: '18', text: "yillik o'qituvchilik tajribasi" }
     ],
-    badges: ["IUSI o'qituvchisi", 'PhD izlanuvchi'],
+    badges: ["IUSI o'qituvchisi", 'Webster University magistri', 'PhD tadqiqotchi'],
     // "Men haqimda": one paragraph per item.
     about: [
-      "Men Zulayho Ashurovaman, talabalarim meni Julia ustoz deb chaqirishadi. 18 yildan beri ingliz tilidan dars beraman.",
-      "Hozir Ijtimoiy innovatsiyalar universitetida (IUSI) yuridik, arxitektura, iqtisodiyot, turizm, sun'iy intellekt va axborot xavfsizligi yo'nalishlari talabalariga ingliz tilini o'qitaman. Shu bilan birga PhD izlanuvchiman.",
+      "Men Zulayho Ashurovaman, talabalarim meni Julia ustoz deb chaqirishadi. 2008 yildan beri ingliz tilidan dars beraman: avval o'quv markazida, 2009–2020 yillarda Xitoyda, 2021 yildan esa Toshkentda.",
+      "Hozir Ijtimoiy innovatsiyalar universitetida (IUSI) ingliz tilini o'qitaman. Webster University magistri va PhD tadqiqotchiman.",
       "Julia Polyglot — mening platformam: darslar, topshiriqlar, o'yinlar va baholar bir joyda. Bepul Speaking A1 mini-kursini ham shu yerda boshlashingiz mumkin."
     ],
     // "Ish tajribasi": { years: '2015 – hozir', title: '...', place: '...', text: '...' }
     work: [
-      { title: "Ingliz tili o'qituvchisi", place: 'Ijtimoiy innovatsiyalar universiteti (IUSI)' },
-      { title: 'Julia Polyglot asoschisi', text: "Ingliz tili kurslari va Speaking A1 mualliflik kursi" }
+      { years: '2021 – hozir', title: "Ingliz tili o'qituvchisi", place: 'Toshkent · Ijtimoiy innovatsiyalar universiteti (IUSI)' },
+      { years: '2009 – 2020', title: "Ingliz tili o'qituvchisi", place: 'Xitoy' },
+      { years: '2008', title: "Ingliz tili o'qituvchisi", place: "O'quv markazi" }
     ],
     // "Ta'lim": same shape as work.
-    education: [],
+    education: [
+      { title: 'PhD tadqiqotchi' },
+      { title: 'Magistr darajasi', place: 'Webster University' }
+    ],
     // "Sertifikatlar va yutuqlar": plain lines.
     achievements: [],
     // "Ilmiy ish": plain lines (dissertation topic, articles...).
