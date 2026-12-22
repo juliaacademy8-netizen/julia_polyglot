@@ -25,6 +25,7 @@
     ['points', 'star', 'Points & participation'],
     ['livetest', 'task', 'Live test in class'],
     ['livegame', 'game', 'Live games in class'],
+    ['teamgames', 'star', 'Team games'],
     ['videos', 'play', 'Videos'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],

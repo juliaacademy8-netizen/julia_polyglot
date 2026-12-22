@@ -962,6 +962,43 @@
     return { games: games.map(g => ({ id: g.id, title: g.title, max: g.perPlay || (g.items || []).length })), rows, since,
       counts: { students: mine.length, none: mine.filter(r => r.state === 'none').length, playing: mine.filter(r => r.now).length, done: mine.filter(r => r.finished).length } };
   };
+  /* Team games in class (teacher's big screen): when a game ends the teacher saves bonus points for every
+   * member of each team (e.g. 1st place 5, 2nd 3...). One record per student; saving the same game again replaces it. */
+  api.teamGameSave = async (ctx, a) => {
+    teacher(ctx); a = a || {};
+    const sessionId = String(a.sessionId || '').replace(/[^\w-]/g, '').slice(0, 40);
+    if (!sessionId) throw err('Game not found');
+    const unit = a.unit ? clamp(a.unit, 1, 20) : '';
+    const week = unit ? (unit <= 7 ? unit : unit + 1) : '';
+    const old = ctx.store.all('teamPoints').filter(r => r.sessionId === sessionId);
+    for (const r of old) await ctx.store.del('teamPoints', r.id);
+    const at = ctx.now(); let n = 0;
+    const max = clamp(a.max || 0, 0, 100);
+    for (const tm of [].concat(a.teams || []).slice(0, 6)) {
+      const pts = clamp(tm.bonus, 0, 100);
+      for (const sid of [].concat(tm.studentIds || []).slice(0, 60)) {
+        const st = ctx.store.get('students', sid); if (!st) continue;
+        await ctx.store.put('teamPoints', { id: sessionId + '_' + sid, sessionId, studentId: sid, groupId: st.groupId || a.groupId || '', unit, week, title: String(a.title || 'Team game').slice(0, 80), team: String(tm.name || '').slice(0, 40), place: clamp(tm.place, 1, 6), score: Number(tm.score) || 0, points: pts, max, at });
+        n++;
+      }
+    }
+    return { saved: n, sessionId };
+  };
+  api.teamGameHistory = async (ctx, a) => {
+    teacher(ctx); a = a || {};
+    const by = {};
+    ctx.store.all('teamPoints').filter(r => !a.groupId || r.groupId === a.groupId).forEach(r => {
+      const x = by[r.sessionId] || (by[r.sessionId] = { sessionId: r.sessionId, title: r.title, unit: r.unit, at: r.at, students: 0, teams: {} });
+      x.students++; const k = x.teams[r.team] || (x.teams[r.team] = { name: r.team, place: r.place, score: r.score, points: r.points, n: 0 }); k.n++;
+    });
+    return Object.values(by).map(x => Object.assign(x, { teams: Object.values(x.teams).sort((p, q) => p.place - q.place) })).sort((p, q) => String(q.at).localeCompare(String(p.at))).slice(0, 30);
+  };
+  api.teamGameRemove = async (ctx, a) => {
+    teacher(ctx);
+    const list = ctx.store.all('teamPoints').filter(r => r.sessionId === (a && a.sessionId));
+    for (const r of list) await ctx.store.del('teamPoints', r.id);
+    return { removed: list.length };
+  };
   /* Points & participation: games (best score of each game) + graded tasks, per student.
    * Teacher: any group. Student: only their own group (names and points only). */
   api.points = async (ctx, a) => {
@@ -984,31 +1021,37 @@
     const tIds = new Set(tasks.map(x => x.id));
     const res = ctx.store.all('gameResults').filter(r => ids.has(r.studentId) && gIds.has(r.gameId) && (!since || String(r.at) >= since));
     const subs = ctx.store.all('submissions').filter(s => ids.has(s.studentId) && tIds.has(s.assignmentId) && (!since || String(s.submittedAt) >= since));
+    // class team games: bonus points the teacher saved for every member of a team
+    const teamRecs = ctx.store.all('teamPoints').filter(r => ids.has(r.studentId) && (!since || String(r.at) >= since) && (week == null || Number(r.week) === week));
+    const teamActs = {};
+    teamRecs.forEach(r => { if (!teamActs['tp_' + r.sessionId]) teamActs['tp_' + r.sessionId] = { id: 'tp_' + r.sessionId, kind: 'team', title: '🏆 ' + (r.title || 'Team game'), week: r.week || '', at: r.at, max: r.max || '' }; });
     const rows = studs.map(s => {
-      const acts = {}; let gp = 0, att = 0, played = 0, tp = 0, done = 0, last = '';
+      const acts = {}; let gp = 0, att = 0, played = 0, tp = 0, done = 0, last = '', tmp = 0, tmn = 0;
       res.filter(r => r.studentId === s.id).forEach(r => {
         const k = acts[r.gameId] || (acts[r.gameId] = { best: 0, of: 0, n: 0 });
         k.n++; att++; if (Number(r.score) >= k.best) { k.best = Number(r.score) || 0; k.of = Number(r.total) || 0; }
         if (String(r.at) > last) last = r.at;
       });
       Object.keys(acts).forEach(k => { gp += acts[k].best; played++; });
+      teamRecs.filter(r => r.studentId === s.id).forEach(r => { tmn++; tmp += Number(r.points) || 0; acts['tp_' + r.sessionId] = { best: Number(r.points) || 0, of: r.max || 0, n: 1, team: true, place: r.place, teamName: r.team }; if (String(r.at) > last) last = r.at; });
       subs.filter(x => x.studentId === s.id).forEach(x => {
         done++; if (String(x.submittedAt) > last) last = x.submittedAt;
         const sc = x.status === 'graded' && x.score != null ? Number(x.score) : null;
         acts[x.assignmentId] = { best: sc, of: Number(x.max) || 0, n: 1, task: true, pending: sc == null };
         if (sc != null) tp += sc;
       });
-      return { id: s.id, name: s.name, groupId: s.groupId, games: played, attempts: att, gamePoints: round1(gp), tasks: done, taskPoints: round1(tp), total: round1(gp + tp), last, acts };
+      return { id: s.id, name: s.name, groupId: s.groupId, games: played, attempts: att, gamePoints: round1(gp), tasks: done, taskPoints: round1(tp), teamGames: tmn, teamPoints: round1(tmp), total: round1(gp + tp + tmp), last, acts };
     }).sort((x, y) => y.total - x.total || String(x.name).localeCompare(String(y.name)));
     let place = 0, prevTotal = null;
     rows.forEach((r, i) => { if (r.total !== prevTotal) { place = i + 1; prevTotal = r.total; } r.place = r.total > 0 ? place : null; });
     const activities = games.map(g => ({ id: g.id, kind: 'game', title: g.title, week: g.week, type: g.type, max: g.perPlay || (g.items || []).length }))
       .concat(tasks.map(x => ({ id: x.id, kind: 'task', title: x.title, week: x.week, category: x.category, max: x.maxPoints })))
-      .sort((x, y) => (Number(x.week) || 0) - (Number(y.week) || 0) || (x.kind === y.kind ? 0 : x.kind === 'task' ? -1 : 1));
-    const out = { groupId, period: a.period || 'all', week, rows, activities, participated: rows.filter(r => r.games + r.tasks > 0).length, students: rows.length };
+      .sort((x, y) => (Number(x.week) || 0) - (Number(y.week) || 0) || (x.kind === y.kind ? 0 : x.kind === 'task' ? -1 : 1))
+      .concat(Object.values(teamActs).sort((x, y) => String(x.at).localeCompare(String(y.at))));
+    const out = { groupId, period: a.period || 'all', week, rows, activities, participated: rows.filter(r => r.games + r.tasks + r.teamGames > 0).length, students: rows.length };
     if (!isT) {
       out.me = ctx.user.studentId;
-      out.rows = rows.map(r => r.id === ctx.user.studentId ? r : { id: r.id, name: r.name, place: r.place, total: r.total, games: r.games, tasks: r.tasks });
+      out.rows = rows.map(r => r.id === ctx.user.studentId ? r : { id: r.id, name: r.name, place: r.place, total: r.total, games: r.games, tasks: r.tasks, teamGames: r.teamGames });
     }
     return out;
   };
