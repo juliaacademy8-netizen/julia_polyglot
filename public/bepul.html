@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ingliz tili noldan — 5 ta bepul dars · Julia Polyglot</title>
+<meta name="description" content="Ingliz tilini noldan boshlang: 5 ta bepul onlayn dars, o‘yinlar va test. Julia Polyglot.">
+<meta property="og:title" content="Ingliz tili noldan — 5 ta bepul dars">
+<meta property="og:description" content="Ro‘yxatdan o‘ting va darhol boshlang: so‘zlar ovozi bilan, o‘yinlar, test va natija.">
+<link rel="icon" href="/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<style>
+  :root { --brand: #1D4A86; --soft: #EAF1FA; --ink: #132238; --muted: #5B6B80; --line: #DCE3EE; --good: #1D7A4C; --bad: #B3261E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Golos Text', system-ui, sans-serif; color: var(--ink); background: #fff; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 18px 40px; }
+  header { display: flex; align-items: center; gap: 10px; }
+  header img { width: 40px; height: 40px; }
+  header b { font-family: Unbounded, sans-serif; font-size: 17px; color: var(--brand); }
+  header a { margin-left: auto; color: var(--brand); font-weight: 600; text-decoration: none; border: 1.5px solid var(--brand); border-radius: 10px; padding: 7px 14px; }
+  header a + a { margin-left: 0; }
+  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; margin-top: 26px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; gap: 18px; } }
+  h1 { font-family: Unbounded, sans-serif; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h1 em { font-style: normal; color: var(--brand); background: var(--soft); padding: 0 8px; border-radius: 8px; }
+  .lead { font-size: 18px; color: var(--muted); margin: 0 0 18px; }
+  ol.lessons { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
+  ol.lessons li { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  ol.lessons li span { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; }
+  ol.lessons li small { display: block; color: var(--muted); }
+  .perks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .perks li { background: var(--soft); color: var(--brand); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .card { border: 2px solid var(--brand); border-radius: 18px; padding: 22px; background: #fff; box-shadow: 0 10px 30px rgba(29, 74, 134, .08); }
+  .card h2 { margin: 0 0 4px; font-size: 22px; }
+  .card p.sub { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
+  input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; }
+  input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--soft); }
+  .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
+  button.main { width: 100%; font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: var(--brand); border: 0; border-radius: 12px; padding: 14px; cursor: pointer; }
+  button.main:disabled { opacity: .6; }
+  .err { color: var(--bad); font-size: 14px; min-height: 20px; margin: 4px 0 8px; }
+  .done { display: none; text-align: center; }
+  .done .big { font-size: 46px; }
+  .login-box { background: var(--soft); border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left; font-size: 15px; }
+  .login-box b { font-size: 18px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .steps { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+  .steps div { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .steps b { color: var(--brand); }
+  footer { margin-top: 30px; color: var(--muted); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif">Muallif</a><a href="/">Kirish</a></header>
+  <div class="grid">
+    <section>
+      <h1>Ingliz tilini <em>noldan</em> boshlang — bepul!</h1>
+      <p class="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
+      <ol class="lessons">
+        <li><span>1</span><div><b>Hello! Tanishuv</b><small>Salomlashish, o‘zingizni tanishtirish</small></div></li>
+        <li><span>2</span><div><b>Numbers</b><small>Raqamlar, yosh, telefon raqami</small></div></li>
+        <li><span>3</span><div><b>My family</b><small>Oila a’zolari, my / his / her</small></div></li>
+        <li><span>4</span><div><b>Food and drinks</b><small>Kafeda buyurtma berish</small></div></li>
+        <li><span>5</span><div><b>Mini test</b><small>Natijangizni darhol bilasiz</small></div></li>
+      </ol>
+      <ul class="perks"><li>🔊 Ovozli so‘zlar</li><li>🎮 15 ta o‘yin</li><li>✅ Avtomatik tekshiruv</li><li>⭐ Ballar va reyting</li><li>🤖 AI yordamchi</li></ul>
+    </section>
+    <section class="card" id="formcard">
+      <form id="f" novalidate>
+        <h2>Bepul ro‘yxatdan o‘tish</h2>
+        <p class="sub">1 daqiqa. Keyin darhol birinchi darsga kirasiz.</p>
+        <label>Ismingiz<input name="name" autocomplete="name" placeholder="Masalan: Malika" required maxlength="60"></label>
+        <label>Telefon raqamingiz yoki Telegram<input name="contact" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" required maxlength="60"><span class="hint">Bu sizning loginingiz bo‘ladi.</span></label>
+        <label>Parol o‘ylab toping<input name="password" type="password" autocomplete="new-password" placeholder="kamida 6 ta belgi" required minlength="6"><span class="hint">Eslab qoling — keyingi safar shu bilan kirasiz.</span></label>
+        <p class="err" id="err" role="alert"></p>
+        <button class="main" id="go">Bepul boshlash →</button>
+        <p class="small" style="margin-top:10px">Ro‘yxatdan o‘tgan bo‘lsangiz — <a href="/">kirish</a>.</p>
+      </form>
+      <div class="done" id="done">
+        <div class="big">🎉</div>
+        <h2 id="hi">Xush kelibsiz!</h2>
+        <p class="sub">Siz bepul kursga yozildingiz.</p>
+        <div class="login-box">Login: <b id="lg"></b><br>Parol: siz yozgan parol<br><span class="small">Skrinshot qilib qo‘ying 📸</span></div>
+        <button class="main" id="start">Birinchi darsni boshlash →</button>
+        <p class="small" style="margin-top:10px">Saytda qisqa yo‘riqnoma sizga platformani ko‘rsatib beradi.</p>
+      </div>
+    </section>
+  </div>
+  <div class="steps">
+    <div><b>1. Ro‘yxatdan o‘ting</b><br>Ism, telefon va parol — tamom.</div>
+    <div><b>2. Darsni o‘ting</b><br>So‘zlarni tinglang, qoidani o‘qing, o‘yin o‘ynang.</div>
+    <div><b>3. Testni yeching</b><br>Ballingizni va xatolaringizni darhol ko‘rasiz.</div>
+  </div>
+  <footer>© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a></footer>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var source = (q.get('src') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
+  var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
+  f.onsubmit = async function (e) {
+    e.preventDefault(); err.textContent = '';
+    var d = { name: f.name.value.trim(), contact: f.contact.value.trim(), password: f.password.value, source: source };
+    if (d.name.length < 2) { err.textContent = 'Ismingizni yozing'; return; }
+    if (d.contact.length < 5) { err.textContent = 'Telefon raqamingiz yoki Telegram nomingizni yozing'; return; }
+    if (d.password.length < 6) { err.textContent = 'Parol kamida 6 ta belgidan iborat bo‘lsin'; return; }
+    go.disabled = true; go.textContent = 'Kuting…';
+    try {
+      var r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(d) });
+      var j = {}; try { j = await r.json(); } catch (x) { }
+      if (!r.ok) { err.innerHTML = ''; err.textContent = j.error || ('Xatolik ' + r.status); if (j.exists) { var a = document.createElement('a'); a.href = '/'; a.textContent = ' Kirish →'; err.appendChild(a); } return; }
+      try { localStorage.setItem('irmm.lang', 'uz'); localStorage.setItem('jp.tour', 'new'); } catch (x) { }
+      document.getElementById('hi').textContent = 'Xush kelibsiz, ' + j.name + '!';
+      document.getElementById('lg').textContent = j.username;
+      f.style.display = 'none'; document.getElementById('done').style.display = 'block';
+    } catch (x) { err.textContent = 'Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.'; }
+    finally { go.disabled = false; go.textContent = 'Bepul boshlash →'; }
+  };
+  document.getElementById('start').onclick = function () { location.href = '/#home'; };
+})();
+</script>
+</body>
+</html>

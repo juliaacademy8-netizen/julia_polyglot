@@ -2,6 +2,7 @@
 window.I18N = (function () {
   const L = {
     "About the author": ["Muallif haqida", "Об авторе"],
+    "Free course: your phone number or Telegram name": ["Bepul kurs: telefon raqamingiz yoki Telegram nomingiz", "Бесплатный курс: ваш номер телефона или Telegram"],
     "Live games in class": ["Darsda jonli o‘yin", "Игры на уроке (live)"],
     "No unit games yet": ["Hali unit o‘yinlari yo‘q", "Игр юнитов пока нет"],
     "Open Games and press \"Add unit games (Units 1–13)\".": ["O‘yinlar bo‘limida «Unit o‘yinlarini qo‘shish (1–13)» tugmasini bosing.", "Откройте Игры и нажмите «Добавить игры юнитов (1–13)»."],
