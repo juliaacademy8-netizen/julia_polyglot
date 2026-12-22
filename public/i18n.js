@@ -1,6 +1,7 @@
 /* Interface translations. Key = English text; [Uzbek, Russian]. English is the default and the teaching language. */
 window.I18N = (function () {
   const L = {
+    "About the author": ["Muallif haqida", "Об авторе"],
     "Free course: your phone number or Telegram name": ["Bepul kurs: telefon raqamingiz yoki Telegram nomingiz", "Бесплатный курс: ваш номер телефона или Telegram"],
     "Live games in class": ["Darsda jonli o‘yin", "Игры на уроке (live)"],
     "No unit games yet": ["Hali unit o‘yinlari yo‘q", "Игр юнитов пока нет"],
