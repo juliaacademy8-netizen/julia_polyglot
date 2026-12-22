@@ -312,33 +312,3 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 @keyframes cel-in { from { opacity: 0; } }
 @keyframes cel-pop { from { transform: scale(.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .celebrate, .celebrate-card { animation: none; } }
-
-/* ---------- app on phones and computers (installable app + bottom tab bar) ---------- */
-.split-list { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
-@media (max-width: 860px) { .split-list { grid-template-columns: 1fr; } }
-.tabbar { display: none; }
-@media (max-width: 900px) {
-  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--bg); border-top: 1px solid var(--line); padding: 4px max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); box-shadow: 0 -2px 12px rgba(19, 34, 56, .06); }
-  .tabbar a, .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; background: none; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 0; }
-  .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tabbar .ico { width: 22px; height: 22px; }
-  .tabbar a.on { color: var(--brand); }
-  .tabbar a.on .ico { background: var(--brand-soft); border-radius: 999px; padding: 2px 10px; width: 44px; box-sizing: content-box; height: 20px; }
-  .content { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
-  .toasts { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-  .rail { z-index: 45; }
-  /* bigger touch targets on phones */
-  .btn { min-height: 38px; }
-  .btn.sm { min-height: 32px; }
-  .nav a { padding: 11px 10px; }
-  input.i, select.i, textarea.i { font-size: 16px; } /* iPhone does not zoom into fields */
-}
-@media print { .tabbar { display: none !important; } }
-/* installed app (standalone window): no browser bar, so leave room for the phone's status bar */
-@media (display-mode: standalone) { .topbar { padding-top: max(12px, env(safe-area-inset-top, 0px)); top: 0; } }
-.pwa-steps { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
-.pwa-steps.on { border-color: var(--brand); background: var(--brand-soft); }
-.pwa-steps ol { margin: 6px 0 0; padding-left: 20px; }
-.rail-foot [data-install] { justify-content: flex-start; }
-@media (min-width: 901px) { .menu-btn { display: none !important; } }
-@media (max-width: 900px) { .rail { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } }
