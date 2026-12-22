@@ -110,7 +110,7 @@
 (function () {
   if (window.PWA && !PWA.standalone()) document.getElementById('dl').style.display = 'block';
   var q = new URLSearchParams(location.search);
-  var source = (q.get('src') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
+  var source = (q.get('src') || q.get('from') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   f.onsubmit = async function (e) {
     e.preventDefault(); err.textContent = '';

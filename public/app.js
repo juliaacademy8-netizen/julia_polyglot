@@ -134,7 +134,7 @@
       (new URLSearchParams(location.search).get('checkin') || new URLSearchParams(location.search).get('gq') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
-      '<a class="btn lg" href="/bepul" style="text-align:center">🎁 Bepul darslar — ro‘yxatdan o‘tish</a>' +
+      '<a class="btn lg" href="/kurslar" style="text-align:center">🎁 Bepul kurslar: xitoy va ingliz tili</a>' +
       '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a>' +
       (window.PWA ? PWA.button('lg') : '') + '</form>');
     bindLangPicker();
