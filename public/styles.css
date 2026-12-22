@@ -312,3 +312,4 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 @keyframes cel-in { from { opacity: 0; } }
 @keyframes cel-pop { from { transform: scale(.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .celebrate, .celebrate-card { animation: none; } }
+.tbl tr.ex-yes td { background: var(--good-soft); }

@@ -1012,6 +1012,59 @@
     }
     return out;
   };
+  /* Exam exemption list ("Imtihondan ozod"): per group, attendance + points + tasks + joriy, a suggestion from
+   * the teacher's thresholds, and the teacher's own final decision (saved). */
+  const EX_RULES = { minAtt: 80, minPointsPct: 50, minTasks: 0 };
+  api.exemption = async (ctx, a) => {
+    teacher(ctx); a = a || {};
+    const courseId = a.courseId || '';
+    const course = courseId ? ctx.store.get('courses', courseId) : null;
+    const rules = Object.assign({}, EX_RULES, (ctx.store.get('exemptions', 'rules_' + courseId) || {}).rules || {});
+    const groups = ctx.store.all('groups').sort((x, y) => String(x.name).localeCompare(String(y.name)));
+    const gIds = a.groupId && a.groupId !== 'all' ? [a.groupId] : groups.map(g => g.id);
+    const out = [];
+    for (const gid of gIds) {
+      const g = groups.find(x => x.id === gid); if (!g) continue;
+      const p = await api.points(ctx, { groupId: gid, courseId });
+      const top = p.rows.reduce((m, r) => Math.max(m, r.total), 0);
+      const attLessons = ctx.store.all('attendance').filter(r => r.groupId === gid).length;
+      const rows = p.rows.map(r => {
+        const s = ctx.store.get('students', r.id);
+        const att = attendanceStats(ctx.store, gid, r.id, courseId);
+        const gr = course && s ? computeGrades(ctx.store, course, s) : null;
+        const ptsPct = top ? round1(r.total / top * 100) : 0;
+        const okAtt = !attLessons || (att.pct != null && att.pct >= Number(rules.minAtt));
+        const okPts = ptsPct >= Number(rules.minPointsPct);
+        const okTasks = r.tasks >= Number(rules.minTasks);
+        const suggest = okAtt && okPts && okTasks && (r.total > 0 || (att.pct || 0) > 0);
+        const dec = ctx.store.get('exemptions', courseId + '_' + r.id);
+        return { id: r.id, name: r.name, att, gamePoints: r.gamePoints, games: r.games, tasks: r.tasks, taskPoints: r.taskPoints, total: r.total, ptsPct,
+          joriy: gr ? gr.parts.joriy : null, units: gr ? gr.units : null, okAtt, okPts, okTasks, suggest,
+          decision: dec && dec.value != null ? !!dec.value : null, note: dec ? dec.note || '' : '' };
+      }).sort((x, y) => (y.suggest - x.suggest) || ((y.att.pct || 0) - (x.att.pct || 0)) || (y.total - x.total) || String(x.name).localeCompare(String(y.name)));
+      out.push({ id: gid, name: g.name, lessons: attLessons, top, rows });
+    }
+    const st = ctx.store.get('settings', 'main') || {};
+    return { rules, groups: out, teacherName: st.teacherName || '', institution: st.institution || '' };
+  };
+  api.setExemption = async (ctx, a) => {
+    teacher(ctx);
+    const list = Array.isArray(a.items) ? a.items : [{ studentId: a.studentId, value: a.value, note: a.note }];
+    for (const it of list) {
+      if (!it.studentId || !ctx.store.get('students', it.studentId)) continue;
+      const id = (a.courseId || '') + '_' + it.studentId;
+      if (it.value == null) await ctx.store.del('exemptions', id);
+      else await ctx.store.put('exemptions', { id, courseId: a.courseId || '', studentId: it.studentId, value: !!it.value, note: String(it.note || '').slice(0, 200), at: ctx.now() });
+    }
+    return true;
+  };
+  api.saveExemptionRules = async (ctx, a) => {
+    teacher(ctx);
+    const n = (v, d, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+    const rules = { minAtt: n(a.minAtt, EX_RULES.minAtt, 0, 100), minPointsPct: n(a.minPointsPct, EX_RULES.minPointsPct, 0, 100), minTasks: n(a.minTasks, EX_RULES.minTasks, 0, 500) };
+    await ctx.store.put('exemptions', { id: 'rules_' + (a.courseId || ''), rules });
+    return rules;
+  };
   const GAME_ITEM_HINT = {
     matching: 'q = English word or phrase, a = short definition', memory: 'q = word, a = its matching definition or picture-word',
     wordbuild: 'q = target word (single word), a = short clue/definition', spelling: 'q = word to spell, a = example sentence using it',
