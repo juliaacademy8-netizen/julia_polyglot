@@ -189,6 +189,5 @@ function recorder(n, L) {
   };
 }
 
-if (window.Author && (Author.photoRound || Author.photo)) $('pic').src = Author.photoRound || Author.photo;
 $('vChip').classList.toggle('hide', !C.FREE.every(n => C.LESSONS[n].video));
 loadMe().then(route);
