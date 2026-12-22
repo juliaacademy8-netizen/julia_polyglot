@@ -21,6 +21,8 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
     const tok = req.cookies && req.cookies.jpfree; if (!tok) return null;
     try { const p = jwt.verify(tok, SECRET); return db.store.get('leads', p.lead) || null; } catch (e) { return null; }
   }
+  // Same person = same phone digits, or same Telegram name (names that only share digits stay separate).
+  const contactKey = (s) => { s = String(s || ''); return /[a-z_]/i.test(s) ? 'tg:' + s.toLowerCase().replace(/^.*t\.me\//, '').replace(/[@\s]/g, '') : 'tel:' + s.replace(/\D/g, '').slice(-9); };
   const clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
 
   app.get('/speaking', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/speaking.html')); });
@@ -31,12 +33,12 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
   });
 
   app.post('/api/free/join', async (req, res) => {
-    if (limited('join:' + (req.ip || 'x'), 20, 60 * 60e3)) return res.status(429).json({ error: "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring." });
+    if (limited('join:' + (req.ip || 'x'), 300, 60 * 60e3)) return res.status(429).json({ error: "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring." });
     const name = clean((req.body || {}).name, 60);
     const phone = clean((req.body || {}).phone, 40);
     if (name.length < 2) return res.status(400).json({ error: 'Ismingizni yozing' });
     if (!/[0-9@]/.test(phone) || phone.length < 5) return res.status(400).json({ error: 'Telefon raqamingiz yoki Telegram manzilingizni yozing' });
-    const existing = db.store.all('leads').find(x => x.phone.replace(/\D/g, '') && x.phone.replace(/\D/g, '') === phone.replace(/\D/g, ''));
+    const existing = db.store.all('leads').find(x => contactKey(x.phone) === contactKey(phone));
     const lead = existing || { id: uid('lead'), created: new Date().toISOString(), attempts: [], progress: {}, waitlist: false };
     lead.name = name; lead.phone = phone; lead.source = clean((req.body || {}).source, 40) || lead.source || 'site';
     await db.store.put('leads', lead);
