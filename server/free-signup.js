@@ -27,6 +27,7 @@ function mount(app, { db, core, ctxFor, setSession, userFromReq, root }) {
   }
   const clean = (s, n) => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
+  app.get('/kurslar', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/kurslar.html')); }); // choose a free course: Chinese or English
   app.get(['/bepul', '/free'], (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/bepul.html')); });
 
   app.post('/api/signup', async (req, res) => {
