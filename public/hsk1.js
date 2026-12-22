@@ -1,4 +1,4 @@
-/* Public HSK 1 page (/hsk1). Lessons: /shared/hsk1-course.js. Audio: /hsk1/audio/<id>.mp3. */
+/* Public HSK 1 page (/hsk1). Lessons: /shared/hsk1-course.js. Audio: /hsk1/native/<id>.mp3. */
 'use strict';
 const C = window.Hsk1Course, $ = (i) => document.getElementById(i);
 let ME = null;
@@ -6,7 +6,8 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '
 const zh = (s) => /[\u4e00-\u9fff]/.test(s) ? `<span lang="zh">${esc(s)}</span>` : esc(s);
 const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg>';
-const pbtn = (id) => `<button class="p" data-play="${id}" aria-label="Tinglash">${PLAY}</button>`;
+const has = (id) => C.AUDIO.includes(id);
+const pbtn = (id) => !has(id) ? '' : `<button class="p" data-play="${id}" aria-label="Tinglash">${PLAY}</button>`;
 async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Xatolik yuz berdi'); return d;
@@ -15,12 +16,12 @@ async function post(url, body) {
 /* ---- audio ---- */
 const au = new Audio(); let queue = [], rate = 1;
 function play(ids) {
-  queue = [].concat(ids); step();
+  queue = [].concat(ids).filter(has); step();
 }
 function step() {
   document.querySelectorAll('.p.on').forEach(b => b.classList.remove('on'));
   const id = queue.shift(); if (!id) return;
-  au.src = '/hsk1/audio/' + id + '.mp3'; au.playbackRate = rate; au.play().catch(() => {});
+  au.src = '/hsk1/native/' + id + '.mp3'; au.playbackRate = rate; au.play().catch(() => {});
   document.querySelectorAll(`[data-play="${id}"]`).forEach(b => b.classList.add('on'));
 }
 au.onended = () => setTimeout(step, queue.length ? 350 : 0);
@@ -70,14 +71,14 @@ function lesson(n) {
   <div class="lh"><div class="hz" lang="zh">${L.hanzi}</div><div><h1>${n}-dars. ${esc(L.title)}</h1><p>${esc(L.goal)}</p></div></div>
   <nav class="tabs" aria-label="Dars bo'limlari">${[['s1', "So'zlar"], ['s2', 'Dialog'], ['s3', 'Grammatika'], ['s4', 'Listening'], ['s5', 'Mashqlar'], ['s6', "O'yinlar"], ['s7', 'Yozuv'], ['s8', 'Gapirish']].map(a => `<a href="#${a[0]}">${a[1]}</a>`).join('')}</nav>
   ${v ? `<div class="video"><iframe src="${v}" title="Video dars" allowfullscreen allow="encrypted-media; picture-in-picture"></iframe></div>` : ''}
-  ${S('s1', "Yangi so'zlar", "Tinglang va ovoz chiqarib takrorlang.", `<div class="bar"><button class="btn" id="allw">Hammasini tinglash</button><button class="btn ghost" id="slow" aria-pressed="false">Sekin</button></div><div class="words">${L.words.map((w, i) => `<div class="w">${pbtn(n + 'w' + i)}<div><span class="hz" lang="zh">${w[0]}</span> <span class="py">${w[1]}</span><div class="uz">${esc(w[2])}</div></div></div>`).join('')}</div>`)}
-  ${S('s2', 'Dialog', '', `<div class="bar"><button class="btn" id="alld">Dialogni tinglash</button><button class="btn ghost" id="tpy">Pinyinni yashirish</button><button class="btn ghost" id="tuz">Tarjimani yashirish</button></div><div id="dlg">${L.dialogue.map((d, i) => `<div class="line">${pbtn(n + 'd' + i)}<div><div class="sp" lang="zh">${d[0]}</div><div class="hz" lang="zh">${d[1]}</div><div class="py">${esc(d[2])}</div><div class="uz">${esc(d[3])}</div></div></div>`).join('')}</div>`)}
+  ${S('s1', "Yangi so'zlar", "Tinglang va ovoz chiqarib takrorlang.", `<div class="bar"><button class="btn" id="allw">Hammasini tinglash</button><button class="btn ghost" id="slow" aria-pressed="false">Sekin</button></div><div class="words">${L.words.map((w, i) => `<div class="w">${pbtn(n + 'w' + i) || '<span class="p0"></span>'}<div><span class="hz" lang="zh">${w[0]}</span> <span class="py">${w[1]}</span><div class="uz">${esc(w[2])}</div></div></div>`).join('')}</div>`)}
+  ${S('s2', 'Dialog', '', `<div class="bar"><button class="btn${L.dialogue.every((_, i) => has(n + 'd' + i)) ? '' : ' hide'}" id="alld">Dialogni tinglash</button><button class="btn ghost" id="tpy">Pinyinni yashirish</button><button class="btn ghost" id="tuz">Tarjimani yashirish</button></div><div id="dlg">${L.dialogue.map((d, i) => `<div class="line">${pbtn(n + 'd' + i)}<div><div class="sp" lang="zh">${d[0]}</div><div class="hz" lang="zh">${d[1]}</div><div class="py">${esc(d[2])}</div><div class="uz">${esc(d[3])}</div></div></div>`).join('')}</div>`)}
   ${S('s3', esc(L.grammar.title), '', `<ul class="gr">${L.grammar.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${n === 1 ? `<div class="tones">${[0, 1, 2, 3].map(i => `<button data-play="1t${i}"><svg viewBox="0 0 120 64" aria-hidden="true"><path d="${CURVE[i + 1]}"/></svg><b>${TN[i + 1]}: ${L.tones[i][1]}</b>${esc(L.tones[i][2])}</button>`).join('')}</div>` : ''}`)}
   ${S('s4', 'Listening', 'Avval tinglang, keyin javobni tanlang.', '<div id="lis"></div>')}
   ${S('s5', 'Mashqlar', '', '<div id="qz"></div><p class="res" id="qr"></p>')}
   ${S('s6', "O'yinlar", '', `<div class="gtabs" id="gt">${[['pairs', 'Juftini top'], ['tone', 'Tonni top'], ['build', 'Gap tuz'], ['speed', 'Eshit va top']].map(g => `<button data-g="${g[0]}">${g[1]}</button>`).join('')}</div><div class="game" id="game"></div>`)}
   ${S('s7', 'Iyeroglif yozish', "Chiziqlar tartibini ko'ring, keyin barmog'ingiz bilan yozing.", `<div class="strokes">${L.write.map((c, i) => `<div><div class="box" id="hw${i}"></div><button class="btn ghost" data-a="${i}">Ko'rsatish</button><button class="btn" data-w="${i}">Yozib ko'rish</button></div>`).join('')}</div>`)}
-  ${S('s8', "O'zingiz gapiring", esc(L.task.text), `<div class="bar"><button class="btn ghost" id="mod">Namunani tinglash</button><button class="btn" id="rec">Ovozimni yozish</button></div><p class="ex" lang="zh">${L.task.lines.map(i => L.dialogue[i][1]).join(' ')}</p><audio id="mine" class="hide" controls></audio><div class="err" id="re"></div>`)}
+  ${S('s8', "O'zingiz gapiring", esc(L.task.text), `<div class="bar"><button class="btn ghost${L.task.lines.every(i => has(n + 'd' + i)) ? '' : ' hide'}" id="mod">Namunani tinglash</button><button class="btn" id="rec">Ovozimni yozish</button></div><p class="ex" lang="zh">${L.task.lines.map(i => L.dialogue[i][1]).join(' ')}</p><audio id="mine" class="hide" controls></audio><div class="err" id="re"></div>`)}
   <div class="next">${n > 1 ? `<button class="btn ghost" data-l="${n - 1}">${n - 1}-dars</button>` : ''}${n < 3 ? `<button class="btn" data-l="${n + 1}">Keyingi: ${n + 1}-dars</button>` : ''}</div>
   ${n === 3 ? `<div class="wait"><div><h3>3 ta darsni tugatdingiz. <span lang="zh">很好！</span></h3><p class="wmsg">To'liq HSK 1 kursi boshlanganda xabar olish uchun yoziling.</p></div><button class="btn wbtn">Oldindan yozilish</button></div>` : ''}`;
   $('back').onclick = () => { history.pushState(null, '', location.pathname + location.search); $('lesson').classList.add('hide'); route(); loadMe(); };
@@ -88,7 +89,7 @@ function lesson(n) {
   rate = 1; $('slow').onclick = (e) => { rate = rate === 1 ? .7 : 1; e.target.textContent = rate === 1 ? 'Sekin' : 'Oddiy tezlik'; e.target.setAttribute('aria-pressed', rate !== 1); };
   const tg = (b, c, a, z) => $(b).onclick = () => { $(b).textContent = $('dlg').classList.toggle(c) ? z : a; };
   tg('tpy', 'nopy', 'Pinyinni yashirish', "Pinyinni ko'rsatish"); tg('tuz', 'nouz', 'Tarjimani yashirish', "Tarjimani ko'rsatish");
-  ask4($('lis'), L.listening.map((s, i) => ({ q: s.q, o: s.o, a: s.a, id: n + 's' + i, ex: `<span lang="zh">${s.zh}</span> ${esc(s.py)}` })), () => {});
+  ask4($('lis'), L.listening.map((s, i) => ({ q: s.q, o: s.o, a: s.a, id: s.id, ex: `<span lang="zh">${s.zh}</span> ${esc(s.py)}` })), () => {});
   ask4($('qz'), L.quiz, (ok, all) => { $('qr').textContent = `Natija: ${ok} / ${all}. ` + (ok === all ? "A'lo!" : ok >= 3 ? "Yaxshi, xatolaringizni qayta ko'ring." : "So'zlarni yana bir marta takrorlang."); save(n, { quiz: ok, done: true }); });
   $('gt').querySelectorAll('button').forEach(b => b.onclick = () => { $('gt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); GAMES[b.dataset.g](n, L, $('game')); });
   $('gt').firstElementChild.click(); strokes(L); recorder(n, L);
@@ -154,7 +155,7 @@ const GAMES = {
     })();
   },
   speed(n, L, box) {
-    const all = L.words.map((w, i) => ({ w, i })), r = mix(all).slice(0, 8); let k = 0, ok = 0, t0 = 0;
+    const all = L.words.map((w, i) => ({ w, i })).filter(x => has(n + 'w' + x.i)), r = mix(all).slice(0, 8); let k = 0, ok = 0, t0 = 0;
     box.innerHTML = `<div class="center"><h3>So'zni eshitasiz, iyeroglifini tez toping</h3><button class="btn" id="st">Boshlash</button></div>`;
     const go = () => {
       if (k === r.length) return again(box, `${ok} / ${r.length} to'g'ri, ${Math.round((Date.now() - t0) / 1000)} soniya`, () => { GAMES.speed(n, L, box); });

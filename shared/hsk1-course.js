@@ -1,8 +1,8 @@
 /* HSK 1 — free Chinese mini-course by Zulayho Ashurova (Julia ustoz). Original material, explanations in Uzbek.
  * Public page: /hsk1. Three free lessons.
  * To add a video to a lesson: put a YouTube link in `video` (e.g. 'https://youtu.be/XXXX').
- * Audio: public/hsk1/audio/<id>.mp3, made by tools/gen-hsk1-audio.py. `id` = lesson + letter + number:
- *   w = word, d = dialogue line, s = listening sentence, t = tone syllable.
+ * Audio: public/hsk1/native/<id>.mp3, real native speakers (see README). `id` = lesson + letter + number:
+ *   w = word, d = dialogue line, t = tone syllable. Only ids listed in AUDIO get a play button.
  */
 (function (root) {
   'use strict';
@@ -47,10 +47,10 @@
         ['八', 'bā', 'sakkiz', 1], ['爸', 'bà', 'dada', 4], ['十', 'shí', "o'n", 2], ['是', 'shì', "bo'lmoq", 4]
       ],
       listening: [
-        { zh: '谢谢！', py: 'Xièxie!', q: 'Nima deyishdi?', o: ['Rahmat!', 'Kechirasiz!', 'Xayr!'], a: 0 },
-        { zh: '对不起！', py: 'Duìbuqǐ!', q: 'Bunga qanday javob beramiz?', o: ['没关系！', '再见！', '你好！'], a: 0 },
-        { zh: '您好！', py: 'Nín hǎo!', q: "Bu gapni kimga aytgan ma'qul?", o: ['Kichkina ukamizga', 'Yoshi katta odamga', 'Hech kimga'], a: 1 },
-        { zh: '老师，再见！', py: 'Lǎoshī, zàijiàn!', q: 'Gapirayotgan odam nima qilyapti?', o: ['Salomlashyapti', "Uzr so'rayapti", 'Xayrlashyapti'], a: 2 }
+        { id: '1w5', zh: '谢谢', py: 'xièxie', q: 'Nima deyishdi?', o: ['Rahmat', 'Kechirasiz', 'Xayr'], a: 0 },
+        { id: '1w7', zh: '对不起', py: 'duìbuqǐ', q: 'Bunga qanday javob beramiz?', o: ['没关系', '再见', '你好'], a: 0 },
+        { id: '1w4', zh: '老师', py: 'lǎoshī', q: 'Kim haqida gap ketyapti?', o: ['Talaba', 'Ustoz', 'Dada'], a: 1 },
+        { id: '1w9', zh: '再见', py: 'zàijiàn', q: 'Bu so\'z qachon aytiladi?', o: ['Salomlashganda', "Uzr so'raganda", 'Xayrlashganda'], a: 2 }
       ],
       quiz: [
         { q: '«Rahmat» xitoycha qanday?', o: ['谢谢', '再见', '你好'], a: 0 },
@@ -107,10 +107,10 @@
         ['国', 'guó', 'mamlakat', 2], ['是', 'shì', "bo'lmoq", 4], ['中', 'zhōng', 'markaz', 1], ['他', 'tā', 'u', 1]
       ],
       listening: [
-        { zh: '你叫什么名字？', py: 'Nǐ jiào shénme míngzi?', q: "Nimani so'rashdi?", o: ['Ismini', 'Yoshini', 'Kasbini'], a: 0 },
-        { zh: '我不是中国人。', py: 'Wǒ bú shì Zhōngguó rén.', q: 'Bu odam xitoylikmi?', o: ['Ha', "Yo'q", 'Aytmadi'], a: 1 },
-        { zh: '她是老师吗？', py: 'Tā shì lǎoshī ma?', q: 'Bu qanday gap?', o: ['Darak gap', 'Savol', 'Inkor gap'], a: 1 },
-        { zh: '我是学生。', py: 'Wǒ shì xuésheng.', q: 'Bu odam kim?', o: ['Ustoz', 'Shifokor', 'Talaba'], a: 2 }
+        { id: '2w3', zh: '名字', py: 'míngzi', q: 'Qaysi so\'zni eshitdingiz?', o: ['Ism', 'Yosh', 'Odam'], a: 0 },
+        { id: '2w6', zh: '学生', py: 'xuésheng', q: 'Bu kim?', o: ['Ustoz', 'Talaba', 'Dada'], a: 1 },
+        { id: '2w2', zh: '什么', py: 'shénme', q: 'Iyeroglifini toping:', o: ['名字', '学生', '什么'], a: 2 },
+        { id: '2w0', zh: '我', py: 'wǒ', q: 'Tarjimasini toping:', o: ['men', 'sen', 'qaysi'], a: 0 }
       ],
       quiz: [
         { q: '我 ______ 阿丽。 (Mening ismim A Li.)', o: ['叫', '人', '吗'], a: 0 },
@@ -160,10 +160,10 @@
         ['九', 'jiǔ', "to'qqiz", 3], ['四', 'sì', "to'rt", 4], ['六', 'liù', 'olti', 4], ['有', 'yǒu', 'bor', 3]
       ],
       listening: [
-        { zh: '我家有五口人。', py: 'Wǒ jiā yǒu wǔ kǒu rén.', q: 'Oilada necha kishi bor?', o: ['3', '5', '9'], a: 1 },
-        { zh: '他七岁。', py: 'Tā qī suì.', q: 'Bola necha yoshda?', o: ['1', '7', '10'], a: 1 },
-        { zh: '我没有孩子。', py: 'Wǒ méiyǒu háizi.', q: 'Bu odamning farzandi bormi?', o: ["Yo'q", 'Bitta bor', 'Ikkita bor'], a: 0 },
-        { zh: '二十三', py: 'èrshísān', q: 'Qaysi raqam?', o: ['13', '32', '23'], a: 2 }
+        { id: '3w8', zh: '九', py: 'jiǔ', q: 'Qaysi raqam?', o: ['6', '9', '7'], a: 1 },
+        { id: '3w3', zh: '四', py: 'sì', q: 'Qaysi raqam?', o: ['4', '10', '3'], a: 0 },
+        { id: '3w9', zh: '十', py: 'shí', q: 'Qaysi raqam?', o: ['4', '7', '10'], a: 2 },
+        { id: '3w12', zh: '妈妈', py: 'māma', q: "Oilaning qaysi a'zosi?", o: ['Dada', 'Oyi', 'Qiz'], a: 1 }
       ],
       quiz: [
         { q: '六 qaysi raqam?', o: ['6', '8', '4'], a: 0 },
@@ -182,20 +182,10 @@
     }
   };
 
-  // Every audio clip of the course: [id, text to say].
-  function clips() {
-    const out = [];
-    Object.keys(LESSONS).forEach(n => {
-      const L = LESSONS[n];
-      L.words.forEach((w, i) => out.push([n + 'w' + i, w[0], w[1]]));
-      L.dialogue.forEach((d, i) => out.push([n + 'd' + i, d[1], d[2], L.dialogue[0][0] === d[0] ? 'a' : 'b']));
-      L.listening.forEach((s, i) => out.push([n + 's' + i, s.zh, s.py]));
-      L.tones.forEach((t, i) => out.push([n + 't' + i, t[0], t[1]]));
-    });
-    return out;
-  }
+  // Clips that exist now. After adding a new recording to public/hsk1/native, add its id here.
+  const AUDIO = ['1w0', '1w1', '1w4', '1w5', '1w7', '1w8', '1w9', '1t0', '1t1', '1t2', '1t3', '1t4', '1t5', '1t6', '1t7', '2w0', '2w1', '2w2', '2w3', '2w4', '2w5', '2w6', '2w7', '2w10', '2w11', '2t0', '2t1', '2t2', '2t3', '2t4', '2t5', '2t6', '2t7', '3w0', '3w1', '3w2', '3w3', '3w4', '3w5', '3w6', '3w7', '3w8', '3w9', '3w10', '3w11', '3w12', '3w13', '3w14', '3w15', '3t0', '3t1', '3t2', '3t3', '3t4', '3t5', '3t6', '3t7'];
 
-  const api = { LESSONS, FREE: [1, 2, 3], clips };
+  const api = { LESSONS, FREE: [1, 2, 3], AUDIO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Hsk1Course = api;
 })(typeof window !== 'undefined' ? window : globalThis);
