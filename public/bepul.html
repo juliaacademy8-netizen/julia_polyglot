@@ -8,6 +8,11 @@
 <meta property="og:title" content="Ingliz tili noldan — 5 ta bepul dars">
 <meta property="og:description" content="Ro‘yxatdan o‘ting va darhol boshlang: so‘zlar ovozi bilan, o‘yinlar, test va natija.">
 <link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1D4A86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Julia Polyglot">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
 <style>
@@ -46,6 +51,7 @@
   .login-box { background: var(--soft); border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left; font-size: 15px; }
   .login-box b { font-size: 18px; }
   .small { font-size: 13px; color: var(--muted); }
+  button.alt { width: 100%; font: inherit; font-size: 17px; font-weight: 700; color: var(--brand); background: #fff; border: 2px solid var(--brand); border-radius: 12px; padding: 12px; cursor: pointer; margin-top: 10px; }
   .steps { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
   .steps div { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -56,6 +62,7 @@
 <body>
 <div class="wrap">
   <header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif">Muallif</a><a href="/">Kirish</a></header>
+  <button class="alt" type="button" data-install id="dl" style="display:none">📲 Ilovani yuklab olish</button>
   <div class="grid">
     <section>
       <h1>Ingliz tilini <em>noldan</em> boshlang — bepul!</h1>
@@ -86,6 +93,7 @@
         <p class="sub">Siz bepul kursga yozildingiz.</p>
         <div class="login-box">Login: <b id="lg"></b><br>Parol: siz yozgan parol<br><span class="small">Skrinshot qilib qo‘ying 📸</span></div>
         <button class="main" id="start">Birinchi darsni boshlash →</button>
+        <button class="alt" type="button" data-install>📲 Ilovani telefonga yuklab olish</button>
         <p class="small" style="margin-top:10px">Saytda qisqa yo‘riqnoma sizga platformani ko‘rsatib beradi.</p>
       </div>
     </section>
@@ -97,8 +105,10 @@
   </div>
   <footer>© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a></footer>
 </div>
+<script src="/pwa.js"></script>
 <script>
 (function () {
+  if (window.PWA && !PWA.standalone()) document.getElementById('dl').style.display = 'block';
   var q = new URLSearchParams(location.search);
   var source = (q.get('src') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
