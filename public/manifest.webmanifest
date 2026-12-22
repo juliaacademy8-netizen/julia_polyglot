@@ -21,6 +21,7 @@
   "shortcuts": [
     { "name": "Games", "short_name": "Games", "url": "/?source=app#games", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "My tasks", "short_name": "Tasks", "url": "/?source=app#mytasks", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Muallif haqida", "short_name": "Muallif", "url": "/muallif", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Videos", "short_name": "Videos", "url": "/?source=app#videos", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

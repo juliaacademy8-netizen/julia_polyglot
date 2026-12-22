@@ -27,3 +27,11 @@
 .rail-foot [data-install] { justify-content: flex-start; }
 @media (min-width: 901px) { .menu-btn { display: none !important; } }
 @media (max-width: 900px) { .rail { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Link to the public "Muallif haqida" page (login side + menu). */
+.auth-author { display: flex; align-items: center; gap: 12px; align-self: flex-start; color: #fff; text-decoration: none; font-weight: 600; padding: 8px 14px 8px 8px; border: 1.5px solid rgba(255,255,255,.4); border-radius: 999px; }
+.auth-author:hover { background: rgba(255,255,255,.12); }
+.auth-author img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+.auth-author:not(:has(img)) { padding-left: 14px; }
+.rail-author { justify-content: flex-start; gap: 8px; }
+.rail-author img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }

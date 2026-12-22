@@ -146,8 +146,13 @@
     return '<div class="auth"><div class="auth-side"><div><div class="row">' + '<div class="brand-mark jp" style="background:#fff;color:#1D4A86">' + App.logo('#fff', '#1D4A86') + '</div>' + '</div>' +
       '<h1 style="margin-top:28px">Julia Polyglot</h1><p class="tag">' + esc(t('Learn languages with Julia: courses, tasks, grades and games in one place.')) + '</p></div>' +
       '<ul><li>' + esc(t('Daily tasks and online quizzes')) + '</li><li>' + esc(t('Video, audio and worksheets')) + '</li><li>' + esc(t('Grades and progress you can follow')) + '</li><li>' + esc(t('Games for vocabulary and grammar')) + '</li></ul>' +
-      langPicker() + '</div><div class="auth-form">' + form + '</div></div>';
+      authorLink('auth-author') + langPicker() + '</div><div class="auth-form">' + form + '</div></div>';
   }
+  /* Link to the public "Muallif haqida" page (/muallif); hidden until Julia's photo and biography are in (Author.ready). */
+  function authorLink(cls) {
+    return window.Author && Author.ready ? '<a class="' + cls + '" href="/muallif">' + (Author.photoRound || Author.photo ? '<img src="' + esc(Author.photoRound || Author.photo) + '" alt="">' : '') + '<span>' + esc(t('About the author')) + '</span></a>' : '';
+  }
+  App.authorLink = authorLink;
   function langPicker() {
     return '<div class="seg" id="langpick" style="align-self:flex-start;border-color:rgba(255,255,255,.4)">' + ['en', 'uz', 'ru'].map(l => '<button type="button" data-l="' + l + '" class="' + (UI.lang === l ? 'on' : '') + '" style="' + (UI.lang === l ? '' : 'background:transparent;color:inherit') + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
   }
@@ -175,7 +180,7 @@
       '<nav class="nav" aria-label="' + esc(t('Main')) + '">' + nav.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(t(n[2])) + '</span>' + (n[0] === 'grading' && badge ? '<span class="badge">' + badge + '</span>' : '') + '</a>').join('') + '</nav>' +
       '<div class="rail-foot"><div class="seg" id="lang" role="group" aria-label="Language">' + ['en', 'uz', 'ru'].map(l => '<button data-l="' + l + '" class="' + (UI.lang === l ? 'on' : '') + '">' + l.toUpperCase() + '</button>').join('') + '</div>' +
       '<div class="small"><b>' + esc(App.me.name) + '</b>' + (App.me.group ? '<div class="muted tiny">' + esc(App.me.group.name) + '</div>' : '') + '</div>' +
-      (window.PWA ? PWA.button('sm') : '') +
+      authorLink('btn sm ghost rail-author') + (window.PWA ? PWA.button('sm') : '') +
       (Platform.mode === 'server' ? '<button class="btn sm ghost" id="logout" style="justify-content:flex-start">' + icon('logout') + esc(t('Log out')) + '</button>' : '') + '</div></aside>' +
       '<div class="main">' + (Platform.roleBar ? Platform.roleBar() : '') + '<header class="topbar"><button class="btn ghost sm menu-btn" id="menu" aria-label="Menu">' + icon('menu') + '</button><div class="title">' + esc(t(active[2])) + '</div><div class="grow"></div><div id="top-actions" class="row"></div></header>' +
       '<main class="content" id="view"></main></div>' + tabBar(nav, active) + '</div>';

@@ -77,11 +77,12 @@ audio{width:100%;margin-top:12px}
 .nextbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 footer{background:#0F2A52;color:#cfd9ea;padding:26px 0;font-size:14px}footer a{color:#fff}
 .hide{display:none!important}
+@media (max-width:420px){a.ig:not(#authorTop){display:none}}
 @media (max-width:760px){.hero .grid{grid-template-columns:1fr}.hero{padding:26px 0 30px}.ph{flex-wrap:wrap}.ph .uz{flex-basis:100%;order:3;padding-left:46px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><img src="/logo.svg" alt=""><b>Julia Polyglot</b><span class="sp"></span><a class="ig" href="https://instagram.com/julia_polyglot" target="_blank" rel="noopener">@julia_polyglot</a></div></header>
+<header class="top"><div class="wrap"><img src="/logo.svg" alt=""><b>Julia Polyglot</b><span class="sp"></span><a class="ig hide" id="authorTop" href="/muallif" style="margin-right:12px;font-weight:600;color:var(--navy);white-space:nowrap">Muallif haqida</a><a class="ig" href="https://instagram.com/julia_polyglot" target="_blank" rel="noopener">@julia_polyglot</a></div></header>
 
 <section class="hero" id="hero"><div class="wrap grid">
   <div>
@@ -124,6 +125,8 @@ footer{background:#0F2A52;color:#cfd9ea;padding:26px 0;font-size:14px}footer a{c
 
 <footer><div class="wrap">© Zulayho Ashurova · Julia Polyglot · Instagram: <a href="https://instagram.com/julia_polyglot" target="_blank" rel="noopener">@julia_polyglot</a> · Telegram: <a href="https://t.me/julia_polyglot5" target="_blank" rel="noopener">t.me/julia_polyglot5</a></div></footer>
 
+<script src="/shared/author.js"></script>
+<script>if(window.Author&&Author.ready){document.getElementById('authorTop').classList.remove('hide');var tb=document.querySelector('.teacher p');if(tb)tb.insertAdjacentHTML('beforeend','<br><a href="/muallif" style="color:#fff;font-weight:600">Muallif haqida batafsil →</a>');if(Author.photoRound||Author.photo){var av=document.querySelector('.teacher .av');if(av)av.innerHTML='<img src="'+(Author.photoRound||Author.photo)+'" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover">';}}</script>
 <script src="/shared/speaking-course.js"></script>
 <script src="/speaking.js"></script>
 </body>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Muallif haqida · Julia Polyglot</title>
+<meta name="description" content="Julia Polyglot muallifi Zulayho Ashurova (Julia ustoz) haqida: tajriba, ta'lim, yutuqlar va bog'lanish.">
+<meta name="theme-color" content="#1D4A86">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
+<style>
+:root{--navy:#1D4A86;--navy-2:#2C63AE;--deep:#123563;--ink:#132238;--muted:#5A6A81;--line:#DCE3EE;--soft:#E8EFF8;--bg:#F6F8FC;--gold:#FFD430;
+--font:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;--display:"Unbounded","Golos Text",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:16px/1.6 var(--font);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+a{color:var(--navy)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+header.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header.top .wrap{display:flex;align-items:center;gap:10px;height:58px}
+header.top img{width:32px;height:32px}header.top b{font:600 15px var(--display)}
+header.top .sp{flex:1}
+header.top nav{display:flex;gap:6px}
+header.top nav a{font-size:14px;font-weight:600;text-decoration:none;color:var(--navy);padding:7px 11px;border-radius:9px;border:1.5px solid var(--line);white-space:nowrap}
+header.top nav a:hover{background:var(--soft)}
+
+.hero{background:linear-gradient(160deg,#fff 0%,#fff 55%,var(--soft) 100%);border-bottom:1px solid var(--line)}
+.hero .grid{display:grid;grid-template-columns:1fr;gap:22px;padding-top:26px;padding-bottom:30px;align-items:center}
+.photo{width:min(78vw,340px);aspect-ratio:4/5;margin:0 auto;border-radius:22px;overflow:hidden;background:var(--soft);
+  box-shadow:0 2px 4px rgba(19,34,56,.06),0 18px 40px rgba(19,34,56,.14);position:relative}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 72px var(--display);color:var(--navy);background:linear-gradient(160deg,var(--soft),#fff)}
+.photo::after{content:"";position:absolute;inset:0;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(19,34,56,.08)}
+.kicker{display:inline-block;color:var(--navy);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
+h1{font:700 clamp(28px,6.5vw,46px)/1.1 var(--display);margin:8px 0 4px;letter-spacing:-.01em;color:var(--deep)}
+.known{font-size:18px;color:var(--muted);margin:0 0 10px}
+.tagline{font-size:17.5px;margin:0 0 14px;max-width:34em}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.badges span{background:#fff;border:1.5px solid var(--line);color:var(--navy);font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-width:130px}
+.stat b{display:block;font:700 30px/1.1 var(--display);color:var(--navy)}
+.stat span{font-size:14px;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:11px;padding:12px 18px;font-weight:700;font-size:15.5px;text-decoration:none;background:var(--navy);color:#fff;border:0}
+.btn:hover{background:var(--navy-2)}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn.ghost:hover{background:var(--soft)}
+
+main{padding-top:26px;padding-bottom:46px;display:grid;gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 1px 2px rgba(19,34,56,.04),0 8px 22px rgba(19,34,56,.05)}
+.card h2{font:600 20px/1.3 var(--display);margin:0 0 12px;color:var(--deep);display:flex;align-items:center;gap:10px}
+.card h2 i{font-style:normal;width:34px;height:34px;border-radius:10px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+.card p{margin:0 0 10px}.card p:last-child{margin:0}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--soft)}
+.tl li{position:relative;padding:0 0 16px 6px}.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:-26px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--navy)}
+.tl .yr{font-size:13.5px;font-weight:700;color:var(--navy)}
+.tl .tt{font-weight:700;font-size:16.5px;margin:1px 0}
+.tl .pl{color:var(--muted);font-size:14.5px}
+.tl .tx{font-size:15px;margin-top:4px}
+ul.list{margin:0;padding-left:20px}ul.list li{margin:4px 0}
+.langs{display:flex;flex-wrap:wrap;gap:10px}
+.lang{border:1.5px solid var(--line);border-radius:12px;padding:9px 14px}.lang b{display:block}.lang span{color:var(--muted);font-size:14px}
+blockquote{margin:0;padding:18px 20px;border-left:4px solid var(--navy);background:var(--soft);border-radius:12px;font-size:18px;font-style:italic;color:var(--deep)}
+.contacts{display:grid;gap:10px}
+.contacts a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink)}
+.contacts a:hover{background:var(--soft)}.contacts a b{color:var(--navy)}
+footer{background:#0F2A52;color:#cfd9ea;padding:24px 0 calc(24px + env(safe-area-inset-bottom));font-size:14px}footer a{color:#fff}
+.hide{display:none!important}
+
+@media (min-width:760px){
+  .hero .grid{grid-template-columns:360px 1fr;gap:40px;padding-top:44px;padding-bottom:48px}
+  .photo{width:100%;margin:0}
+  main{grid-template-columns:1fr 1fr}
+  main .wide{grid-column:1/-1}
+  .contacts{grid-template-columns:1fr 1fr}
+}
+@media (max-width:420px){header.top nav a.home{display:none}}
+@media print{header.top,footer,.cta{display:none}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/logo.svg" alt=""><b>Julia Polyglot</b><span class="sp"></span>
+  <nav><a class="home" href="/speaking">Bepul darslar</a><a href="/">Kirish</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap grid">
+  <div class="photo" id="photo"></div>
+  <div>
+    <span class="kicker">Muallif haqida</span>
+    <h1 id="name"></h1>
+    <p class="known" id="known"></p>
+    <p class="tagline" id="tagline"></p>
+    <div class="badges" id="badges"></div>
+    <div class="stats" id="stats"></div>
+    <div class="cta"><a class="btn" href="/speaking">Bepul darslarni boshlash</a><a class="btn ghost" id="ctaContact" href="#contacts">Bog'lanish</a></div>
+  </div>
+</div></section>
+
+<main class="wrap" id="main"></main>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script src="/shared/author.js"></script>
+<script>
+(function () {
+  var A = window.Author || {};
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (id) { return document.getElementById(id); };
+  var has = function (x) { return Array.isArray(x) ? x.length > 0 : !!x; };
+  var initials = String(A.name || 'JP').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+
+  document.title = (A.name ? A.name + ' — ' : '') + 'Muallif haqida · Julia Polyglot';
+  $('photo').innerHTML = A.photo ? '<img src="' + esc(A.photo) + '" alt="' + esc(A.name) + '">' : '<div class="mono" aria-hidden="true">' + esc(initials) + '</div>';
+  $('name').textContent = A.name || '';
+  $('known').textContent = [A.known, A.role].filter(Boolean).join(' · ');
+  if (A.tagline) $('tagline').textContent = A.tagline; else $('tagline').classList.add('hide');
+  $('badges').innerHTML = (A.badges || []).map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('');
+  $('stats').innerHTML = (A.highlights || []).map(function (h) { return '<div class="stat"><b>' + esc(h.big) + '</b><span>' + esc(h.text) + '</span></div>'; }).join('');
+
+  function timeline(items) {
+    return '<ul class="tl">' + items.map(function (x) {
+      return '<li>' + (x.years ? '<div class="yr">' + esc(x.years) + '</div>' : '') + '<div class="tt">' + esc(x.title) + '</div>' +
+        (x.place ? '<div class="pl">' + esc(x.place) + '</div>' : '') + (x.text ? '<div class="tx">' + esc(x.text) + '</div>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function card(icon, title, body, wide, id) {
+    return '<section class="card' + (wide ? ' wide' : '') + '"' + (id ? ' id="' + id + '"' : '') + '><h2><i aria-hidden="true">' + icon + '</i>' + esc(title) + '</h2>' + body + '</section>';
+  }
+  var list = function (xs) { return '<ul class="list">' + xs.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
+
+  var h = '';
+  if (has(A.about)) h += card('👩‍🏫', 'Men haqimda', A.about.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join(''), true);
+  if (has(A.work)) h += card('💼', 'Ish tajribasi', timeline(A.work));
+  if (has(A.education)) h += card('🎓', "Ta'lim", timeline(A.education));
+  if (has(A.research)) h += card('🔬', 'Ilmiy ish', list(A.research));
+  if (has(A.achievements)) h += card('🏅', 'Sertifikatlar va yutuqlar', list(A.achievements));
+  if (has(A.languages)) h += card('🌍', 'Tillar', '<div class="langs">' + A.languages.map(function (l) { return '<div class="lang"><b>' + esc(l.name) + '</b>' + (l.level ? '<span>' + esc(l.level) + '</span>' : '') + '</div>'; }).join('') + '</div>');
+  if (A.quote) h += '<blockquote class="wide">“' + esc(A.quote) + '”</blockquote>';
+  if (has(A.contacts)) h += card('✉️', "Bog'lanish", '<div class="contacts">' + A.contacts.map(function (c) { return '<a href="' + esc(c.href) + '" target="_blank" rel="noopener"><span>' + esc(c.label) + '</span><b>' + esc(c.text) + '</b></a>'; }).join('') + '</div>', true, 'contacts');
+  else $('ctaContact').classList.add('hide');
+  $('main').innerHTML = h;
+
+  $('foot').innerHTML = '© ' + esc(A.name) + ' · Julia Polyglot' + (A.contacts || []).map(function (c) { return ' · ' + esc(c.label) + ': <a href="' + esc(c.href) + '" target="_blank" rel="noopener">' + esc(c.text) + '</a>'; }).join('');
+})();
+</script>
+</body>
+</html>

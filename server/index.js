@@ -165,6 +165,9 @@ load();setInterval(()=>{},1000);
 </script></body></html>`);
   });
 
+  // Public "Muallif haqida" (About the author) page: open to everyone, no login. Data: shared/author.js.
+  app.get(['/muallif', '/about'], (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/muallif.html')); });
+
   // Free public Speaking A1 mini-course (/speaking) for Instagram followers.
   require('./free-course').mount(app, { db, ai, transcribe, SECRET, userFromReq, uid: core.uid, root: ROOT });
 
