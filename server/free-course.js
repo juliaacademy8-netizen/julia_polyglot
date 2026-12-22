@@ -26,10 +26,11 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
   const clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
 
   app.get('/speaking', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/speaking.html')); });
+  app.get('/hsk1', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/hsk1.html')); }); // free HSK 1 Chinese lessons
 
   app.get('/api/free/me', (req, res) => {
     const l = leadFromReq(req);
-    res.json({ lead: l ? { name: l.name, waitlist: !!l.waitlist, progress: l.progress || {} } : null, ai: ai.enabled });
+    res.json({ lead: l ? { name: l.name, waitlist: !!l.waitlist, progress: l.progress || {}, hsk1: l.hsk1 || {} } : null, ai: ai.enabled });
   });
 
   app.post('/api/free/join', async (req, res) => {
@@ -49,17 +50,19 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
   app.post('/api/free/progress', async (req, res) => {
     const l = leadFromReq(req); if (!l) return res.status(401).json({ error: "Avval ro'yxatdan o'ting" });
     const n = Number((req.body || {}).lesson); if (!course.FREE.includes(n)) return res.status(400).json({ error: 'Bad lesson' });
-    l.progress = l.progress || {};
-    const p = l.progress[n] || {};
+    const box = req.body.course === 'hsk1' ? (l.hsk1 = l.hsk1 || {}) : l; // Chinese progress is kept apart from English
+    box.progress = box.progress || {};
+    const p = box.progress[n] || {};
     if (typeof req.body.quiz === 'number') p.quiz = Math.max(0, Math.min(5, req.body.quiz));
     if (req.body.done) p.done = true;
-    l.progress[n] = p; await db.store.put('leads', l);
+    box.progress[n] = p; await db.store.put('leads', l);
     res.json({ ok: true });
   });
 
   app.post('/api/free/waitlist', async (req, res) => {
     const l = leadFromReq(req); if (!l) return res.status(401).json({ error: "Avval ro'yxatdan o'ting" });
-    l.waitlist = true; l.waitlistAt = new Date().toISOString(); await db.store.put('leads', l);
+    const box = (req.body || {}).course === 'hsk1' ? (l.hsk1 = l.hsk1 || {}) : l;
+    box.waitlist = true; box.waitlistAt = new Date().toISOString(); await db.store.put('leads', l);
     res.json({ ok: true });
   });
 
@@ -110,10 +113,11 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
     if (!u || u.role !== 'teacher') return res.status(401).send('<p style="font-family:sans-serif">Avval saytga o\'qituvchi sifatida kiring: <a href="/">kirish</a></p>');
     const leads = db.store.all('leads').sort((a, b) => String(b.created).localeCompare(String(a.created)));
     const done = (l) => Object.keys(l.progress || {}).filter(k => (l.progress[k] || {}).spoke).join(', ') || '—';
+    const hsk = (l) => Object.keys((l.hsk1 && l.hsk1.progress) || {}).join(', ') || (/^hsk1/.test(l.source || '') ? 'yozilgan' : '—');
     if (req.path.endsWith('.csv')) {
       const esc = (s) => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-      const rows = [['Ism', 'Telefon / Telegram', "Ro'yxatdan o'tgan", 'Gapirgan darslar', "To'liq kursni kutmoqda", 'Manba']]
-        .concat(leads.map(l => [l.name, l.phone, String(l.created).slice(0, 16).replace('T', ' '), done(l), l.waitlist ? 'Ha' : "Yo'q", l.source]));
+      const rows = [['Ism', 'Telefon / Telegram', "Ro'yxatdan o'tgan", 'Gapirgan darslar', "To'liq kursni kutmoqda", 'HSK 1 darslari', 'HSK 1 kursini kutmoqda', 'Manba']]
+        .concat(leads.map(l => [l.name, l.phone, String(l.created).slice(0, 16).replace('T', ' '), done(l), l.waitlist ? 'Ha' : "Yo'q", hsk(l), l.hsk1 && l.hsk1.waitlist ? 'Ha' : "Yo'q", l.source]));
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="speaking-a1-royxat.csv"');
       return res.send('\ufeff' + rows.map(r => r.map(esc).join(',')).join('\n'));
@@ -123,10 +127,10 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
     res.setHeader('Cache-Control', 'no-store');
     res.send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speaking A1 — ro'yxat</title>
 <style>body{font-family:system-ui,sans-serif;margin:24px;color:#132238}h1{font-size:22px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #DCE3EE;padding:8px;text-align:left}th{background:#E8EFF8}.y{color:#1D7A4C;font-weight:700}a.b{display:inline-block;background:#1D4A86;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;margin:8px 0 16px}</style></head>
-<body><h1>Speaking A1 — bepul kursga yozilganlar</h1><p>Jami: <b>${leads.length}</b> · To'liq kursni kutayotganlar: <b>${wl}</b></p>
+<body><h1>Bepul darslarga yozilganlar (Speaking A1 va HSK 1)</h1><p>Jami: <b>${leads.length}</b> · To'liq kursni kutayotganlar: <b>${wl}</b></p>
 <a class="b" href="/speaking/leads.csv">Excel (CSV) yuklab olish</a>
-<table><tr><th>Ism</th><th>Telefon / Telegram</th><th>Sana</th><th>Gapirgan darslar</th><th>To'liq kurs</th></tr>
-${leads.map(l => `<tr><td>${h(l.name)}</td><td>${h(l.phone)}</td><td>${h(String(l.created).slice(0, 16).replace('T', ' '))}</td><td>${h(done(l))}</td><td>${l.waitlist ? '<span class="y">Kutmoqda</span>' : '—'}</td></tr>`).join('')}
+<table><tr><th>Ism</th><th>Telefon / Telegram</th><th>Sana</th><th>Gapirgan darslar</th><th>To'liq kurs</th><th>HSK 1 darslari</th><th>HSK 1 kursi</th></tr>
+${leads.map(l => `<tr><td>${h(l.name)}</td><td>${h(l.phone)}</td><td>${h(String(l.created).slice(0, 16).replace('T', ' '))}</td><td>${h(done(l))}</td><td>${l.waitlist ? '<span class="y">Kutmoqda</span>' : '—'}</td><td>${h(hsk(l))}</td><td>${l.hsk1 && l.hsk1.waitlist ? '<span class="y">Kutmoqda</span>' : '—'}</td></tr>`).join('')}
 </table></body></html>`);
   });
 }
