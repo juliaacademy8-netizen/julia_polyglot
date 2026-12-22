@@ -8,7 +8,7 @@
     opts = opts || {};
     const all = (c) => ctx.store.all(c);
     let course = all('courses').find(c => c.name === COURSE.name);
-    const groupIds = opts.groupIds && opts.groupIds.length ? opts.groupIds : all('groups').map(g => g.id);
+    const groupIds = opts.groupIds && opts.groupIds.length ? opts.groupIds : all('groups').filter(g => !g.free).map(g => g.id);
     course = await api.saveCourse(ctx, Object.assign({}, COURSE, course ? { id: course.id, groupIds: course.groupIds && course.groupIds.length ? course.groupIds : groupIds } : { groupIds }));
     let made = { weeks: 0, tasks: 0, materials: 0 };
     for (const w of WEEKS) {

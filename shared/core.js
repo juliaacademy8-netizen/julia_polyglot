@@ -169,7 +169,7 @@
     if (ctx.user.role === 'teacher') { const auth = ctx.store.get('auth', 'teacher'); return { role: 'teacher', name: settings.teacherName || 'Teacher', username: auth ? auth.username : null, settings }; }
     const s = ctx.store.get('students', ctx.user.studentId);
     const g = s && ctx.store.get('groups', s.groupId);
-    return { role: 'student', name: s ? s.name : 'Student', student: s && pick(s, ['id', 'name', 'username', 'groupId']), group: g || null, settings: pick(settings, ['institution', 'teacherName']) };
+    return { role: 'student', name: s ? s.name : 'Student', student: s && pick(s, ['id', 'name', 'username', 'groupId', 'wantsFull']), group: g || null, settings: pick(settings, ['institution', 'teacherName']) };
   };
 
   api.saveSettings = async (ctx, a) => {
@@ -201,7 +201,7 @@
   };
 
   /* students */
-  function publicStudent(s) { return pick(s, ['id', 'name', 'username', 'groupId', 'email', 'phone', 'notes', 'initialPassword', 'active', 'createdAt']); }
+  function publicStudent(s) { return pick(s, ['id', 'name', 'username', 'groupId', 'email', 'phone', 'notes', 'initialPassword', 'active', 'createdAt', 'source', 'wantsFull']); }
   api.students = async (ctx, a) => {
     teacher(ctx);
     let list = ctx.store.all('students');
@@ -245,8 +245,22 @@
     return true;
   };
 
+  /* free sign-up student asks for the full course (shown to the teacher in the free group's list) */
+  api.wantFullCourse = async (ctx) => {
+    authed(ctx); if (ctx.user.role !== 'student') return false;
+    const s = ctx.store.get('students', ctx.user.studentId); if (!s) return false;
+    if (!s.wantsFull) { s.wantsFull = ctx.now(); await ctx.store.put('students', s); }
+    return true;
+  };
+
   /* courses */
-  function courseVisible(ctx, c) { return ctx.user.role === 'teacher' || ((c.groupIds || []).includes(ctx.user.groupId) && c.status !== 'draft'); }
+  /* Free (Instagram sign-up) students: only courses marked free are open to them, whatever groups a course lists. */
+  function isFreeStudent(ctx) { if (!ctx.user || ctx.user.role !== 'student') return false; const g = ctx.store.get('groups', ctx.user.groupId); return !!(g && g.free); }
+  function courseVisible(ctx, c) {
+    if (ctx.user.role === 'teacher') return true;
+    if (isFreeStudent(ctx) && !c.free) return false;
+    return (c.groupIds || []).includes(ctx.user.groupId) && c.status !== 'draft';
+  }
   api.courses = async (ctx) => {
     authed(ctx);
     return ctx.store.all('courses').filter(c => courseVisible(ctx, c)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
@@ -837,7 +851,7 @@
   api.materials = async (ctx, a) => {
     authed(ctx);
     let list = ctx.store.all('materials');
-    if (ctx.user.role === 'student') list = list.filter(m => m.published !== false && (!m.courseId || courseVisible(ctx, ctx.store.get('courses', m.courseId) || { groupIds: [] })));
+    if (ctx.user.role === 'student') list = list.filter(m => m.published !== false && ((!m.courseId && !isFreeStudent(ctx)) || courseVisible(ctx, ctx.store.get('courses', m.courseId) || { groupIds: [] })));
     if (a && a.courseId) list = list.filter(m => m.courseId === a.courseId);
     return list.sort((x, y) => (x.week || 0) - (y.week || 0) || String(y.createdAt).localeCompare(String(x.createdAt)));
   };
@@ -854,7 +868,7 @@
   api.games = async (ctx, a) => {
     authed(ctx);
     let list = ctx.store.all('games');
-    if (ctx.user.role === 'student') list = list.filter(g => g.published && (!g.courseId || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
+    if (ctx.user.role === 'student') list = list.filter(g => g.published && ((!g.courseId && !isFreeStudent(ctx)) || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
     if (a && a.courseId) list = list.filter(g => g.courseId === a.courseId);
     if (ctx.user.role === 'student') { // the student's own best score and number of plays on each game
       const mine = ctx.store.all('gameResults').filter(r => r.studentId === ctx.user.studentId);
@@ -879,6 +893,7 @@
     authed(ctx);
     const g = ctx.store.get('games', a.gameId); if (!g) return false;
     if (ctx.user.role !== 'student') return { saved: false };
+    if (g.courseId ? !courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] }) : isFreeStudent(ctx)) return { saved: false };
     const st = ctx.store.get('students', ctx.user.studentId);
     const total = clamp(a.total, 0, 200), score = clamp(a.score, 0, total || 200);
     const prev = ctx.store.all('gameResults').filter(r => r.gameId === g.id && r.studentId === ctx.user.studentId);
@@ -978,9 +993,10 @@
     }
     const studs = ctx.store.all('students').filter(s => s.active !== false && (!groupId || s.groupId === groupId));
     const ids = new Set(studs.map(s => s.id));
-    const games = ctx.store.all('games').filter(g => (!courseId || g.courseId === courseId) && (week == null || Number(g.week) === week) && (isT || g.published));
+    const seen = (cid) => isT || (cid ? (() => { const c = ctx.store.get('courses', cid); return !!c && courseVisible(ctx, c); })() : !isFreeStudent(ctx));
+    const games = ctx.store.all('games').filter(g => (!courseId || g.courseId === courseId) && (week == null || Number(g.week) === week) && (isT || g.published) && seen(g.courseId));
     const gIds = new Set(games.map(g => g.id));
-    const tasks = ctx.store.all('assignments').filter(x => x.published && (!courseId || x.courseId === courseId) && (week == null || Number(x.week) === week));
+    const tasks = ctx.store.all('assignments').filter(x => x.published && (!courseId || x.courseId === courseId) && (week == null || Number(x.week) === week) && seen(x.courseId));
     const tIds = new Set(tasks.map(x => x.id));
     const res = ctx.store.all('gameResults').filter(r => ids.has(r.studentId) && gIds.has(r.gameId) && (!since || String(r.at) >= since));
     const subs = ctx.store.all('submissions').filter(s => ids.has(s.studentId) && tIds.has(s.assignmentId) && (!since || String(s.submittedAt) >= since));
@@ -1031,8 +1047,14 @@
   };
 
   /* AI assistant chat (teacher: materials; student: explanations only) */
+  const FREE_AI_PER_DAY = 10;
   api.aiChat = async (ctx, a) => {
     authed(ctx);
+    if (isFreeStudent(ctx)) { // public sign-ups share the free AI limit with the class: a small daily cap each
+      const id = 'ai_' + ctx.user.studentId + '_' + today(); const u = ctx.store.get('aiUse', id) || { id, n: 0 };
+      if (u.n >= FREE_AI_PER_DAY) throw err('Bugungi bepul AI savollar soni tugadi (' + FREE_AI_PER_DAY + ' ta). Ertaga yana so‘rang!');
+      u.n++; await ctx.store.put('aiUse', u);
+    }
     const history = (a.messages || []).slice(-12).map(m => (m.role === 'user' ? 'USER: ' : 'ASSISTANT: ') + m.content).join('\n\n');
     let sys;
     if (ctx.user.role === 'teacher') sys = AI_SYSTEM + ' You are the teaching assistant inside the Julia Polyglot learning platform. Produce ready-to-use materials (exercises with answer keys, worksheets, games, activity ideas). Use plain text with clear headings and numbered items; no markdown tables.';
@@ -1096,7 +1118,7 @@
     authed(ctx);
     const sid = ctx.user.role === 'teacher' ? a.studentId : ctx.user.studentId;
     const s = ctx.store.get('students', sid); if (!s) throw err('Student not found');
-    const courses = ctx.store.all('courses').filter(c => (c.groupIds || []).includes(s.groupId) && (ctx.user.role === 'teacher' || c.status !== 'draft'));
+    const courses = ctx.store.all('courses').filter(c => (c.groupIds || []).includes(s.groupId) && (ctx.user.role === 'teacher' || courseVisible(ctx, c)));
     const subs = (await api.submissions(ctx, {})).filter(x => x.studentId === sid);
     return {
       student: publicStudent(s), group: ctx.store.get('groups', s.groupId),

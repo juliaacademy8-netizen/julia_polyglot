@@ -312,3 +312,15 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 @keyframes cel-in { from { opacity: 0; } }
 @keyframes cel-pop { from { transform: scale(.7); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .celebrate, .celebrate-card { animation: none; } }
+
+/* onboarding tour for free sign-ups (public/tour.js) */
+#tour { position: fixed; inset: 0; z-index: 1000; }
+#tour .tour-dim { position: absolute; inset: 0; background: rgba(10, 18, 30, .55); }
+#tour .tour-spot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(10, 18, 30, .55); outline: 3px solid #fff; transition: all .2s; pointer-events: none; }
+#tour .tour-card { position: fixed; background: #fff; color: var(--ink, #132238); border-radius: 16px; padding: 16px 18px; box-shadow: 0 16px 40px rgba(0, 0, 0, .25); }
+#tour .tour-card h3 { margin: 4px 0 6px; font-size: 19px; color: var(--brand, #1D4A86); }
+#tour .tour-card p { margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
+#tour .tour-n { font-size: 12px; color: var(--muted, #5B6B80); font-weight: 600; }
+#tour .tour-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#tour .tour-btns .grow { flex: 1; }
+.free-banner { border: 2px solid var(--brand); background: var(--brand-soft, #EAF1FA); }

@@ -76,6 +76,14 @@ async function main() {
     if (r.changed) console.log('A1 grading upgraded: ' + r.changed + ' changes');
   } catch (e) { console.error('A1 grading upgrade failed:', e.message); }
 
+  // Free starter course + free group for Instagram sign-ups (/bepul). Only free students see it; they see nothing else.
+  try {
+    const r = await require('../shared/free-course.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
+    if (r.tasks || r.games) console.log('Free course: ' + r.tasks + ' tasks, ' + r.games + ' games added/updated');
+  } catch (e) { console.error('Free course seed failed:', e.message); }
+  const freeSignup = require('./free-signup');
+  freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
+
   app.get('/api/status', (req, res) => {
     res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
   });
@@ -94,12 +102,14 @@ async function main() {
     const ip = req.ip || 'x';
     const username = String((req.body || {}).username || '').toLowerCase().replace(/\s+/g, '').replace(/[’'`ʻʼ‘]/g, '');
     const password = String((req.body || {}).password || '').trim();
-    if (tooMany('ip:' + ip, 300) || tooMany('u:' + username, 10)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
+    // Free sign-ups log in with their phone number or Telegram name, typed in any format (+998 90 123-45-67, @name).
+    const ckey = freeSignup.contactKey((req.body || {}).username);
+    if (tooMany('ip:' + ip, 300) || tooMany('u:' + username, 10) || (ckey && tooMany('u:' + ckey, 10))) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
     const t = db.store.get('auth', 'teacher');
     if (t && t.username === username && await bcrypt.compare(password, t.pwHash)) { setSession(res, { role: 'teacher', id: 'teacher' }); return res.json({ role: 'teacher' }); }
-    const s = db.store.all('students').find(x => String(x.username).toLowerCase() === username);
+    const s = db.store.all('students').find(x => String(x.username).toLowerCase() === username) || (ckey ? db.store.all('students').find(x => x.free && String(x.username).toLowerCase() === ckey) : null);
     if (s && s.active !== false && s.pwHash && await bcrypt.compare(password, s.pwHash)) { setSession(res, { role: 'student', studentId: s.id }); return res.json({ role: 'student' }); }
-    failed('ip:' + ip); failed('u:' + username);
+    failed('ip:' + ip); failed('u:' + username); if (ckey && ckey !== username) failed('u:' + ckey);
     res.status(401).json({ error: 'Wrong login or password' });
   });
 

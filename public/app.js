@@ -129,11 +129,12 @@
   };
   App.renderLogin = function () {
     $('#app').innerHTML = authShell('<form id="f"><div><h2>' + esc(t('Log in')) + '</h2><p class="muted small" style="margin-top:4px">' + esc(t('Students: use the login and password your teacher gave you.')) + '</p></div>' +
-      '<label class="f">' + esc(t('Login')) + '<input class="i" name="username" required autocomplete="username" autocapitalize="off"></label>' +
+      '<label class="f">' + esc(t('Login')) + '<input class="i" name="username" required autocomplete="username" autocapitalize="off"><span class="tiny muted">' + esc(t('Free course: your phone number or Telegram name')) + '</span></label>' +
       '<label class="f">' + esc(t('Password')) + '<input class="i" type="password" name="password" required autocomplete="current-password"></label>' +
       (new URLSearchParams(location.search).get('checkin') || new URLSearchParams(location.search).get('gq') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
+      '<a class="btn lg" href="/bepul" style="text-align:center">🎁 Bepul darslar — ro‘yxatdan o‘tish</a>' +
       '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a></form>');
     bindLangPicker();
     $('#f').onsubmit = async (e) => {
@@ -244,7 +245,8 @@
     el.innerHTML = App.head(t('Groups & students'), t('Each student gets a personal login and password.'), '<button class="btn primary" id="newg">' + icon('plus') + esc(t('New group')) + '</button>') +
       (!groups.length ? App.empty(t('No groups yet'), t('Create your first group, for example 26K-02 Law.'), '<button class="btn primary" id="newg2">' + esc(t('Create a group')) + '</button>') :
         '<div class="grid-2" style="grid-template-columns:minmax(0,300px) minmax(0,1fr)"><div class="stack-sm">' + groups.map(x => '<div class="card click" data-g="' + x.id + '" style="padding:12px;' + (x.id === gid ? 'border-color:var(--brand);background:var(--brand-soft)' : '') + '"><div class="row between"><b>' + esc(x.name) + '</b><span class="pill num">' + x.count + '</span></div>' + (x.faculty || x.schedule ? '<div class="tiny muted">' + esc([x.faculty, x.schedule, x.room].filter(Boolean).join(' · ')) + '</div>' : '') + '</div>').join('') + '</div>' +
-        '<div class="card stack"><div class="row between"><div><h2>' + esc(g.name) + '</h2><p class="muted small">' + esc([g.faculty, g.schedule, g.room].filter(Boolean).join(' · ')) + '</p></div><div class="row"><button class="btn sm" id="editg">' + icon('edit') + esc(t('Edit group')) + '</button><button class="btn sm" id="cards">' + icon('down') + esc(t('Login cards (PDF)')) + '</button></div></div>' +
+        '<div class="card stack"><div class="row between"><div><h2>' + esc(g.name) + '</h2><p class="muted small">' + esc([g.faculty, g.schedule, g.room].filter(Boolean).join(' · ')) + '</p></div><div class="row"><button class="btn sm" id="editg">' + icon('edit') + esc(t('Edit group')) + '</button>' + (g.free ? '<a class="btn sm primary" href="/bepul/royxat.csv">' + icon('down') + 'Excel: bepul kursga yozilganlar</a>' : '<button class="btn sm" id="cards">' + icon('down') + esc(t('Login cards (PDF)')) + '</button>') + '</div></div>' +
+        (g.free ? '<div class="notice small">Bu guruhga odamlar o‘zlari yoziladi: <b>' + esc(location.origin) + '/bepul</b>. Ular faqat «Bepul start» kursini ko‘radi, boshqa kurslar yopiq. Login = telefon / Telegram, parolni o‘zlari tanlagan.</div>' : '') +
         '<div class="row"><button class="btn primary sm" id="adds">' + icon('plus') + esc(t('Add student')) + '</button><button class="btn sm" id="bulk">' + icon('users') + esc(t('Add a list of students')) + '</button></div>' +
         (students.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>' + esc(t('Name')) + '</th><th>' + esc(t('Login')) + '</th><th class="hide-sm">' + esc(t('First password')) + '</th><th></th></tr></thead><tbody>' +
           students.map(s => '<tr><td><a href="#" data-stu="' + s.id + '">' + esc(s.name) + '</a>' + (s.active === false ? ' <span class="pill bad">' + esc(t('Blocked')) + '</span>' : '') + '</td><td class="num">' + esc(s.username) + '</td><td class="num hide-sm">' + (s.initialPassword ? esc(s.initialPassword) : '<span class="faint">' + esc(t('changed by student')) + '</span>') + '</td><td class="n"><button class="btn sm ghost" data-ed="' + s.id + '" aria-label="' + esc(t('Edit')) + '">' + icon('edit') + '</button></td></tr>').join('') + '</tbody></table></div>'
@@ -261,7 +263,7 @@
     });
     $$('[data-ed]', el).forEach(b => b.onclick = () => studentModal(students.find(s => s.id === b.dataset.ed), groups, gid));
     $$('[data-stu]', el).forEach(a => a.onclick = (e) => { e.preventDefault(); App.go('analytics', { studentId: a.dataset.stu }); });
-    $('#cards').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportPdf('Logins_' + g.name, t('Student logins') + ' — ' + g.name, (Platform.loginUrl ? Platform.loginUrl() + '  ·  ' : '') + t('Change the password after the first login.'),
+    if ($('#cards')) $('#cards').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportPdf('Logins_' + g.name, t('Student logins') + ' — ' + g.name, (Platform.loginUrl ? Platform.loginUrl() + '  ·  ' : '') + t('Change the password after the first login.'),
       [{ head: ['#', t('Name'), t('Login'), t('Password')], body: students.map((s, i) => [String(i + 1), s.name, s.username, s.initialPassword || '(' + t('changed by student') + ')']) }]));
   };
   function groupModal(g) {
