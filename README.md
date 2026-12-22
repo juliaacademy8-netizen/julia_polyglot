@@ -43,5 +43,5 @@ Instagram link: `/speaking?from=instagram` (source is saved).
 
 ## HSK 1 — free public Chinese lessons
 Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/hsk1-course.js` (3 lessons). Same sign-up as `/speaking`; Chinese progress and waitlist are kept in `lead.hsk1`; the teacher sees both at `/speaking/leads`.
-Add a lesson video by putting a YouTube link into `video`. Audio is computer-made (`tools/gen-hsk1-audio.py`); replace any `public/hsk1/audio/<id>.mp3` with a real recording to use it.
+Add a lesson video by putting a YouTube link into `video`. Audio: native speakers from Audio-CMN (CC BY-SA 4.0, 2015: Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez), in `public/hsk1/native/<id>.mp3`; only ids listed in `AUDIO` (shared/hsk1-course.js) get a play button.
 Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?from=instagram`.
