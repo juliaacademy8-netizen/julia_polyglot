@@ -11,6 +11,7 @@
       (done ? '<button class="btn sm" data-a="play">' + icon('sound') + esc(t('Listen')) + '</button>' : '') + '<button class="btn sm ' + (done ? '' : 'primary') + '" data-a="rec">' + esc(done ? t('Record again') : t('Record')) + '</button><button class="btn sm primary" data-a="save" hidden>' + esc(t('Save')) + '</button></div></div>';
     const block = (title, list, done, open) => '<details class="voice-b" ' + (open ? 'open' : '') + '><summary><h2>' + esc(title) + ' (' + list.length + ')</h2></summary><div class="stack-sm">' + list.map(x => row(x, done)).join('') + '</div></details>';
     el.innerHTML = App.head(t('My voice'), t('Read a text aloud and save it. Students hear your voice at once.')) +
+      '<p class="small" style="margin-bottom:14px"><a href="/ovozlar.html" target="_blank" rel="noopener">' + esc(t('Who reads the words')) + '</a></p>' +
       (todo.length ? block(t('Not recorded yet (device voice)'), todo, false, true) : '<div class="notice">' + esc(t('Every text has a real voice.')) + '</div>') +
       (mine.length ? block(t('Your recordings'), mine, true, !todo.length) : '') + block(t('Read by native speakers'), words, true, false);
     let rec = null;

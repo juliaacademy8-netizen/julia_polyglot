@@ -45,7 +45,7 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 `api.freePath` (shared/core.js) + `public/path.js`: lessons open one by one, XP, stars, day streak, awards. HSK 1 has the same idea in `public/hsk1.js`.
 
 ## Voices
-`UI.speak` plays, in this order: Julia's own recording (page "My voice", collection `voice`), a recording from `public/voice/en`, then the device voice.
+`UI.speak` plays, in this order: Julia's own recording (page "My voice", collection `voice`), a woman native speaker's recording on Wikimedia Commons (`public/voice/en/index.json`, credits in `public/ovozlar.html`), then the device voice.
 
 ## HSK 1 — free public Chinese lessons
 Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/hsk1-course.js` (3 lessons). Same sign-up as `/speaking`; Chinese progress and waitlist are kept in `lead.hsk1`; the teacher sees both at `/speaking/leads`.

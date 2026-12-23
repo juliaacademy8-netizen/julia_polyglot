@@ -1,6 +1,7 @@
 /* Interface translations. Key = English text; [Uzbek, Russian]. English is the default and the teaching language. */
 window.I18N = (function () {
   const L = {
+    "Who reads the words": ["Inglizcha so‘zlarni kim o‘qigan", "Кто озвучил слова"],
     "My voice": ["Ovozim", "Мой голос"],
     "Open the page": ["Sahifani ochish", "Открыть страницу"],
     "Free courses open to everyone": ["Hammaga ochiq bepul kurslar", "Бесплатные курсы, открытые для всех"],
