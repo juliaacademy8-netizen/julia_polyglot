@@ -47,20 +47,24 @@
       point(ok) { total++; if (ok) score++; setScore(); live(); },
       setTotal(n) { total = n; setScore(); }, add(n) { score += n; setScore(); },
       finish(extra) {
-        try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        UI.hush();
         box.innerHTML = '<div class="empty" style="background:var(--card)"><div class="timer">' + (total ? Math.round(score / total * 100) + '%' : '★') + '</div><h3>' + esc(total ? t('You scored {s} out of {n}', { s: score, n: total }) : t('Well done!')) + '</h3>' + (extra || '') + '<button class="btn primary" id="again">' + esc(t('Play again')) + '</button></div>';
         $('#again', box).onclick = start;
         if (!game.id || !App.me || App.me.role !== 'student') return;
         const note = document.createElement('p'); note.className = 'pts-note'; note.textContent = t('Saving your points…'); $('#again', box).before(note);
-        App.call('gameResult', { gameId: game.id, score, total: total || score })
-          .then(r => { note.innerHTML = r && r.saved ? '⭐ <b>+' + esc(r.points) + ' ' + esc(t('points')) + '</b> · ' + esc(t('saved for {name}', { name: App.me.name || '' })) + '<br><span class="tiny muted">' + esc(t('Your best in this game: {b} · plays: {n}', { b: r.best, n: r.attempts })) + '</span>' : ''; })
+        const free = App.isFree && App.isFree();
+        (free && !App.path ? App.call('freePath').then(p => { App.path = p; }) : Promise.resolve())
+          .then(() => App.call('gameResult', { gameId: game.id, score, total: total || score }))
+          .then(async r => {
+            if (free && r && r.saved) { const g = await App.freeGain(); if (g) { note.textContent = g.xp > 0 ? '⭐ +' + g.xp + ' ball' : 'Eng yaxshi natijangiz saqlangan. Yaxshilasangiz, yana ball olasiz.'; if (g.badges.length) UI.celebrate({ emoji: g.badges[0][0], title: 'Yangi mukofot!', lines: g.badges.map(b => b[1]) }); } return; }
+            note.innerHTML = r && r.saved ? '⭐ <b>+' + esc(r.points) + ' ' + esc(t('points')) + '</b> · ' + esc(t('saved for {name}', { name: App.me.name || '' })) + '<br><span class="tiny muted">' + esc(t('Your best in this game: {b} · plays: {n}', { b: r.best, n: r.attempts })) + '</span>' : ''; })
           .catch(() => { note.className = 'pts-note bad'; note.textContent = t('Points were not saved: no internet. Play again when you are online.'); });
       }
     };
     function start() { score = 0; total = 0; setScore(); api.items = shuffle((game.items || []).filter(i => i.q)); if (Number(game.perPlay) > 0) api.items = api.items.slice(0, Number(game.perPlay)); live(); if (!api.items.length) { box.innerHTML = App.empty(t('This game has no items yet')); return; } ENGINES[game.type](api); }
     $('#grst', host).onclick = start;
     $('#gpres', host).onclick = () => { present = !present; stage.classList.toggle('present', present); $('#gpres', host).innerHTML = present ? icon('x') + esc(t('Exit full screen')) : icon('expand') + esc(t('Full screen')); };
-    if ($('#gx', host)) $('#gx', host).onclick = () => { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } onExit(); };
+    if ($('#gx', host)) $('#gx', host).onclick = () => { UI.hush(); onExit(); };
     start();
   };
 

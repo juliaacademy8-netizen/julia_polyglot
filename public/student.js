@@ -30,9 +30,12 @@
   }
 
   V.home = async function (el) {
+    if (App.isFree()) { // free sign-ups: the lesson path (public/path.js)
+      try { if (!localStorage.getItem('irmm.lang')) { UI.setLang('uz'); return App.render(); } } catch (e) { /* storage blocked */ }
+      if (await App.freeHome(el)) { if (window.Tour && Tour.shouldAutoStart()) setTimeout(() => Tour.start(), 400); return; }
+    }
     const d = await App.call('dashboard');
     el.innerHTML = App.head(t('Hello, {name}!', { name: App.me.name.split(' ').slice(-1)[0] }), (App.me.group ? App.me.group.name + ' · ' : '') + UI.fmtDate(new Date())) +
-      freeBanner(d) +
       '<div class="kpis">' + App.kpi(t('Tasks to do'), d.todo.length, t('{n} of {m} done', { n: d.done, m: d.total })) + App.kpi(t('Attendance'), UI.pct(d.attendance.pct), t('{p} present · {a} absent', { p: d.attendance.P, a: d.attendance.A })) +
       d.grades.map(g => App.kpi(g.course, UI.n1(g.g.final) + ' / ' + (g.g.total || 100), g.g.letter + ' · ' + t('Joriy') + ' ' + UI.n1(g.g.parts.joriy.got) + '/' + g.g.parts.joriy.max + (g.g.parts.midterm.max ? ' · Midterm ' + UI.n1(g.g.parts.midterm.got) + '/' + g.g.parts.midterm.max : '') + (g.g.parts.final.max ? ' · Final ' + UI.n1(g.g.parts.final.got) + '/' + g.g.parts.final.max : ''))).join('') + '</div>' +
       d.grades.filter(g => g.g.units && g.g.units.total).map(g => '<div class="card progress-card" style="margin-top:16px"><div class="row between"><h2>' + esc(t('My progress')) + ' — ' + esc(g.course) + '</h2><b>' + esc(t('Units finished: {d} of {n}', { d: g.g.units.done, n: g.g.units.total })) + '</b></div>' +
@@ -46,28 +49,7 @@
     $$('[data-go]', el).forEach(b => b.onclick = () => App.go(b.dataset.go));
     $$('[data-task]', el).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
     $$('[data-course]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: b.dataset.course }));
-    if (isFree()) {
-      try { if (!localStorage.getItem('irmm.lang')) { UI.setLang('uz'); return App.render(); } } catch (e) { /* storage blocked */ }
-      $('#freeGo').onclick = () => App.go(d.todo.length ? 'dotask' : 'mycourses', d.todo.length ? { id: d.todo[0].id } : {});
-      $('#freeTour').onclick = () => window.Tour && Tour.start();
-      if ($('#freeFull')) $('#freeFull').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('wantFullCourse'); App.me.student.wantsFull = true; UI.toast('Rahmat! Julia ustoz siz bilan bog‘lanadi. 🙌'); App.render(); });
-      if (window.Tour && Tour.shouldAutoStart()) setTimeout(() => Tour.start(), 400);
-    }
   };
-  /* Free sign-ups (Instagram): a banner with progress, the tour and the full-course request. */
-  function isFree() { return !!(App.me.group && App.me.group.free); }
-  function freeBanner(d) {
-    if (!isFree()) return '';
-    const pct = d.total ? Math.round(d.done / d.total * 100) : 0;
-    const want = App.me.student && App.me.student.wantsFull;
-    return '<div class="card free-banner stack-sm" style="margin-bottom:16px"><div class="row between"><h2>🎁 Bepul kurs: 5 ta dars</h2><b>' + d.done + ' / ' + d.total + ' vazifa</b></div>' +
-      '<div class="celebrate-bar"><i style="width:' + Math.max(3, pct) + '%"></i></div>' +
-      '<p class="small">' + esc(d.done >= d.total && d.total ? 'Barakalla! Hamma bepul darslarni tugatdingiz. Endi to‘liq A1 kursga o‘ting! 🏆' : 'Har darsda: so‘zlar (🔊), qoida, o‘qish, test va o‘yinlar. Kuniga bitta dars — bir haftada tugatasiz!') + '</p>' +
-      '<div class="row"><button class="btn primary" id="freeGo">' + icon('play') + esc(d.todo.length ? 'Davom ettirish' : 'Darslarni ochish') + '</button>' +
-      '<button class="btn" id="freeTour">' + icon('spark') + 'Yo‘riqnoma</button>' +
-      (want ? '<span class="pill good">✓ To‘liq kursga so‘rov yuborildi</span>' : '<button class="btn" id="freeFull">' + icon('star') + 'To‘liq kursga yozilaman</button>') + '</div></div>';
-  }
-
   V.mycourses = async function (el) {
     const courses = await App.call('courses');
     if (!courses.length) { el.innerHTML = App.head(t('My courses')) + App.empty(t('You are not in a course yet.')); return; }
@@ -75,11 +57,12 @@
     const [{ course: c, weeks }, mats, tasks, games] = await Promise.all([App.call('course', { id: cid }), App.call('materials', { courseId: cid }), App.call('assignments', { courseId: cid }), App.call('games', { courseId: cid })]);
     el.innerHTML = App.head(c.name, [c.level, c.description].filter(Boolean).join(' · ')) +
       (courses.length > 1 ? '<div class="row" style="margin-bottom:12px"><label class="f">' + esc(t('Course')) + App.courseSelect(courses, cid) + '</label></div>' : '') +
-      (weeks.length ? '<div class="stack-sm">' + weeks.map(w => '<div class="week" data-w="' + w.id + '"><div class="week-head"><div class="week-n ' + (w.exam && w.exam !== 'none' ? 'exam' : '') + '">' + w.n + '</div><div class="grow"><b>' + esc(w.title) + '</b><div class="tiny muted">' + esc(w.grammar || '') + '</div></div>' +
+      (weeks.length ? '<div class="stack-sm">' + weeks.map(w => w.locked ? '<div class="week"><div class="week-head" style="cursor:default"><div class="week-n">🔒</div><div class="grow"><b>' + esc(w.title) + '</b><div class="tiny muted">' + (w.n - 1) + '-darsni tugatsangiz ochiladi</div></div></div></div>' : '<div class="week" data-w="' + w.id + '"><div class="week-head"><div class="week-n ' + (w.exam && w.exam !== 'none' ? 'exam' : '') + '">' + w.n + '</div><div class="grow"><b>' + esc(w.title) + '</b><div class="tiny muted">' + esc(w.grammar || '') + '</div></div>' +
         '<span class="tiny muted">' + esc(t('{n} tasks', { n: tasks.filter(a => Number(a.week) === w.n).length })) + '</span></div></div>').join('') + '</div>'
         : App.empty(t('No weeks published yet'), t('Your teacher will publish the weekly lessons here.')));
     if ($('[name=courseId]', el)) $('[name=courseId]', el).onchange = (e) => App.go('mycourses', { courseId: e.target.value });
-    $$('.week', el).forEach(wEl => wEl.querySelector('.week-head').onclick = () => {
+    const goWeek = App.params.week; if (goWeek) setTimeout(() => { const w = weeks.find(x => x.n === goWeek && !x.locked), h = w && $('.week[data-w="' + w.id + '"] .week-head', el); if (h && !h.parentNode.querySelector('.week-body')) { h.click(); h.scrollIntoView({ block: 'start' }); } }, 60);
+    $$('.week[data-w]', el).forEach(wEl => wEl.querySelector('.week-head').onclick = () => {
       const open = wEl.querySelector('.week-body'); if (open) { open.remove(); return; }
       const w = weeks.find(x => x.id === wEl.dataset.w);
       const wt = tasks.filter(a => Number(a.week) === w.n); const wg = games.filter(g => Number(g.week) === w.n);
@@ -210,9 +193,10 @@
         const file = $('#tfile') && $('#tfile').files[0];
         if (file) { const up = await Platform.upload(file); payload.fileUrl = up.url; payload.fileName = up.name; }
         else if (s && s.fileUrl) { payload.fileUrl = s.fileUrl; payload.fileName = s.fileName; }
+        if (App.isFree() && !App.path) App.path = await App.call('freePath');
         const r = await App.call('submit', payload);
         App.go('dotask', { id: a.id });
-        celebrate(r);
+        if (!(App.isFree() && await App.freeCelebrate(r))) celebrate(r);
       }, t('Sending…'));
     };
   };

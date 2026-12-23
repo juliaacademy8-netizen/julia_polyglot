@@ -35,11 +35,17 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 ## A1 English — IUSI course
 `shared/a1-course.js` (built by `tools/gen-a1.js`) holds a ready 16-week A1 course. Teacher: Courses → "Add the ready A1 course (IUSI)".
 
-## Speaking A1 — free public mini-course
-Public page: `/speaking` (no login). 20-lesson outline, lessons 1–3 free (`shared/speaking-course.js`).
-Visitors sign up with name + phone/Telegram, do the lessons, record speaking and get AI feedback (needs `GROQ_API_KEY`), and can join the waitlist for the full course.
-Teacher: `/speaking/leads` shows everyone who signed up (CSV download). Add a lesson video by putting a YouTube link into `video` for that lesson.
-Instagram link: `/speaking?from=instagram` (source is saved).
+## Who sees what
+- `/` for visitors: the two open courses (`public/kurslar.html`). Login: `/kirish`. Logged-in people get their own pages at `/`.
+- Open to everyone: `/hsk1` (Chinese) and `/bepul` (English). `/speaking` is closed and redirects to `/kurslar`; its sign-up list stays at `/speaking/leads` (teacher only).
+- The IUSI course is visible only to students of the groups ticked in the course. Course and exam files in `shared/` are not served (allow-list `OPEN_SHARED` in `server/index.js`).
+- Course status `archived` = removed: hidden everywhere, can be restored on the Courses page.
+
+## Free course path and rewards
+`api.freePath` (shared/core.js) + `public/path.js`: lessons open one by one, XP, stars, day streak, awards. HSK 1 has the same idea in `public/hsk1.js`.
+
+## Voices
+`UI.speak` plays, in this order: Julia's own recording (page "My voice", collection `voice`), a recording from `public/voice/en`, then the device voice.
 
 ## HSK 1 — free public Chinese lessons
 Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/hsk1-course.js` (3 lessons). Same sign-up as `/speaking`; Chinese progress and waitlist are kept in `lead.hsk1`; the teacher sees both at `/speaking/leads`.

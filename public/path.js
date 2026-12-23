@@ -1,0 +1,81 @@
+/* Free course as a path (free sign-ups only): lessons open one by one, XP, stars, awards.
+ * Data: api.freePath in shared/core.js. Uzbek only, like the rest of the free course. */
+(function () {
+  'use strict';
+  const { esc, icon, $, $$ } = UI;
+  const V = App.views;
+  App.isFree = () => !!(App.me && App.me.role === 'student' && App.me.group && App.me.group.free);
+
+  const BADGES = {
+    first: ['🚀', 'Birinchi qadam', '1-darsni tugating'],
+    perfect: ['🎯', 'Xatosiz', 'Bitta testni 100% yeching'],
+    player: ['🎮', 'O‘yinchi', '5 xil o‘yin o‘ynang'],
+    half: ['⛰️', 'Yarim yo‘l', '3 ta darsni tugating'],
+    streak: ['🔥', '3 kun ketma-ket', '3 kun uzluksiz shug‘ullaning'],
+    champion: ['🏆', 'Chempion', 'Hamma darslarni tugating']
+  };
+  const stars = (n) => '<span class="stars" role="img" aria-label="3 yulduzdan ' + n + ' tasi">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '">★</i>').join('') + '</span>';
+  const short = (s) => String(s).replace(/^(Dars \d+|Mini test)\s*[·:]\s*/, '');
+
+  // The next thing to do: the first open task, then a new game of the last finished lesson.
+  function nextStep(p) {
+    for (const l of p.lessons) { if (!l.open || l.done) continue; const x = l.tasks.find(y => !y.done); return { l, x }; }
+    return null;
+  }
+  function openStep(p, s) {
+    if (!s) return App.go('games');
+    if (s.l.tasks.some(x => x.done) && s.x) return App.go('dotask', { id: s.x.id });
+    App.go('mycourses', { courseId: p.courseId, week: s.l.n });
+  }
+
+  function lessonHtml(l, cur, last) {
+    const state = l.done ? 'done' : !l.open ? 'lock' : cur ? 'cur' : 'open';
+    const row = (x, go, ic) => '<button class="step ' + (x.done ? 'ok' : '') + '" data-' + go + '="' + x.id + '">' + icon(x.done ? 'check' : ic) + '<span>' + esc(short(x.title)) + '</span>' + (x.pct != null ? '<b class="num">' + Math.round(x.pct * 100) + '%</b>' : '') + '</button>';
+    return '<li class="lesson ' + state + '"><div class="dot" aria-hidden="true">' + (l.done ? '✓' : l.open ? l.n : '🔒') + '</div><div class="lesson-b"><div class="row between"><h3>' + esc(l.n + '. ' + l.title) + '</h3>' + (l.done ? stars(l.stars) : '') + '</div>' +
+      (!l.open ? '<p class="small muted">' + (l.n - 1) + '-darsni tugatsangiz ochiladi</p>'
+        : '<div class="steps"><button class="step" data-lesson="' + l.n + '">' + icon('book') + '<span>Darsni o‘qish va tinglash</span></button>' + l.tasks.map(x => row(x, 'task', 'task')).join('') + l.games.map(x => row(x, 'play', 'game')).join('') + '</div>' +
+          (l.done ? '' : '<p class="small muted">Testlarni topshiring: +50 ball' + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
+  }
+
+  App.freeHome = async function (el) {
+    const p = await App.call('freePath'); if (!p) return false;
+    App.path = p;
+    const s = nextStep(p), want = App.me.student && App.me.student.wantsFull, name = App.me.name.split(' ')[0];
+    const finished = p.total > 0 && p.done === p.total;
+    el.innerHTML = '<section class="path-top"><div class="grow"><h1>' + esc(finished ? 'Barakalla, ' + name + '!' : p.xp ? 'Davom etamiz, ' + name + '!' : 'Salom, ' + name + '!') + '</h1>' +
+      '<p>' + esc(finished ? 'Hamma bepul darslarni tugatdingiz.' : s ? s.l.n + '-dars: ' + s.l.title : '') + '</p>' +
+      '<div class="path-bar" role="img" aria-label="' + p.total + ' darsdan ' + p.done + ' tasi tugadi"><i style="width:' + (p.total ? p.done / p.total * 100 : 0) + '%"></i></div>' +
+      '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
+      '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
+      '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
+      '<aside class="stack"><section><h2>Mukofotlarim</h2><ul class="awards">' + p.badges.map(b => { const x = BADGES[b.id]; return '<li class="' + (b.got ? 'got' : '') + '"><span aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><small>' + esc(b.got ? 'Olindi' : x[2]) + '</small></div></li>'; }).join('') + '</ul></section>' +
+      '<section class="card stack-sm"><h2>To‘liq A1 kurs</h2><p class="small">Bepul darslar yoqdimi? So‘rov qoldiring, Julia ustoz siz bilan bog‘lanadi.</p>' +
+      (want ? '<span class="pill good">✓ So‘rov yuborildi</span>' : '<button class="btn primary" id="freeFull">To‘liq kursga yozilaman</button>') + '</section></aside></div>';
+    $('#freeGo').onclick = () => finished ? App.go('games') : openStep(p, s);
+    $('#freeTour').onclick = () => window.Tour && Tour.start();
+    if ($('#freeFull')) $('#freeFull').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('wantFullCourse'); App.me.student.wantsFull = true; UI.toast('Rahmat! Julia ustoz siz bilan bog‘lanadi.'); App.render(); });
+    $$('[data-lesson]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: p.courseId, week: Number(b.dataset.lesson) }));
+    $$('[data-task]', el).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
+    $$('[data-play]', el).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
+    return true;
+  };
+
+  // What changed since the last look: points, a finished lesson, new awards.
+  App.freeGain = async function () {
+    const old = App.path, p = await App.call('freePath'); App.path = p; if (!p) return null;
+    const had = (id) => old && (old.badges.find(b => b.id === id) || {}).got;
+    return { p, xp: old ? p.xp - old.xp : 0, lesson: old ? p.lessons.find(l => l.done && !(old.lessons.find(o => o.id === l.id) || {}).done) : null, badges: old ? p.badges.filter(b => b.got && !had(b.id)).map(b => BADGES[b.id]) : [] };
+  };
+  App.freeCelebrate = async function (r) {
+    const g = await App.freeGain(); if (!g) return false;
+    const pct = r.status === 'graded' && r.max ? r.score / r.max : null, s = nextStep(g.p), l = g.lesson;
+    const lines = [];
+    if (g.xp > 0) lines.push('+' + g.xp + ' ball');
+    g.badges.forEach(b => lines.push('Yangi mukofot: ' + b[0] + ' ' + b[1]));
+    if (l && s) lines.push('🔓 ' + s.l.n + '-dars ochildi: ' + s.l.title);
+    UI.celebrate({ emoji: l ? (s ? '🎉' : '🏆') : pct != null && pct < 0.5 ? '💪' : '⭐', title: l ? l.n + '-dars tugadi! ' + '★'.repeat(l.stars) : pct != null && pct < 0.5 ? 'Yaxshi urinish!' : 'Barakalla!',
+      score: pct != null ? 'Natija: ' + UI.n1(r.score) + ' / ' + r.max : '', bar: g.p.total ? g.p.done / g.p.total * 100 : null, lines, fireworks: !!l || g.badges.length > 0,
+      button: !l ? 'Javoblarni ko‘rish' : s ? s.l.n + '-darsga o‘tish' : 'Mukofotlarimni ko‘rish', onClose: () => { if (l) { if (s) openStep(g.p, s); else App.go('home'); } } });
+    return true;
+  };
+})();

@@ -245,6 +245,30 @@
     return true;
   };
 
+  /* Real voices: recordings the teacher makes herself (page "My voice"). key = the text in lower case without the final mark. */
+  const voiceKey = (s) => String(s || '').replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?…]+$/, '').trim();
+  api.voiceClips = async (ctx) => { authed(ctx); const o = {}; ctx.store.all('voice').forEach(v => { o[v.key] = v.url; }); return o; };
+  api.voiceTexts = async (ctx) => {
+    teacher(ctx); const out = new Map(); const st = ctx.store;
+    const add = (text, where) => { const k = voiceKey(text); if (k && /[a-z]/.test(k) && !out.has(k)) out.set(k, { key: k, text: String(text).trim(), where }); };
+    st.all('courses').filter(c => c.status !== 'archived').sort((a, b) => (b.free ? 1 : 0) - (a.free ? 1 : 0)).forEach(c => {
+      st.all('weeks').filter(w => w.courseId === c.id).sort((a, b) => a.n - b.n).forEach(w => {
+        const where = c.name + ' · ' + w.n; const voc = Array.isArray(w.vocabulary) ? w.vocabulary : [];
+        if (w.listening) add(w.listening.script, where);
+        st.all('assignments').filter(x => x.courseId === c.id && Number(x.week) === w.n).forEach(x => add(x.passage, where));
+        if (voc.length > 10) voc.forEach(v => add(String(v).split(' — ')[0], where));
+        st.all('games').filter(g => g.courseId === c.id && Number(g.week) === w.n && (g.type === 'spelling' || g.type === 'listening')).forEach(g => (g.items || []).forEach(i => add(i.q, where)));
+      });
+    });
+    return Array.from(out.values());
+  };
+  api.saveVoice = async (ctx, a) => {
+    teacher(ctx); const key = voiceKey(a.text); if (!key || !/^\/files\/[\w-]+\//.test(String(a.url || ''))) throw err('Recording is missing');
+    const cur = ctx.store.all('voice').find(v => v.key === key);
+    return ctx.store.put('voice', { id: cur ? cur.id : uid('v'), key, url: a.url, at: ctx.now() });
+  };
+  api.removeVoice = async (ctx, a) => { teacher(ctx); const v = ctx.store.all('voice').find(x => x.key === voiceKey(a.text)); if (v) await ctx.store.del('voice', v.id); return true; };
+
   /* free sign-up student asks for the full course (shown to the teacher in the free group's list) */
   api.wantFullCourse = async (ctx) => {
     authed(ctx); if (ctx.user.role !== 'student') return false;
@@ -259,11 +283,52 @@
   function courseVisible(ctx, c) {
     if (ctx.user.role === 'teacher') return true;
     if (isFreeStudent(ctx) && !c.free) return false;
-    return (c.groupIds || []).includes(ctx.user.groupId) && c.status !== 'draft';
+    return (c.groupIds || []).includes(ctx.user.groupId) && c.status !== 'draft' && c.status !== 'archived';
   }
-  api.courses = async (ctx) => {
+  /* Free course as a path: lesson 2 opens when every task of lesson 1 is handed in, and so on.
+   * XP: 10 per correct point in a task, up to 20 for the best result in a game, 50 for a finished lesson.
+   * Stars for a finished lesson: 3 = 90%+, 2 = 70%+, 1 = finished. */
+  const XP = { point: 10, game: 20, lesson: 50 };
+  function freePath(ctx) {
+    if (!isFreeStudent(ctx)) return null;
+    const st = ctx.store, sid = ctx.user.studentId;
+    const c = st.all('courses').find(x => x.free && courseVisible(ctx, x)); if (!c) return null;
+    const subs = st.all('submissions').filter(s => s.studentId === sid), res = st.all('gameResults').filter(r => r.studentId === sid);
+    const tasks = st.all('assignments').filter(x => x.courseId === c.id && x.published), games = st.all('games').filter(x => x.courseId === c.id && x.published);
+    let open = true, xp = 0, perfect = false; const played = new Set();
+    const lessons = st.all('weeks').filter(w => w.courseId === c.id && w.published).sort((a, b) => a.n - b.n).map(w => {
+      const ts = tasks.filter(x => Number(x.week) === w.n).sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt))).map(x => {
+        const s = subs.find(m => m.assignmentId === x.id); const pct = s && s.status === 'graded' && s.max ? s.score / s.max : null;
+        if (pct != null) xp += Math.round(s.score * XP.point); if (pct === 1) perfect = true;
+        return { id: x.id, title: x.title, done: !!s, pct };
+      });
+      const gs = games.filter(g => Number(g.week) === w.n).map(g => {
+        const rs = res.filter(r => r.gameId === g.id); if (!rs.length) return { id: g.id, title: g.title, done: false };
+        played.add(g.id); const best = Math.max.apply(null, rs.map(r => Number(r.total) ? Math.min(1, r.score / r.total) : 0)); xp += Math.round(best * XP.game);
+        return { id: g.id, title: g.title, done: true, pct: best };
+      });
+      const done = ts.length > 0 && ts.every(x => x.done); if (done) xp += XP.lesson;
+      const ps = ts.filter(x => x.pct != null); const avg = ps.length ? ps.reduce((m, x) => m + x.pct, 0) / ps.length : 0;
+      const started = ts.some(x => x.done); // work handed in before lessons were locked stays open
+      const l = { id: w.id, n: w.n, title: w.title, tasks: ts, games: gs, done, stars: !done ? 0 : avg >= 0.9 ? 3 : avg >= 0.7 ? 2 : 1, open: open || started };
+      open = done; return l;
+    });
+    const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
+    const days = new Set(subs.map(s => day(s.submittedAt)).concat(res.map(r => day(r.at))).filter(Number.isFinite));
+    let d = day(ctx.now()); if (!days.has(d)) d--; let streak = 0; while (days.has(d)) { streak++; d--; }
+    let run = 0, best = 0, prev = null; Array.from(days).sort((a, b) => a - b).forEach(x => { run = prev === x - 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; });
+    const n = lessons.filter(l => l.done).length;
+    const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n >= 3], ['streak', best >= 3], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
+    return { courseId: c.id, lessons, xp, streak, badges, done: n, total: lessons.length };
+  }
+  function weekOpen(ctx, courseId, week) {
+    const p = freePath(ctx); if (!p || p.courseId !== courseId) return true;
+    const l = p.lessons.find(x => x.n === Number(week)); return !l || l.open;
+  }
+  api.freePath = async (ctx) => { authed(ctx); return freePath(ctx); };
+  api.courses = async (ctx, a) => {
     authed(ctx);
-    return ctx.store.all('courses').filter(c => courseVisible(ctx, c)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    return ctx.store.all('courses').filter(c => courseVisible(ctx, c) && (c.status !== 'archived' || (a && a.archived && ctx.user.role === 'teacher'))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .map(c => Object.assign({}, c, { weekCount: ctx.store.all('weeks').filter(w => w.courseId === c.id).length }));
   };
   api.course = async (ctx, a) => {
@@ -271,6 +336,8 @@
     const c = ctx.store.get('courses', a.id); if (!c || !courseVisible(ctx, c)) throw err('Course not found', 'not_found');
     let weeks = ctx.store.all('weeks').filter(w => w.courseId === c.id).sort((x, y) => x.n - y.n);
     if (ctx.user.role === 'student') weeks = weeks.filter(w => w.published).map(w => { const x = Object.assign({}, w); delete x.lessonPlan; return x; });
+    const path = freePath(ctx);
+    if (path) weeks = weeks.map(w => { const l = path.lessons.find(x => x.id === w.id); return !l || l.open ? w : { id: w.id, n: w.n, title: w.title, courseId: w.courseId, locked: true }; });
     return { course: c, weeks };
   };
   api.saveCourse = async (ctx, a) => {
@@ -375,7 +442,7 @@
     if (ctx.user.role === 'teacher') return true;
     if (!a.published) return false;
     const c = ctx.store.get('courses', a.courseId);
-    return c && courseVisible(ctx, c);
+    return c && courseVisible(ctx, c) && weekOpen(ctx, a.courseId, a.week);
   }
   function stripAnswers(a) {
     const x = Object.assign({}, a);
@@ -870,6 +937,7 @@
     let list = ctx.store.all('games');
     if (ctx.user.role === 'student') list = list.filter(g => g.published && ((!g.courseId && !isFreeStudent(ctx)) || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
     if (a && a.courseId) list = list.filter(g => g.courseId === a.courseId);
+    if (isFreeStudent(ctx)) list = list.filter(g => weekOpen(ctx, g.courseId, g.week));
     if (ctx.user.role === 'student') { // the student's own best score and number of plays on each game
       const mine = ctx.store.all('gameResults').filter(r => r.studentId === ctx.user.studentId);
       list = list.map(g => { const rs = mine.filter(r => r.gameId === g.id); if (!rs.length) return g; const b = rs.reduce((m, r) => Number(r.score) > Number(m.score) ? r : m, rs[0]); return Object.assign({}, g, { myBest: Number(b.score) || 0, myOf: Number(b.total) || 0, myPlays: rs.length }); });
@@ -894,6 +962,7 @@
     const g = ctx.store.get('games', a.gameId); if (!g) return false;
     if (ctx.user.role !== 'student') return { saved: false };
     if (g.courseId ? !courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] }) : isFreeStudent(ctx)) return { saved: false };
+    if (!weekOpen(ctx, g.courseId, g.week)) return { saved: false };
     const st = ctx.store.get('students', ctx.user.studentId);
     const total = clamp(a.total, 0, 200), score = clamp(a.score, 0, total || 200);
     const prev = ctx.store.all('gameResults').filter(r => r.gameId === g.id && r.studentId === ctx.user.studentId);
@@ -1074,7 +1143,7 @@
       let P = 0, T = 0; att.forEach(r => Object.values(r.records || {}).forEach(v => { T++; if (v === 'P' || v === 'L') P++; }));
       const graded = subs.filter(s => s.status === 'graded' && s.max);
       return {
-        groups: st.all('groups').length, students: studs.length, courses: st.all('courses').length,
+        groups: st.all('groups').length, students: studs.length, courses: st.all('courses').filter(c => c.status !== 'archived').length,
         toReview: subs.filter(s => s.status === 'pending_review').length,
         attendancePct: T ? round1(P / T * 100) : null,
         avgScore: graded.length ? round1(graded.reduce((s, x) => s + x.score / x.max * 100, 0) / graded.length) : null,

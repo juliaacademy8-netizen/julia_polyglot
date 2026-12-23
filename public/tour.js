@@ -8,7 +8,7 @@
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
   const STEPS = [
     { title: 'Xush kelibsiz! 👋', text: 'Bu — Julia Polyglot, ingliz tili platformangiz. 1 daqiqada hammasini ko‘rsataman. «Keyingi» tugmasini bosing.' },
-    { nav: 'home', title: 'Bosh sahifa', text: 'Bu yerda nechta vazifa qolgani, ballaringiz va keyingi qadam ko‘rinadi.' },
+    { nav: 'home', title: 'Bosh sahifa', text: 'Darslar yo‘li shu yerda. Birinchi darsni tugatsangiz, ikkinchisi ochiladi. Ball, yulduz va mukofotlaringiz ham ko‘rinadi.' },
     { nav: 'mycourses', title: 'Kurslarim', text: '5 ta bepul dars shu yerda. Dars nomini bosing: so‘zlar (🔊 tugmasi ovoz chiqarib o‘qiydi), qoida, tinglash va o‘qish ochiladi.' },
     { nav: 'mytasks', title: 'Topshiriqlarim', text: 'Har darsdan keyin test bor. Javoblarni belgilang va «Topshirish»ni bosing — ball va to‘g‘ri javoblar darhol chiqadi.' },
     { nav: 'games', title: 'O‘yinlar', text: 'So‘zlarni o‘yin orqali yodlang: juftlash, eshitib yozish, gap tuzish. Har bir o‘yin ball beradi.' },

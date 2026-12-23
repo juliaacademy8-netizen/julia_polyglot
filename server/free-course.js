@@ -25,7 +25,8 @@ function mount(app, { db, ai, transcribe, SECRET, userFromReq, uid, root }) {
   const contactKey = (s) => { s = String(s || ''); return /[a-z_]/i.test(s) ? 'tg:' + s.toLowerCase().replace(/^.*t\.me\//, '').replace(/[@\s]/g, '') : 'tel:' + s.replace(/\D/g, '').slice(-9); };
   const clean = (s, n) => String(s || '').replace(/[<>]/g, '').trim().slice(0, n);
 
-  app.get('/speaking', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/speaking.html')); });
+  // The public Speaking A1 course is closed (Dec 2026): only the free Chinese and English courses are open. Old links go to the course choice page.
+  app.get(['/speaking', '/speaking.html', '/speaking.js'], (req, res) => { const i = req.url.indexOf('?'); res.setHeader('Cache-Control', 'no-cache'); res.redirect(302, '/kurslar' + (i < 0 ? '' : req.url.slice(i))); });
   app.get('/hsk1', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/hsk1.html')); }); // free HSK 1 Chinese lessons
 
   app.get('/api/free/me', (req, res) => {
