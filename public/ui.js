@@ -132,15 +132,33 @@
   UI.opt = (v, label, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(label) + '</option>';
 
   /* ---------- text-to-speech (listening games, scripts) ---------- */
+  /* A real person's recording is played when there is one: Julia's own (page "My voice"), then /voice/en (Wikimedia Commons).
+   * Only a text with no recording yet is read by the device, with a woman's voice when the device has one. */
+  UI.voiceKey = (s) => String(s || '').replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?…]+$/, '').trim();
+  UI.clips = {}; UI.words = {};
+  UI.loadVoices = async function () {
+    try { const m = await (await fetch('/voice/en/index.json')).json(); Object.keys(m).forEach(k => { UI.words[k] = '/voice/en/' + m[k]; }); } catch (e) { /* no recordings: device voice */ }
+    try { UI.clips = await Platform.call('voiceClips') || {}; } catch (e) { /* offline */ }
+  };
+  UI.humanVoice = (text) => { const k = UI.voiceKey(text); return (Object.prototype.hasOwnProperty.call(UI.clips, k) && UI.clips[k]) || (Object.prototype.hasOwnProperty.call(UI.words, k) && UI.words[k]) || null; };
+  const player = new Audio(); // one player for all sounds: phones allow it after the first tap
+  UI.hush = function () { try { player.pause(); } catch (e) { /* ignore */ } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
   UI.speak = function (text, rate) {
+    UI.hush();
+    const url = UI.humanVoice(text);
+    if (!url) return deviceVoice(text, rate);
+    player.src = url; player.defaultPlaybackRate = player.playbackRate = rate && rate < 0.8 ? 0.7 : 1;
+    const p = player.play(); if (p) p.catch(e => { if (e && e.name === 'NotSupportedError') deviceVoice(text, rate); });
+  };
+  const WOMAN = /female|samantha|serena|kate|karen|moira|tessa|fiona|victoria|allison|ava|susan|zira|hazel|sonia|libby|jenny|aria|google uk english female|google us english/i;
+  function deviceVoice(text, rate) {
     try {
       if (!('speechSynthesis' in window)) { UI.toast(t('This browser cannot read text aloud'), true); return; }
-      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text)); u.lang = 'en-GB'; u.rate = rate || 0.9;
-      const v = speechSynthesis.getVoices().find(x => /en-(GB|US)/.test(x.lang)); if (v) u.voice = v;
+      const vs = speechSynthesis.getVoices().filter(x => /^en[-_](GB|US)/.test(x.lang)); const v = vs.find(x => WOMAN.test(x.name)) || vs[0]; if (v) u.voice = v;
       speechSynthesis.speak(u);
     } catch (e) { UI.toast(t('This browser cannot read text aloud'), true); }
-  };
+  }
 
   /* ---------- charts ---------- */
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }

@@ -224,12 +224,24 @@ load();setInterval(()=>{},1000);
 
   // Our own pages and scripts: the browser always asks for the newest version (no old menu after an update).
   const fresh = { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') };
-  app.use('/shared', express.static(path.join(ROOT, 'shared'), fresh));
+  // Only the files public pages need. The IUSI course, its tests and exam answers are never served as files: they are read
+  // through /api/call, which shows a course only to students of its groups.
+  const OPEN_SHARED = ['author.js', 'hsk1-course.js'];
+  app.get('/shared/:file', (req, res) => { if (!OPEN_SHARED.includes(req.params.file)) return res.status(404).send('Not found'); res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'shared', req.params.file)); });
+  app.use('/shared', (req, res) => res.status(404).send('Not found'));
+  // Front page: visitors see the two free courses (photo page); students and the teacher go straight to their own pages.
+  // Login page: /kirish. QR attendance links and the installed app always open the app itself.
+  app.get('/', (req, res, next) => {
+    res.setHeader('Vary', 'Cookie');
+    if (req.query.checkin || req.query.gq || req.query.source === 'app' || !db.store.get('auth', 'teacher') || userFromReq(req)) return next();
+    res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/kurslar.html'));
+  });
   app.use('/vendor/chart.js', express.static(path.join(ROOT, 'node_modules/chart.js/dist'), { maxAge: '7d' }));
   app.use('/vendor/xlsx', express.static(path.join(ROOT, 'node_modules/xlsx/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf', express.static(path.join(ROOT, 'node_modules/jspdf/dist'), { maxAge: '7d' }));
   app.use('/vendor/jspdf-autotable', express.static(path.join(ROOT, 'node_modules/jspdf-autotable/dist'), { maxAge: '7d' }));
   app.use('/hsk1', express.static(path.join(ROOT, 'public/hsk1'), { maxAge: '7d', index: false, redirect: false })); // lesson audio and stroke data
+  app.use('/voice', express.static(path.join(ROOT, 'public/voice'), { maxAge: '1d', index: false, redirect: false })); // English words read by real people
   app.use(express.static(path.join(ROOT, 'public'), fresh));
   app.use((req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/index.html')); });
 

@@ -26,6 +26,7 @@
     ['livetest', 'task', 'Live test in class'],
     ['livegame', 'game', 'Live games in class'],
     ['videos', 'play', 'Videos'],
+    ['voice', 'sound', 'My voice'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],
     ['preferences', 'cog', 'Settings']
@@ -72,6 +73,7 @@
   App.loadMe = async function () {
     App.meta = await App.call('meta');
     App.me = await App.call('me');
+    UI.loadVoices();
   };
 
   /* A student scanned the classroom QR code. */
@@ -140,7 +142,7 @@
     bindLangPicker();
     $('#f').onsubmit = async (e) => {
       e.preventDefault(); const f = UI.form(e.target);
-      await UI.busy(e.submitter, async () => { try { await Platform.login(f.username, f.password); location.reload(); } catch (er) { $('#err').textContent = t(er.message); } });
+      await UI.busy(e.submitter, async () => { try { await Platform.login(f.username, f.password); if (location.pathname === '/kirish') location.replace('/' + location.search); else location.reload(); } catch (er) { $('#err').textContent = t(er.message); } });
     };
   };
   function authShell(form) {
@@ -172,7 +174,7 @@
     if (App.me.role === 'teacher' && STUDENT_NAV.some(n => n[0] === route) && !TEACHER_NAV.some(n => n[0] === route)) route = 'dashboard';
     App.route = route;
     UI.clearCharts();
-    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    UI.hush();
     let badge = 0;
     if (App.me.role === 'teacher') { try { badge = (await App.call('submissions', { status: 'pending_review' })).length; } catch (e) { badge = 0; } }
     const active = nav.find(n => n[0] === route) || nav.find(n => (route === 'dotask' && n[0] === 'mytasks') || (route === 'play' && n[0] === 'games') || (route === 'week' && n[0] === 'mycourses')) || nav[0];
@@ -207,6 +209,14 @@
       '<button type="button" id="tab-menu">' + icon('menu') + '<span>' + esc(t('Menu')) + '</span></button></nav>';
   }
 
+  /* The two open courses, as visitors see them (/kurslar). */
+  App.openCourses = function () {
+    const tile = (cls, href, img, name, sub, group) => '<div class="oc ' + cls + '"><img src="' + img + '" alt="" loading="lazy"><div class="oc-b"><h3>' + esc(name) + '</h3><p>' + esc(sub) + '</p><div class="row"><a class="btn sm" href="' + href + '" target="_blank" rel="noopener">' + esc(t('Open the page')) + '</a>' + group + '</div></div></div>';
+    return '<section style="margin-bottom:22px"><div class="row between" style="margin-bottom:10px"><h2>' + esc(t('Free courses open to everyone')) + '</h2><a class="small" href="/kurslar" target="_blank" rel="noopener">' + esc(t('What visitors see')) + '</a></div><div class="oc-grid">' +
+      tile('zh', '/hsk1', '/author/julia-hsk1.jpg', t('Chinese'), t('HSK 1 · 3 free lessons'), '<a class="btn sm" href="/speaking/leads" target="_blank" rel="noopener">' + esc(t('Who signed up')) + '</a>') +
+      tile('en', '/bepul', '/author/julia-a1.jpg', t('English'), t('A1 from zero · 5 free lessons'), '<a class="btn sm" href="/bepul/royxat.csv">' + esc(t('Who signed up')) + '</a>') + '</div></section>';
+  };
+
   App.head = function (title, sub, actions) {
     return '<div class="page-head"><div><h1>' + esc(title) + '</h1>' + (sub ? '<p class="muted">' + esc(sub) + '</p>' : '') + '</div><div class="row">' + (actions || '') + '</div></div>';
   };
@@ -232,6 +242,7 @@
       (empty ? '<div class="card pad-lg stack" style="margin-bottom:16px"><h2>' + esc(t('Start here')) + '</h2><p class="muted">' + esc(t('Your platform is empty. Follow these steps, or load your IUSI groups to begin.')) + '</p>' +
         '<ol class="stack-sm" style="margin:0;padding-left:20px"><li>' + esc(t('Create groups and add students (each gets a login).')) + '</li><li>' + esc(t('Create a course and let AI build the 16-week plan.')) + '</li><li>' + esc(t('Publish weeks, tasks and games for students.')) + '</li><li>' + esc(t('Mark attendance and grade work; the gradebook adds everything up.')) + '</li></ol>' +
         (Platform.starter ? '<div class="row"><button class="btn primary" id="starter">' + icon('plus') + esc(t('Load my IUSI groups and an example course')) + '</button></div>' : '') + '</div>' : '') +
+      App.openCourses() +
       '<div class="kpis">' +
       kpi(t('Students'), d.students, t('{n} groups', { n: d.groups })) + kpi(t('Courses'), d.courses, t('{n} tasks', { n: d.tasks })) +
       kpi(t('To grade'), d.toReview, t('waiting for you')) + kpi(t('Attendance'), UI.pct(d.attendancePct), t('all lessons')) + kpi(t('Average score'), UI.pct(d.avgScore), t('graded work')) +

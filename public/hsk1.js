@@ -33,10 +33,32 @@ async function loadMe() {
   $('join').classList.toggle('hide', !!ME); $('hello').classList.toggle('hide', !ME);
   const pr = (ME && ME.hsk1 && ME.hsk1.progress) || {}, nx = C.FREE.find(n => !(pr[n] || {}).done) || 1;
   if (ME) { $('hi').textContent = 'Xush kelibsiz, ' + ME.name + '!'; $('go').textContent = nx + '-darsni boshlash'; $('go').onclick = () => open(nx); }
+  xpBar(pr);
   $('cards').innerHTML = C.FREE.map(n => { const L = C.LESSONS[n], p = pr[n] || {};
-    return `<button class="lc" data-l="${n}"><span class="hz" lang="zh">${L.hanzi}</span><b>${n}-dars. ${esc(L.title)}</b><span>${esc(L.sub)}</span>${p.quiz != null ? `<span class="ok">Test: ${p.quiz}/5</span>` : ''}</button>`; }).join('');
+    const shut = ME && !isOpen(n, pr); return `<button class="lc${shut ? ' shut' : ''}" data-l="${n}"${shut ? ' disabled' : ''}><span class="hz" lang="zh">${L.hanzi}</span><b>${n}-dars. ${esc(L.title)}</b><span>${esc(L.sub)}</span>${shut ? `<span>🔒 ${n - 1}-dars mashqlarini bajarsangiz ochiladi</span>` : p.quiz != null ? `<span class="ok">${stars(p.quiz)} Test: ${p.quiz}/5</span>` : ''}</button>`; }).join('');
   $('cards').querySelectorAll('[data-l]').forEach(b => b.onclick = () => open(+b.dataset.l));
   if (ME && ME.hsk1 && ME.hsk1.waitlist) waitDone();
+}
+/* Path: lesson n opens after the exercises of lesson n-1. 20 points per right answer, 50 for a finished lesson. */
+const prog = () => (ME && ME.hsk1 && ME.hsk1.progress) || {};
+const isOpen = (n, pr) => n === 1 || !!(pr[n - 1] || {}).done || !!(pr[n] || {}).done;
+const starN = (q) => q >= 5 ? 3 : q >= 4 ? 2 : 1, stars = (q) => '★'.repeat(starN(q)) + '☆'.repeat(3 - starN(q));
+const points = (pr) => C.FREE.reduce((s, n) => s + ((pr[n] || {}).quiz || 0) * 20 + ((pr[n] || {}).done ? 50 : 0), 0);
+const AWARDS = [['🐣', 'Birinchi qadam', '1-darsni tugating', pr => (pr[1] || {}).done], ['🎯', 'Xatosiz', 'Mashqlarni 5/5 bajaring', pr => C.FREE.some(n => (pr[n] || {}).quiz === 5)], ['🐉', 'Ajdaho', '3 ta darsni tugating', pr => C.FREE.every(n => (pr[n] || {}).done)]];
+function xpBar(pr) {
+  let b = $('xp'); if (!ME) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('div'); b.id = 'xp'; $('cards').before(b); }
+  const d = C.FREE.filter(n => (pr[n] || {}).done).length;
+  b.innerHTML = `<div class="xpn"><b>${points(pr)}</b> ball</div><div class="xpp"><span>${d} / ${C.FREE.length} dars tugadi</span><div><i style="width:${d / C.FREE.length * 100}%"></i></div></div><ul>${AWARDS.map(a => `<li class="${a[3](pr) ? 'got' : ''}"><span aria-hidden="true">${a[0]}</span><div><b>${a[1]}</b><small>${a[3](pr) ? 'Olindi' : a[2]}</small></div></li>`).join('')}</ul>`;
+}
+function reward(n, ok) {
+  const pr = prog(), before = points(pr), had = AWARDS.map(a => !!a[3](pr));
+  ME.hsk1 = ME.hsk1 || {}; ME.hsk1.progress = Object.assign({}, pr, { [n]: Object.assign({}, pr[n], { quiz: Math.max(ok, (pr[n] || {}).quiz || 0), done: true }) });
+  const now = prog(), gain = points(now) - before, got = AWARDS.filter((a, i) => !had[i] && a[3](now)), last = n === C.FREE.length;
+  const w = document.createElement('div'); w.className = 'rw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+  w.innerHTML = `<div><div class="st3">${stars(ok)}</div><h2>${n}-dars tugadi!</h2><p>Natija: ${ok} / 5${gain > 0 ? ` · <b>+${gain} ball</b>` : ''}</p>${got.map(a => `<p>Yangi mukofot: ${a[0]} <b>${a[1]}</b></p>`).join('')}${last ? '<p>Hamma bepul darslarni tugatdingiz. <span lang="zh">很好！</span></p>' : `<p>🔓 ${n + 1}-dars ochildi: ${esc(C.LESSONS[n + 1].title)}</p>`}<button class="btn" data-go>${last ? 'Mukofotlarimni ko\'rish' : `${n + 1}-darsga o'tish`}</button><button class="btn ghost" data-stay>Shu darsda qolish</button></div>`;
+  document.body.appendChild(w); const end = () => { w.remove(); const x = $('lesson').querySelector('.next .nx'); if (x) x.disabled = false; };
+  w.querySelector('[data-stay]').onclick = end; w.querySelector('[data-go]').onclick = () => { end(); if (last) $('back').click(); else open(n + 1); }; w.querySelector('[data-go]').focus();
 }
 function waitDone() { document.querySelectorAll('.wmsg,#wt').forEach(x => x.textContent = "Rahmat! Siz ro'yxatdasiz: kurs boshlanganda xabar beramiz."); document.querySelectorAll('.wbtn,#wb').forEach(x => x.classList.add('hide')); }
 async function wait() { if (!ME) return ask(); try { await post('/api/free/waitlist', { course: 'hsk1' }); ME.hsk1 = Object.assign({}, ME.hsk1, { waitlist: true }); waitDone(); } catch (e) { alert(e.message); } }
@@ -54,7 +76,7 @@ function open(n) { if (!ME) return ask(n); if (location.hash === '#dars-' + n) r
 function route() {
   const m = /^#dars-(\d)$/.exec(location.hash);
   if (location.hash && !m && !$('lesson').classList.contains('hide')) return; // section link inside a lesson
-  const n = m && ME && C.FREE.includes(+m[1]) ? +m[1] : 0;
+  const n = m && ME && C.FREE.includes(+m[1]) && isOpen(+m[1], prog()) ? +m[1] : 0;
   au.pause(); queue = []; $('list').classList.toggle('hide', !!n); $('hero').classList.toggle('hide', !!n); $('lesson').classList.toggle('hide', !n);
   if (n) { lesson(n); window.scrollTo(0, 0); }
 }
@@ -79,10 +101,10 @@ function lesson(n) {
   ${S('s6', "O'yinlar", '', `<div class="gtabs" id="gt">${[['pairs', 'Juftini top'], ['tone', 'Tonni top'], ['build', 'Gap tuz'], ['speed', 'Eshit va top']].map(g => `<button data-g="${g[0]}">${g[1]}</button>`).join('')}</div><div class="game" id="game"></div>`)}
   ${S('s7', 'Iyeroglif yozish', "Chiziqlar tartibini ko'ring, keyin barmog'ingiz bilan yozing.", `<div class="strokes">${L.write.map((c, i) => `<div><div class="box" id="hw${i}"></div><button class="btn ghost" data-a="${i}">Ko'rsatish</button><button class="btn" data-w="${i}">Yozib ko'rish</button></div>`).join('')}</div>`)}
   ${S('s8', "O'zingiz gapiring", esc(L.task.text), `<div class="bar"><button class="btn ghost${L.task.lines.every(i => has(n + 'd' + i)) ? '' : ' hide'}" id="mod">Namunani tinglash</button><button class="btn" id="rec">Ovozimni yozish</button></div><p class="ex" lang="zh">${L.task.lines.map(i => L.dialogue[i][1]).join(' ')}</p><audio id="mine" class="hide" controls></audio><div class="err" id="re"></div>`)}
-  <div class="next">${n > 1 ? `<button class="btn ghost" data-l="${n - 1}">${n - 1}-dars</button>` : ''}${n < 3 ? `<button class="btn" data-l="${n + 1}">Keyingi: ${n + 1}-dars</button>` : ''}</div>
+  <div class="next">${n > 1 ? `<button class="btn ghost" data-l="${n - 1}">${n - 1}-dars</button>` : ''}${n < 3 ? `<button class="btn nx" data-l="${n + 1}"${isOpen(n + 1, prog()) ? '' : ' disabled'}>Keyingi: ${n + 1}-dars</button>` : ''}</div>
   ${n === 3 ? `<div class="wait"><div><h3>3 ta darsni tugatdingiz. <span lang="zh">很好！</span></h3><p class="wmsg">To'liq HSK 1 kursi boshlanganda xabar olish uchun yoziling.</p></div><button class="btn wbtn">Oldindan yozilish</button></div>` : ''}`;
   $('back').onclick = () => { history.pushState(null, '', location.pathname + location.search); $('lesson').classList.add('hide'); route(); loadMe(); };
-  $('lesson').querySelectorAll('.next [data-l]').forEach(b => b.onclick = () => { save(n, { done: true }); open(+b.dataset.l); });
+  $('lesson').querySelectorAll('.next [data-l]').forEach(b => b.onclick = () => open(+b.dataset.l));
   const w = $('lesson').querySelector('.wbtn'); if (w) { w.onclick = wait; if (ME.hsk1 && ME.hsk1.waitlist) waitDone(); }
   $('lesson').querySelectorAll('nav.tabs a').forEach(a => a.onclick = (e) => { e.preventDefault(); $(a.getAttribute('href').slice(1)).scrollIntoView(); });
   $('allw').onclick = () => play(L.words.map((_, i) => n + 'w' + i)); $('alld').onclick = () => play(L.dialogue.map((_, i) => n + 'd' + i));
@@ -90,7 +112,7 @@ function lesson(n) {
   const tg = (b, c, a, z) => $(b).onclick = () => { $(b).textContent = $('dlg').classList.toggle(c) ? z : a; };
   tg('tpy', 'nopy', 'Pinyinni yashirish', "Pinyinni ko'rsatish"); tg('tuz', 'nouz', 'Tarjimani yashirish', "Tarjimani ko'rsatish");
   ask4($('lis'), L.listening.map((s, i) => ({ q: s.q, o: s.o, a: s.a, id: s.id, ex: `<span lang="zh">${s.zh}</span> ${esc(s.py)}` })), () => {});
-  ask4($('qz'), L.quiz, (ok, all) => { $('qr').textContent = `Natija: ${ok} / ${all}. ` + (ok === all ? "A'lo!" : ok >= 3 ? "Yaxshi, xatolaringizni qayta ko'ring." : "So'zlarni yana bir marta takrorlang."); save(n, { quiz: ok, done: true }); });
+  ask4($('qz'), L.quiz, (ok, all) => { $('qr').textContent = `Natija: ${ok} / ${all}. ` + (ok === all ? "A'lo!" : ok >= 3 ? "Yaxshi, xatolaringizni qayta ko'ring." : "So'zlarni yana bir marta takrorlang."); save(n, { quiz: Math.max(ok, (prog()[n] || {}).quiz || 0), done: true }); reward(n, ok); });
   $('gt').querySelectorAll('button').forEach(b => b.onclick = () => { $('gt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); GAMES[b.dataset.g](n, L, $('game')); });
   $('gt').firstElementChild.click(); strokes(L); recorder(n, L);
 }
