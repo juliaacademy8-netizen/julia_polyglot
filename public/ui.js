@@ -132,12 +132,12 @@
   UI.opt = (v, label, sel) => '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(label) + '</option>';
 
   /* ---------- text-to-speech (listening games, scripts) ---------- */
-  /* A real person's recording is played when there is one: Julia's own (page "My voice"), then /voice/en (Wikimedia Commons).
+  /* A real person's recording is played when there is one: Julia's own (page "My voice"), then women native speakers from Wikimedia Commons (/voice/en/index.json: text → mp3).
    * Only a text with no recording yet is read by the device, with a woman's voice when the device has one. */
   UI.voiceKey = (s) => String(s || '').replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?…]+$/, '').trim();
   UI.clips = {}; UI.words = {};
   UI.loadVoices = async function () {
-    try { const m = await (await fetch('/voice/en/index.json')).json(); Object.keys(m).forEach(k => { UI.words[k] = '/voice/en/' + m[k]; }); } catch (e) { /* no recordings: device voice */ }
+    try { const m = await (await fetch('/voice/en/index.json')).json(); Object.keys(m).forEach(k => { UI.words[k] = m[k]; }); } catch (e) { /* no recordings: device voice */ }
     try { UI.clips = await Platform.call('voiceClips') || {}; } catch (e) { /* offline */ }
   };
   UI.humanVoice = (text) => { const k = UI.voiceKey(text); return (Object.prototype.hasOwnProperty.call(UI.clips, k) && UI.clips[k]) || (Object.prototype.hasOwnProperty.call(UI.words, k) && UI.words[k]) || null; };

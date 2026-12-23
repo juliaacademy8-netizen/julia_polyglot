@@ -214,7 +214,7 @@
 
   V.profile = async function (el) {
     el.innerHTML = App.head(t('Profile')) + '<div class="grid-2"><div class="card stack"><h2>' + esc(App.me.name) + '</h2><p class="muted">' + esc((App.me.group || {}).name || '') + '</p><p class="small">' + esc(t('Login')) + ': <b>' + esc(App.me.student.username) + '</b></p>' +
-      '<p class="small muted">' + esc(t('Teacher')) + ': ' + esc((App.me.settings || {}).teacherName || '') + '</p></div>' +
+      '<p class="small"><a href="/ovozlar.html" target="_blank" rel="noopener">' + esc(t('Who reads the words')) + '</a></p><p class="small muted">' + esc(t('Teacher')) + ': ' + esc((App.me.settings || {}).teacherName || '') + '</p></div>' +
       (Platform.mode === 'server' ? '<div class="card stack"><h2>' + esc(t('Change password')) + '</h2><label class="f">' + esc(t('Current password')) + '<input class="i" type="password" id="op" autocomplete="current-password"></label><label class="f">' + esc(t('New password')) + '<input class="i" type="password" id="np" autocomplete="new-password"></label><div><button class="btn primary" id="cp">' + esc(t('Change password')) + '</button></div></div>' : '') + '</div>';
     if ($('#cp')) $('#cp').onclick = (e) => UI.busy(e.currentTarget, async () => { await Platform.changePassword($('#op').value, $('#np').value); UI.toast(t('Password changed')); $('#op').value = $('#np').value = ''; });
   };
