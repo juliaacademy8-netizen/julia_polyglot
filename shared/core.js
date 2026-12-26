@@ -295,10 +295,12 @@
     const m = b.a && b.a.sid === sid && !b.rec ? b.a : b.b && b.b.sid === sid ? b.b : null; if (!m) return null;
     const r = m === b.a ? b.b : b.a; return !r ? 'open' : m.score > r.score ? 'win' : m.score < r.score ? 'lose' : 'draw';
   }
+  /* Paid path courses (shared/path-course.js) use the same path; their group has path: true. */
+  function isPathStudent(ctx) { if (!ctx.user || ctx.user.role !== 'student') return false; const g = ctx.store.get('groups', ctx.user.groupId); return !!(g && g.path); }
   function freePath(ctx) {
-    if (!isFreeStudent(ctx)) return null;
+    const free = isFreeStudent(ctx); if (!free && !isPathStudent(ctx)) return null;
     const st = ctx.store, sid = ctx.user.studentId;
-    const c = st.all('courses').find(x => x.free && courseVisible(ctx, x)); if (!c) return null;
+    const c = st.all('courses').find(x => (free ? x.free : x.path) && courseVisible(ctx, x)); if (!c) return null;
     const subs = st.all('submissions').filter(s => s.studentId === sid), res = st.all('gameResults').filter(r => r.studentId === sid);
     const tasks = st.all('assignments').filter(x => x.courseId === c.id && x.published), games = st.all('games').filter(x => x.courseId === c.id && x.published);
     let open = true, xp = 0, perfect = false; const played = new Set();
@@ -317,6 +319,7 @@
       const ps = ts.filter(x => x.pct != null); const avg = ps.length ? ps.reduce((m, x) => m + x.pct, 0) / ps.length : 0;
       const started = ts.some(x => x.done); // work handed in before lessons were locked stays open
       const l = { id: w.id, n: w.n, title: w.title, tasks: ts, games: gs, done, stars: !done ? 0 : avg >= 0.9 ? 3 : avg >= 0.7 ? 2 : 1, open: open || started };
+      if (c.path) { l.files = l.open ? w.files || [] : []; l.video = l.open ? w.video || '' : ''; l.cheer = done ? w.cheer || '' : ''; }
       open = done; return l;
     });
     const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
@@ -487,7 +490,7 @@
     teacher(ctx);
     if (!a.title || !a.courseId) throw err('Title and course are required');
     const cur = a.id ? ctx.store.get('assignments', a.id) : null;
-    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice', 'extra']));
+    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice', 'extra', 'listen']));
     x.questions = (x.questions || []).map(q => Object.assign({ id: uid('q'), points: 1 }, q));
     const qMax = x.questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
     x.maxPoints = x.questions.length ? qMax : (Number(x.maxPoints) || 10);
@@ -946,7 +949,7 @@
     let list = ctx.store.all('games');
     if (ctx.user.role === 'student') list = list.filter(g => g.published && ((!g.courseId && !isFreeStudent(ctx)) || courseVisible(ctx, ctx.store.get('courses', g.courseId) || { groupIds: [] })));
     if (a && a.courseId) list = list.filter(g => g.courseId === a.courseId);
-    if (isFreeStudent(ctx)) list = list.filter(g => weekOpen(ctx, g.courseId, g.week));
+    if (isFreeStudent(ctx) || isPathStudent(ctx)) list = list.filter(g => weekOpen(ctx, g.courseId, g.week));
     if (ctx.user.role === 'student') { // the student's own best score and number of plays on each game
       const mine = ctx.store.all('gameResults').filter(r => r.studentId === ctx.user.studentId);
       list = list.map(g => { const rs = mine.filter(r => r.gameId === g.id); if (!rs.length) return g; const b = rs.reduce((m, r) => Number(r.score) > Number(m.score) ? r : m, rs[0]); return Object.assign({}, g, { myBest: Number(b.score) || 0, myOf: Number(b.total) || 0, myPlays: rs.length }); });

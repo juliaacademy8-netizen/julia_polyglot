@@ -12,7 +12,8 @@
     3: [['FPC_LBp8ifM', 'Family and relatives', 'Test-English', '2:22', 'Siz uchun yangi 3 ta so‘zni yozib oling.'], ['cyRaZA9ZD08', 'Meet My Family', 'VOA Learning English', '5:01', 'Anna oilasidagi kimlarni aytdi? Ro‘yxat qiling.']],
     4: [['bgfdqVmVjfk', 'At the Restaurant Conversation', 'Easy English', '4:49', 'Buyurtma berishda aytilgan 2 ta gapni yozib oling.'], ['2VeQTuSSiI0', 'English Conversation at a Café', 'English Panda', '4:08', 'O‘zingizga yoqqan bitta gapni yodlang.']]
   };
-  const list = (n) => (JULIA[n] ? [[JULIA[n], TITLES[n], 'Julia ustoz', '', 'Julia bilan birga ovoz chiqarib takrorlang.']] : []).concat(EXTRA[n] || []);
+  const paid = (n) => { const l = ((App.path || {}).lessons || []).find(x => x.n === n); return l && /^[\w-]{11}$/.test(l.video || '') ? [[l.video, l.title, 'Julia ustoz', '', 'Julia bilan birga ovoz chiqarib takrorlang.']] : []; };
+  const list = (n) => App.isPaid() ? paid(n) : (JULIA[n] ? [[JULIA[n], TITLES[n], 'Julia ustoz', '', 'Julia bilan birga ovoz chiqarib takrorlang.']] : []).concat(EXTRA[n] || []);
   App.freeVideo = (n) => list(n).length > 0;
   const box = (v) => '<div class="stack-sm"><button type="button" class="fv" data-fv="' + v[0] + '" aria-label="' + esc('Videoni ochish: ' + v[1]) + '" style="background-image:url(https://i.ytimg.com/vi/' + v[0] + '/hqdefault.jpg)"><span aria-hidden="true">▶</span></button>' +
     '<b class="small">' + esc(v[1]) + '</b><div class="tiny muted">' + esc(v[2] + (v[3] ? ' · ' + v[3] : '')) + '</div><p class="small">👀 ' + esc(v[4]) + '</p></div>';
@@ -25,6 +26,7 @@
     const p = App.path = await App.call('freePath'), want = App.params.lesson;
     el.innerHTML = App.head('Video darslar', 'Ko‘ring, takrorlang, keyin o‘yinda sinab ko‘ring.') + p.lessons.filter(l => App.freeVideo(l.n)).map(l => '<section class="card stack" style="margin-bottom:16px" data-l="' + l.n + '"><h2>' + esc(l.n + '-dars. ' + l.title) + '</h2>' +
       (l.open ? '<div class="grid">' + list(l.n).map(box).join('') + '</div>' : '<p class="muted small">🔒 ' + (l.n - 1) + '-darsni tugatsangiz ochiladi</p>') + '</section>').join('');
+    if (!el.querySelector('[data-l]')) el.insertAdjacentHTML('beforeend', App.empty('Video darslar tez orada', 'Hozircha slaydlar va mashqlar bilan boshlang.'));
     App.bindFreeVideos(el);
     const s = want && el.querySelector('[data-l="' + want + '"]'); if (s) setTimeout(() => s.scrollIntoView({ block: 'start' }), 60);
   };

@@ -18,10 +18,11 @@
     if (!ug.length) { el.innerHTML = App.head(t('Live games in class')) + App.empty(t('No unit games yet'), t('Open Games and press "Add unit games (Units 1–13)".')); return; }
     const gid = App.params.groupId && groups.some(g => g.id === App.params.groupId) ? App.params.groupId : (App.cache.liveGroup && groups.some(g => g.id === App.cache.liveGroup) ? App.cache.liveGroup : (groups[0] || {}).id);
     if (gid) App.cache.liveGroup = gid;
-    const isFree = !!(groups.find(g => g.id === gid) || {}).free; // free-course games are shown only for the free group
+    const grp = groups.find(g => g.id === gid) || {}, kind = grp.free ? 'free' : grp.path ? grp.id.slice(2) : ''; // path-course games are shown only for their own group
+    const kindOf = (g) => /^free-/.test(g.key) ? 'free' : (groups.find(x => x.path && g.key.startsWith(x.id.slice(2) + '-')) || { id: 'g_' }).id.slice(2);
     const unit = Number(App.params.unit || App.cache.liveUnit || units[0]);
     App.cache.liveUnit = unit;
-    const inUnit = ug.filter(g => UNIT_OF(g) === unit && /^free-/.test(g.key) === isFree);
+    const inUnit = ug.filter(g => UNIT_OF(g) === unit && kindOf(g) === kind);
     const one = App.params.game && inUnit.find(g => g.id === App.params.game);
     const ids = one ? [one.id] : inUnit.map(g => g.id);
     const go = (ch) => App.go('livegame', Object.assign({ groupId: gid, unit, game: one ? one.id : '' }, ch));

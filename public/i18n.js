@@ -711,6 +711,7 @@ window.I18N = (function () {
     'Vocabulary (comma separated)': ['Lug‘at (vergul bilan)', 'Лексика (через запятую)'],
     'Vocabulary Matching': ['So‘zlarni moslash', 'Подбор слов'],
     'This lesson has new questions. Your earlier score is saved: {s} / {m}. Try the new test!': ['Bu dars yangilandi. Oldingi balingiz saqlangan: {s} / {m}. Yangi testni ham ishlab ko‘ring!', 'Урок обновлён. Прежний балл сохранён: {s} / {m}. Попробуйте новый тест!'],
+    'Load a course file': ['Kurs faylini yuklash', 'Загрузить файл курса'],
     'Vocabulary practice': ['Lug‘at mashqi', 'Практика лексики'],
     'Vocabulary practice (question | answer)': ['Lug‘at mashqi (savol | javob)', 'Практика лексики (вопрос | ответ)'],
     'Waiting for the teacher': ['O‘qituvchi tekshirishini kutmoqda', 'Ждёт проверки'],
