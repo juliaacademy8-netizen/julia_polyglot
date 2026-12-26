@@ -36,25 +36,41 @@
     App.go('mycourses', { courseId: p.courseId, week: s.l.n });
   }
 
+  // Paid course: when a locked lesson opens. Time is always Tashkent time.
+  const DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'], MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  App.lessonDate = (iso) => { const d = new Date(Date.parse(iso) + 5 * 3600e3), p = (n) => String(n).padStart(2, '0'); return DAYS[d.getUTCDay()] + ', ' + d.getUTCDate() + '-' + MONTHS[d.getUTCMonth()] + ', ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); };
+  const left = (iso) => { const m = Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return (d ? d + ' kun ' : '') + (d || h ? h + ' soat ' : '') + (d ? '' : m % 60 + ' daqiqa ') + 'qoldi'; };
+  App.lockText = (l) => {
+    if (!l.timed) return (l.n - 1) + '-darsni tugatsangiz ochiladi';
+    if (!l.opensAt) return 'Kurs boshlanish sanasi tez orada e’lon qilinadi';
+    if (Date.parse(l.opensAt) <= Date.now()) return '⚠️ Ochilish vaqti keldi! ' + (l.n - 1) + '-dars vazifalarini bajaring, shunda darhol ochiladi';
+    return '⏰ ' + App.lessonDate(l.opensAt) + ' · ' + left(l.opensAt) + (l.prevDone ? '' : '. Sharti: ' + (l.n - 1) + '-dars vazifalari bajarilgan bo‘lsin');
+  };
+  let clock = 0; // refresh the countdown; open the lesson when its time comes
+  function runClock(el, p) {
+    clearInterval(clock); const wait = p.lessons.filter(l => !l.open && l.timed && l.opensAt && Date.parse(l.opensAt) > Date.now()); if (!wait.length) return;
+    clock = setInterval(() => { if (!el.querySelector('[data-lock]')) return clearInterval(clock); if (wait.some(l => Date.parse(l.opensAt) <= Date.now())) { clearInterval(clock); return App.render(); } $$('[data-lock]', el).forEach(x => { const l = p.lessons.find(y => y.n === Number(x.dataset.lock)); if (l) x.textContent = App.lockText(l); }); }, 30000);
+  }
+
   function lessonHtml(l, cur, last) {
     const state = l.done ? 'done' : !l.open ? 'lock' : cur ? 'cur' : 'open';
     const row = (x, go, ic) => '<button class="step ' + (x.done ? 'ok' : '') + '" data-' + go + '="' + x.id + '">' + icon(x.done ? 'check' : ic) + '<span>' + esc(short(x.title)) + '</span>' + (x.pct != null ? '<b class="num">' + Math.round(x.pct * 100) + '%</b>' : '') + '</button>';
     return '<li class="lesson ' + state + '"><div class="dot" aria-hidden="true">' + (l.done ? '✓' : l.open ? l.n : '🔒') + '</div><div class="lesson-b"><div class="row between"><h3>' + esc(l.n + '. ' + l.title) + '</h3>' + (l.done ? stars(l.stars) : '') + '</div>' +
-      (!l.open ? '<p class="small muted">' + (l.n - 1) + '-darsni tugatsangiz ochiladi</p>'
+      (!l.open ? '<p class="small muted" data-lock="' + l.n + '">' + esc(App.lockText(l)) + '</p>'
         : '<div class="steps">' + (App.freeVideo(l.n) ? '<button class="step" data-video="' + l.n + '">' + icon('play') + '<span>Video dars</span></button>' : '') + '<button class="step" data-lesson="' + l.n + '">' + icon('book') + '<span>Darsni o‘qish va tinglash</span></button>' + l.tasks.map(x => row(x, 'task', 'task')).join('') + l.games.map(x => row(x, 'play', 'game')).join('') + (App.isPaid() ? (l.files || []).map(f => '<a class="step" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('down') + '<span>' + esc(f.title) + '</span></a>').join('') : l.n <= 3 ? '<a class="step" href="/slides/free-' + l.n + '.pdf" target="_blank" rel="noopener">' + icon('expand') + '<span>Dars slaydlari</span></a><a class="step" href="/flashcards/free-' + l.n + '.pdf" download="Flashcardlar ' + l.n + '-dars.pdf">' + icon('down') + '<span>Flashcardlar (PDF)</span></a>' : '') + '</div>' +
-          (l.done ? '' : '<p class="small muted">Testlarni topshiring: +50 ball' + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
+          (l.done ? '' : '<p class="small muted">' + (l.timed ? 'Hamma vazifani bajaring (testlar kamida 50%, ovozli javob): +50 ball' : 'Testlarni topshiring: +50 ball') + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
   }
 
   App.freeHome = async function (el) {
     const p = await App.call('freePath'); if (!p) return false;
     App.path = p;
     const s = nextStep(p), want = App.me.student && App.me.student.wantsFull, name = App.me.name.split(' ')[0];
-    const finished = p.total > 0 && p.done === p.total;
+    const finished = p.total > 0 && p.done === p.total, wait = p.lessons.find(l => !l.open && l.timed);
     const lastDone = p.lessons.filter(l => l.done).pop(), tg = lastDone ? tgLink(lastDone.n) : '';
     el.innerHTML = '<section class="path-top"><div class="grow"><h1>' + esc(finished ? 'Barakalla, ' + name + '!' : p.xp ? 'Davom etamiz, ' + name + '!' : 'Salom, ' + name + '!') + '</h1>' +
-      '<p>' + esc(finished ? (App.isPaid() ? 'Hamma darslarni tugatdingiz.' : 'Hamma bepul darslarni tugatdingiz.') : s ? s.l.n + '-dars: ' + s.l.title : '') + '</p>' +
+      '<p>' + esc(finished ? (App.isPaid() ? 'Hamma darslarni tugatdingiz.' : 'Hamma bepul darslarni tugatdingiz.') : s ? s.l.n + '-dars: ' + s.l.title : wait ? wait.n + '-dars: ' + App.lockText(wait) : '') + '</p>' +
       '<div class="path-bar" role="img" aria-label="' + p.total + ' darsdan ' + p.done + ' tasi tugadi"><i style="width:' + (p.total ? p.done / p.total * 100 : 0) + '%"></i></div>' +
-      '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
+      '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished || !s ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
       '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
       App.battleCard(p.battleNews) +
       '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
@@ -62,6 +78,7 @@
       (tg ? '<section class="card stack-sm"><h2>Juliaga yozing</h2><p class="small">' + lastDone.n + '-darsni tugatdingiz! Natijangizni yozing, Julia keyingi qadamni aytadi.</p><a class="btn tg" target="_blank" rel="noopener" href="' + esc(tg) + '">Telegram’da yozing</a></section>' : '') +
       (App.isPaid() ? '' : '<section class="card stack-sm"><h2>To‘liq A1 kurs</h2><p class="small">Bepul darslar yoqdimi? So‘rov qoldiring, Julia ustoz siz bilan bog‘lanadi.</p>' +
       (want ? '<span class="pill good">✓ So‘rov yuborildi</span>' : '<button class="btn primary" id="freeFull">To‘liq kursga yozilaman</button>') + '</section>') + '</aside></div>';
+    runClock(el, p);
     $('#freeGo').onclick = () => finished ? App.go('games') : openStep(p, s);
     $('#freeTour').onclick = () => window.Tour && Tour.start();
     if ($('#freeFull')) $('#freeFull').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('wantFullCourse'); App.me.student.wantsFull = true; UI.toast('Rahmat! Julia ustoz siz bilan bog‘lanadi.'); App.render(); });
