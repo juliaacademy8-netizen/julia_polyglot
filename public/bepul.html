@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ingliz tili noldan — 5 ta bepul dars · Julia Polyglot</title>
-<meta name="description" content="Ingliz tilini noldan boshlang: 5 ta bepul onlayn dars, o‘yinlar va test. Julia Polyglot.">
-<meta property="og:title" content="Ingliz tili noldan — 5 ta bepul dars">
+<title>Ingliz tili: 5 ta bepul dars · Julia Polyglot</title>
+<meta name="description" content="Ingliz tilida gapirishni boshlang: 5 ta bepul onlayn dars, o‘yinlar va test. Julia Polyglot.">
+<meta property="og:title" content="Ingliz tili: 5 ta bepul dars">
 <meta property="og:description" content="Ro‘yxatdan o‘ting va darhol boshlang: so‘zlar ovozi bilan, o‘yinlar, test va natija.">
 <link rel="icon" href="/logo.svg">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -65,17 +65,17 @@
   <button class="alt" type="button" data-install id="dl" style="display:none">📲 Ilovani yuklab olish</button>
   <div class="grid">
     <section>
-      <h1>Ingliz tilini <em>noldan</em> boshlang — bepul!</h1>
+      <h1>Ingliz tilida <em>gapiring</em> — bepul!</h1>
       <p class="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
       <img src="/author/julia-a1.jpg" alt="Julia ustoz Malayziyada, egizak minoralar oldida" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin:0 0 18px">
       <ol class="lessons">
-        <li><span>1</span><div><b>Hello! Tanishuv</b><small>Salomlashish, o‘zingizni tanishtirish</small></div></li>
-        <li><span>2</span><div><b>Numbers</b><small>Raqamlar, yosh, telefon raqami</small></div></li>
-        <li><span>3</span><div><b>My family</b><small>Oila a’zolari, my / his / her</small></div></li>
+        <li><span>1</span><div><b>Getting to know people</b><small>Suhbat boshlash va davom ettirish</small></div></li>
+        <li><span>2</span><div><b>Time and my day</b><small>Vaqt, raqamlar, kun tartibi</small></div></li>
+        <li><span>3</span><div><b>My family</b><small>Oilangiz va kim kimga o‘xshashi</small></div></li>
         <li><span>4</span><div><b>Food and drinks</b><small>Kafeda buyurtma berish</small></div></li>
         <li><span>5</span><div><b>Mini test</b><small>Natijangizni darhol bilasiz</small></div></li>
       </ol>
-      <ul class="perks"><li>🔊 Ovozli so‘zlar</li><li>🎮 15 ta o‘yin</li><li>✅ Avtomatik tekshiruv</li><li>⭐ Ballar va reyting</li><li>🤖 AI yordamchi</li></ul>
+      <ul class="perks"><li>🔊 Ovozli so‘zlar</li><li>🎮 30+ o‘yin va battle</li><li>✅ Avtomatik tekshiruv</li><li>⭐ Ballar va reyting</li><li>🤖 AI yordamchi</li></ul>
     </section>
     <section class="card" id="formcard">
       <form id="f" novalidate>
@@ -112,6 +112,7 @@
   if (window.PWA && !PWA.standalone()) document.getElementById('dl').style.display = 'block';
   var q = new URLSearchParams(location.search);
   var source = (q.get('src') || q.get('from') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
+  try { if (/^bt[a-z0-9]{6,40}$/.test(q.get('battle') || '')) localStorage.setItem('jp.battle', q.get('battle')); } catch (x) { }
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   f.onsubmit = async function (e) {
     e.preventDefault(); err.textContent = '';
@@ -131,7 +132,7 @@
     } catch (x) { err.textContent = 'Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.'; }
     finally { go.disabled = false; go.textContent = 'Bepul boshlash →'; }
   };
-  document.getElementById('start').onclick = function () { location.href = '/#home'; };
+  document.getElementById('start').onclick = function () { var b = null; try { b = localStorage.getItem('jp.battle'); } catch (x) { } location.href = b ? '/#battle' : '/#home'; };
 })();
 </script>
 </body>

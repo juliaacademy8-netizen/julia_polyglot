@@ -12,6 +12,7 @@
     player: ['🎮', 'O‘yinchi', '5 xil o‘yin o‘ynang'],
     half: ['⛰️', 'Yarim yo‘l', '3 ta darsni tugating'],
     streak: ['🔥', '3 kun ketma-ket', '3 kun uzluksiz shug‘ullaning'],
+    fighter: ['⚔️', 'Jangchi', '3 ta battle’da yuting'],
     champion: ['🏆', 'Chempion', 'Hamma darslarni tugating']
   };
   const stars = (n) => '<span class="stars" role="img" aria-label="3 yulduzdan ' + n + ' tasi">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '">★</i>').join('') + '</span>';
@@ -39,7 +40,7 @@
     const row = (x, go, ic) => '<button class="step ' + (x.done ? 'ok' : '') + '" data-' + go + '="' + x.id + '">' + icon(x.done ? 'check' : ic) + '<span>' + esc(short(x.title)) + '</span>' + (x.pct != null ? '<b class="num">' + Math.round(x.pct * 100) + '%</b>' : '') + '</button>';
     return '<li class="lesson ' + state + '"><div class="dot" aria-hidden="true">' + (l.done ? '✓' : l.open ? l.n : '🔒') + '</div><div class="lesson-b"><div class="row between"><h3>' + esc(l.n + '. ' + l.title) + '</h3>' + (l.done ? stars(l.stars) : '') + '</div>' +
       (!l.open ? '<p class="small muted">' + (l.n - 1) + '-darsni tugatsangiz ochiladi</p>'
-        : '<div class="steps"><button class="step" data-lesson="' + l.n + '">' + icon('book') + '<span>Darsni o‘qish va tinglash</span></button>' + l.tasks.map(x => row(x, 'task', 'task')).join('') + l.games.map(x => row(x, 'play', 'game')).join('') + '</div>' +
+        : '<div class="steps">' + (App.freeVideo(l.n) ? '<button class="step" data-video="' + l.n + '">' + icon('play') + '<span>Video dars</span></button>' : '') + '<button class="step" data-lesson="' + l.n + '">' + icon('book') + '<span>Darsni o‘qish va tinglash</span></button>' + l.tasks.map(x => row(x, 'task', 'task')).join('') + l.games.map(x => row(x, 'play', 'game')).join('') + (l.n <= 3 ? '<a class="step" href="/slides/free-' + l.n + '.pdf" target="_blank" rel="noopener">' + icon('expand') + '<span>Dars slaydlari</span></a><a class="step" href="/flashcards/free-' + l.n + '.pdf" download="Flashcardlar ' + l.n + '-dars.pdf">' + icon('down') + '<span>Flashcardlar (PDF)</span></a>' : '') + '</div>' +
           (l.done ? '' : '<p class="small muted">Testlarni topshiring: +50 ball' + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
   }
 
@@ -54,6 +55,7 @@
       '<div class="path-bar" role="img" aria-label="' + p.total + ' darsdan ' + p.done + ' tasi tugadi"><i style="width:' + (p.total ? p.done / p.total * 100 : 0) + '%"></i></div>' +
       '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
       '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
+      App.battleCard(p.battleNews) +
       '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
       '<aside class="stack"><section><h2>Mukofotlarim</h2><ul class="awards">' + p.badges.map(b => { const x = BADGES[b.id]; return '<li class="' + (b.got ? 'got' : '') + '"><span aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><small>' + esc(b.got ? 'Olindi' : x[2]) + '</small></div></li>'; }).join('') + '</ul></section>' +
       (tg ? '<section class="card stack-sm"><h2>Juliaga yozing</h2><p class="small">' + lastDone.n + '-darsni tugatdingiz! Natijangizni yozing, Julia keyingi qadamni aytadi.</p><a class="btn tg" target="_blank" rel="noopener" href="' + esc(tg) + '">Telegram’da yozing</a></section>' : '') +
@@ -63,6 +65,8 @@
     $('#freeTour').onclick = () => window.Tour && Tour.start();
     if ($('#freeFull')) $('#freeFull').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('wantFullCourse'); App.me.student.wantsFull = true; UI.toast('Rahmat! Julia ustoz siz bilan bog‘lanadi.'); App.render(); });
     $$('[data-lesson]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: p.courseId, week: Number(b.dataset.lesson) }));
+    App.bindBattleCard(el);
+    $$('[data-video]', el).forEach(b => b.onclick = () => App.go('videos', { lesson: Number(b.dataset.video) }));
     $$('[data-task]', el).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
     $$('[data-play]', el).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
     return true;

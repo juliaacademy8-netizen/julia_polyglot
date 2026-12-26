@@ -7,147 +7,140 @@
   const GROUP = { id: 'g_free', name: 'Bepul kurs', faculty: 'Bepul start — ochiq ro‘yxatdan o‘tish', free: true };
   const COURSE = {
     key: 'free-start',
-    name: 'Bepul start: Ingliz tili noldan',
+    name: 'Bepul start: Ingliz tili',
     level: 'A1',
     weeks: 5,
     status: 'active',
     free: true,
-    description: '5 ta bepul dars: tanishuv, raqamlar, oila, ovqat buyurtma qilish va mini test. Har darsda so‘zlar (ovozi bilan), qoida, tinglash, o‘qish, test va o‘yinlar.',
+    description: '5 ta bepul dars: suhbat boshlash, vaqt va kun tartibi, oila, kafeda buyurtma va mini test. Har darsda so‘zlar (ovozi bilan), qoida, tinglash, o‘qish, test va o‘yinlar.',
     weights: { attendance: 0, participation: 0, daily: 40, homework: 0, quiz: 60, worksheet: 0, midterm: 0, practice: 0, final: 0 }
   };
 
   const mcq = (q, options, answer) => ({ type: 'mcq', q, options, answer, points: 1 });
   const tf = (q, answer) => ({ type: 'tf', q, options: ['True', 'False'], answer, points: 1 });
 
+  const FC = typeof require === 'function' ? require('./flashcards.js').CARDS : {};
+  const words = (n) => (FC['free-' + n] || { cards: [] }).cards.map(c => c.en + ' — ' + c.uz);
+
   const WEEKS = [
     {
-      n: 1, title: 'Hello! Tanishuv', grammar: 'I am / you are / he is / she is',
-      vocabulary: ['hello — salom', 'hi — salom (do‘stlarga)', 'good morning — xayrli tong', 'good afternoon — xayrli kun', 'good evening — xayrli kech', 'goodbye — xayr', 'name — ism', 'Nice to meet you — Tanishganimdan xursandman', 'How are you? — Qalaysiz?', 'I’m fine, thanks — Yaxshi, rahmat', 'Where are you from? — Qayerdansiz?', 'student — talaba', 'teacher — o‘qituvchi', 'friend — do‘st'],
-      objectives: ['Salomlashish va xayrlashish', 'O‘zingizni tanishtirish: ism, shahar, kasb', 'to be (am / is / are) ni to‘g‘ri ishlatish'],
-      grammarNotes: 'to be = «bo‘lmoq». Inglizchada gapda fe’l albatta bo‘ladi:\n' +
-        '• I am (I’m) — men … man: I’m Aziz. I’m a student.\n' +
-        '• You are (you’re) — siz … siz: You’re my friend.\n' +
-        '• He is (he’s) — u (erkak): He’s from Samarkand.\n' +
-        '• She is (she’s) — u (ayol): She’s a teacher.\n' +
-        '• We are / They are — biz / ular.\n\n' +
-        'Savol: so‘z o‘rnini almashtiramiz — Are you a student? — Yes, I am. / No, I’m not.\n' +
-        '‼ «I student» — XATO. To‘g‘ri: I am a student.',
+      n: 1, title: 'Getting to know people', grammar: 'do / does va am / is / are bilan savollar',
+      vocabulary: words(1),
+      objectives: ['Yangi odam bilan suhbat boshlash', 'Savollarda do / does va am / is / are ni adashtirmaslik', 'O‘zingiz haqingizda 1 daqiqa bog‘lab gapirish'],
+      grammarNotes: 'Savol berishning ikki yo‘li bor.\n\n' +
+        '1) Kim? Qanday? Qayerdan? → am / is / are:\n• Are you a student?  • Is he from Canada?  • Are you into sport?\n\n' +
+        '2) Gapda boshqa fe’l bor (work, live, teach) → do / does:\n• Do you live here?  • Does he work in a bank?  • What do you do?\nhe / she / it bilan: does. Does bor joyda fe’lga -s qo‘shilmaydi.\n\n' +
+        '‼ XATO: Are you work here? / Does he works here? / I am agree.\nTO‘G‘RI: Do you work here? / Does he work here? / I agree.',
       listening: {
-        script: 'Hello! My name is Kamola. What is your name? Hi, Kamola! I am Timur. Nice to meet you. Nice to meet you too. Where are you from, Timur? I am from Bukhara. And you? I am from Tashkent. I am a student. Me too! I am a student too.',
-        questions: [{ q: 'Who is from Bukhara?', answer: 'Timur' }, { q: 'Where is Kamola from?', answer: 'Tashkent' }, { q: 'Are they students?', answer: 'Yes, they are.' }]
+        script: 'Hi! Is this seat free? Yes, sure. I’m Tom. Nice to meet you! I’m Kamola. Where are you from? I’m from Canada, but I moved here two years ago. Really? What do you do for a living? I teach maths, because I love working with children. How about you? I work in a bank, but I’m really into languages. That’s why your English is so good!',
+        questions: [{ q: 'Where is Tom from?', answer: 'Canada' }, { q: 'What does Tom do for a living?', answer: 'He teaches maths.' }, { q: 'What is Kamola into?', answer: 'languages' }]
       },
       reading: {
-        title: 'Hi, I’m Dilnoza',
-        text: 'Hi! I’m Dilnoza. I’m from Namangan, but now I live in Tashkent. I’m a student. My best friend is Sevara. She’s from Fergana. She’s a student too. Our teacher is Mr Brown. He’s from London. He’s very kind.',
-        questions: [{ q: 'Where is Dilnoza from?', answer: 'Namangan' }, { q: 'Who is Sevara?', answer: 'Her best friend' }]
+        title: 'My new neighbour',
+        text: 'My new neighbour, David, grew up in Scotland, but he moved to Tashkent last year. He works for a travel company, so he often travels abroad. He doesn’t speak much Uzbek yet, but he is really into our food. In his free time he cooks plov! He says it is difficult, but he never gives up. Every Sunday we drink tea together. He teaches me English, and I teach him Uzbek.',
+        questions: [{ q: 'Where did David grow up?', answer: 'In Scotland' }, { q: 'What does he do in his free time?', answer: 'He cooks plov.' }]
       },
-      speaking: ['O‘zingizni 3 gapda tanishtiring: My name is … . I’m from … . I’m a student / I’m a … .', 'Do‘stingizni tanishtiring: This is … . He’s / She’s from … .'],
-      homework: 'Daftaringizga o‘zingiz haqingizda 4 ta gap yozing (ism, shahar, kasb, do‘stingiz). Keyin ovoz chiqarib o‘qing.',
+      speaking: ['1 daqiqa gapiring: I’m …, and I grew up in … . I work / study …, because … . I’m really into …, so I … . At the moment I … .', 'Do‘stingiz bilan suhbat quring: What do you do for a living? What are you into? How about you?'],
+      homework: 'O‘zingiz haqingizda 6–7 gap yozing. because, but va so so‘zlarini kamida bir martadan ishlating. Keyin ovoz chiqarib o‘qing.',
       tasks: [
-        { title: 'Dars 1 · Test: Hello!', category: 'quiz', instructions: 'To‘g‘ri javobni tanlang. Topshirgach natijani darhol ko‘rasiz.', questions: [
-          mcq('I ___ a student.', ['is', 'am', 'are', 'be'], 'am'),
-          mcq('She ___ from Bukhara.', ['am', 'are', 'is', 'be'], 'is'),
-          mcq('___ you a teacher?', ['Is', 'Am', 'Are', 'Do'], 'Are'),
-          mcq('Ertalab salomlashamiz: ___', ['Good evening', 'Good morning', 'Goodbye', 'Good night'], 'Good morning'),
-          mcq('— How are you? — ___', ['I’m fine, thanks.', 'I’m Aziz.', 'I’m from Tashkent.', 'Goodbye.'], 'I’m fine, thanks.'),
-          mcq('«Tanishganimdan xursandman» inglizchasi:', ['Nice to meet you.', 'How are you?', 'See you.', 'Thank you.'], 'Nice to meet you.'),
-          mcq('He ___ my friend.', ['are', 'is', 'am', 'be'], 'is'),
-          mcq('— Are you from Samarkand? — Yes, I ___.', ['is', 'are', 'am', 'do'], 'am')
+        { title: 'Dars 1 · Test: Getting to know people', was: 'Dars 1 · Test: Hello!', practice: true, category: 'quiz', instructions: 'To‘g‘ri javobni tanlang. Topshirgach natijani darhol ko‘rasiz.', questions: [
+          mcq('___ you into sport?', ['Do', 'Are', 'Does', 'Is'], 'Are'),
+          mcq('___ you speak English at work?', ['Are', 'Is', 'Do', 'Does'], 'Do'),
+          mcq('Where ___ your colleague live?', ['does', 'is', 'do', 'are'], 'does'),
+          mcq('— What do you do for a living? — ___', ['I’m fine, thanks.', 'I’m from Tashkent.', 'I do homework.', 'I’m a nurse.'], 'I’m a nurse.'),
+          mcq('«Hech qachon taslim bo‘lma!» inglizchasi:', ['Never grow up!', 'Never give up!', 'Never move to!', 'Never be into!'], 'Never give up!'),
+          mcq('I ___ in Andijan, but now I live in Tashkent.', ['gave up', 'am into', 'grew up', 'moved to'], 'grew up'),
+          mcq('Qaysi gap to‘g‘ri?', ['Does he work here?', 'Does he works here?', 'Is he work here?', 'Do he work here?'], 'Does he work here?'),
+          mcq('I’m tired. ___ about you?', ['What’s', 'How', 'Who', 'Where'], 'How')
         ] },
-        { title: 'Dars 1 · O‘qish: Hi, I’m Dilnoza', category: 'daily', instructions: 'Matnni o‘qing (yoki «Ovoz chiqarib o‘qish» tugmasini bosib tinglang). Gap to‘g‘ri bo‘lsa True, noto‘g‘ri bo‘lsa False.',
-          passage: 'Hi! I’m Dilnoza. I’m from Namangan, but now I live in Tashkent. I’m a student. My best friend is Sevara. She’s from Fergana. She’s a student too. Our teacher is Mr Brown. He’s from London. He’s very kind.',
-          questions: [tf('Dilnoza is from Tashkent.', 'False'), tf('Dilnoza is a student.', 'True'), tf('Sevara is from Fergana.', 'True'), tf('Mr Brown is a student.', 'False'), mcq('Where is Mr Brown from?', ['Namangan', 'London', 'Fergana', 'Tashkent'], 'London')] }
+        { title: 'Dars 1 · O‘qish: My new neighbour', was: 'Dars 1 · O‘qish: Hi, I’m Dilnoza', practice: true, category: 'daily', instructions: 'Matnni o‘qing (yoki «Ovoz chiqarib o‘qish» tugmasini bosib tinglang). Gap to‘g‘ri bo‘lsa True, noto‘g‘ri bo‘lsa False.',
+          passage: 'My new neighbour, David, grew up in Scotland, but he moved to Tashkent last year. He works for a travel company, so he often travels abroad. He doesn’t speak much Uzbek yet, but he is really into our food. In his free time he cooks plov! He says it is difficult, but he never gives up. Every Sunday we drink tea together. He teaches me English, and I teach him Uzbek.',
+          questions: [tf('David grew up in Tashkent.', 'False'), tf('He travels for his job.', 'True'), tf('He thinks plov is easy to cook.', 'False'), tf('They drink tea together every Sunday.', 'True'), mcq('Why does David often travel?', ['He is into food.', 'He works for a travel company.', 'He teaches Uzbek.', 'He has no job.'], 'He works for a travel company.')] }
       ],
       games: [
         { key: 'free-1-words', type: 'matching', title: 'Dars 1: So‘zlar EN–UZ', perPlay: 8 },
-        { key: 'free-1-spell', type: 'spelling', title: 'Dars 1: Tinglang va yozing', perPlay: 6, items: [{ q: 'hello', a: 'salom' }, { q: 'name', a: 'ism' }, { q: 'student', a: 'talaba' }, { q: 'teacher', a: 'o‘qituvchi' }, { q: 'friend', a: 'do‘st' }, { q: 'goodbye', a: 'xayr' }, { q: 'morning', a: 'ertalab' }, { q: 'evening', a: 'kechqurun' }] },
-        { key: 'free-1-sentences', type: 'sentence', title: 'Dars 1: Gap tuzing', perPlay: 5, items: [{ q: 'My name is Timur.' }, { q: 'I am from Tashkent.' }, { q: 'Nice to meet you.' }, { q: 'Are you a student?' }, { q: 'She is my best friend.' }, { q: 'Where are you from?' }] }
+        { key: 'free-1-spell', type: 'spelling', title: 'Dars 1: Tinglang va yozing', perPlay: 6, items: [{ q: 'colleague', a: 'hamkasb' }, { q: 'neighbour', a: 'qo‘shni' }, { q: 'abroad', a: 'chet elda' }, { q: 'grow up', a: 'ulg‘aymoq' }, { q: 'give up', a: 'taslim bo‘lmoq' }, { q: 'moment', a: 'lahza, payt' }, { q: 'move', a: 'ko‘chmoq' }] },
+        { key: 'free-1-sentences', type: 'sentence', title: 'Dars 1: Gap tuzing', perPlay: 5, items: [{ q: 'What do you do for a living?' }, { q: 'I am really into music.' }, { q: 'Where does your colleague live?' }, { q: 'He moved to Tashkent last year.' }, { q: 'Where did you grow up?' }, { q: 'It was nice talking to you.' }] }
       ]
     },
     {
-      n: 2, title: 'Numbers: yosh va telefon raqami', grammar: 'How old…? / What’s your phone number? · numbers 0–20',
-      vocabulary: ['zero — nol', 'one — bir', 'two — ikki', 'three — uch', 'four — to‘rt', 'five — besh', 'six — olti', 'seven — yetti', 'eight — sakkiz', 'nine — to‘qqiz', 'ten — o‘n', 'eleven — o‘n bir', 'twelve — o‘n ikki', 'thirteen — o‘n uch', 'fifteen — o‘n besh', 'twenty — yigirma', 'How old are you? — Necha yoshdasiz?', 'phone number — telefon raqami'],
-      objectives: ['0 dan 20 gacha sanash', 'Yoshni aytish va so‘rash', 'Telefon raqamini aytish'],
-      grammarNotes: 'Yosh: How old are you? — I’m 19 (nineteen). / I’m 19 years old.\n' +
-        '‼ «I have 19 years» — XATO (rus tilidan ko‘chirma). To‘g‘ri: I’m 19.\n' +
-        'How old is he? — He’s 20. How old is your sister? — She’s 15.\n\n' +
-        '13–19: son + teen → thirteen, fourteen, fifteen, sixteen, seventeen, eighteen, nineteen.\n' +
-        '‼ thirteen (13) va thirty (30) ni adashtirmang: 13 da urg‘u oxirida — thir-TEEN.\n\n' +
-        'Telefon: What’s your phone number? — It’s 90 123 45 67 (nine-zero, one-two-three, four-five, six-seven). 0 ni «zero» yoki «oh» deyish mumkin.',
+      n: 2, title: 'Time, numbers and my day', grammar: 'always, usually, hardly ever, never · at / on',
+      vocabulary: words(2),
+      objectives: ['Vaqt va narxni xatosiz aytish', 'always, hardly ever, never ni joyiga qo‘yish', 'Kuningiz haqida 1 daqiqa bog‘lab gapirish'],
+      grammarNotes: 'Qanchalik tez-tez? always (doim) → usually (odatda) → sometimes (ba’zan) → hardly ever (deyarli hech qachon) → never (hech qachon).\n\n' +
+        '• Oddiy fe’ldan OLDIN: I usually get up early.\n• am / is / are dan KEYIN: I am always late.\n\n' +
+        'Vaqt: soat bilan at (at seven o’clock), kun bilan on (on Sunday).\nhalf past six = 6:30 · quarter past six = 6:15 · quarter to eight = 7:45\n\n' +
+        '‼ thirTEEN (13) da urg‘u oxirida, THIRty (30) da boshida.\n‼ XATO: I wake up in 7 o’clock. / I always am late. / He never don’t work.\nTO‘G‘RI: I wake up at 7 o’clock. / I am always late. / He never works.',
       listening: {
-        script: 'Hi, Jasur! How old are you? I am eighteen. And you? I am twenty. What is your phone number? It is nine zero, five five five, one two, three four. Thank you!',
-        questions: [{ q: 'How old is Jasur?', answer: '18' }, { q: 'What is Jasur’s phone number?', answer: '90 555 12 34' }]
+        script: 'Hi, Nilufar! Where are you? Sorry, I’m running late! I’m stuck in traffic. Again? The film starts at quarter to eight! I know! I usually leave work at six, but today I had a meeting. Don’t worry. The tickets are only thirty thousand sum. Thirteen? No, thirty! Three, zero. OK! Buy the popcorn. I’m never late for popcorn!',
+        questions: [{ q: 'Why is Nilufar late?', answer: 'She is stuck in traffic.' }, { q: 'What time does the film start?', answer: '7:45' }, { q: 'How much are the tickets?', answer: '30,000 sum' }]
       },
       reading: {
-        title: 'Bekzod',
-        text: 'This is Bekzod. He’s twenty years old. He’s a student in Tashkent. His sister Lola is fifteen. His little brother is eleven. Their grandmother is seventy! Bekzod’s phone number is 99 555 18 20.',
-        questions: [{ q: 'How old is Lola?', answer: '15' }, { q: 'How old is Bekzod?', answer: '20' }]
+        title: 'Sabina works at night',
+        text: 'Sabina is a nurse, and she works at night. She usually gets up at two o’clock in the afternoon and has breakfast when other people have lunch! She leaves home at half past six, because she hates running late. Sometimes she gets stuck in traffic, but she always arrives on time. At work she hardly ever has a break. It is hard, but she loves her job because she helps people.',
+        questions: [{ q: 'What time does Sabina leave home?', answer: 'At half past six' }, { q: 'Why does she love her job?', answer: 'Because she helps people.' }]
       },
-      speaking: ['Yoshingizni ayting: I’m … years old.', 'Telefon raqamingizni inglizcha ayting (bir xil raqamni do‘stingizga aytib, u yozib olsin).', 'Oilangizdagi 3 kishining yoshini ayting: My mother is … .'],
-      homework: '1 dan 20 gacha inglizcha yozing va ovoz chiqarib o‘qing. Keyin 3 ta yaqiningizning yoshini gap qilib yozing.',
+      speaking: ['1 daqiqa gapiring: On weekdays I usually get up at … . I get ready and leave home at … . I sometimes …, but I never … . I hardly ever …, because … . At the weekend I …, so I … .'],
+      homework: 'Kun tartibingizni 6–7 gap qilib yozing. always, usually, hardly ever va never so‘zlarini ishlating.',
       tasks: [
-        { title: 'Dars 2 · Test: Numbers', category: 'quiz', instructions: 'To‘g‘ri javobni tanlang.', questions: [
-          mcq('7 = ___', ['eleven', 'seven', 'six', 'seventy'], 'seven'),
-          mcq('12 = ___', ['twenty', 'two', 'twelve', 'eleven'], 'twelve'),
-          mcq('15 = ___', ['fifty', 'fiveteen', 'five', 'fifteen'], 'fifteen'),
-          mcq('— How old are you? — ___', ['I have 19 years.', 'I’m 19.', 'My 19.', 'I’m 19 old years.'], 'I’m 19.'),
-          mcq('___ old is your brother?', ['What', 'Where', 'How', 'Who'], 'How'),
-          mcq('13 = ___', ['thirty', 'threeteen', 'three', 'thirteen'], 'thirteen'),
-          mcq('He ___ twenty years old.', ['are', 'has', 'is', 'am'], 'is'),
-          mcq('«Telefon raqamingiz qanday?» inglizchasi:', ['How old are you?', 'What’s your phone number?', 'Where are you from?', 'What’s your name?'], 'What’s your phone number?')
+        { title: 'Dars 2 · Test: Time and my day', was: 'Dars 2 · Test: Numbers', practice: true, category: 'quiz', instructions: 'To‘g‘ri javobni tanlang.', questions: [
+          mcq('The film starts ___ quarter to eight.', ['on', 'at', 'in', 'of'], 'at'),
+          mcq('We never work ___ Sundays.', ['at', 'in', 'on', 'to'], 'on'),
+          mcq('She ___ on time.', ['is always', 'always is', 'always', 'be always'], 'is always'),
+          mcq('quarter to eight = ___', ['8:15', '8:45', '7:15', '7:45'], '7:45'),
+          mcq('30 = ___', ['thirteen', 'thirty', 'three', 'threety'], 'thirty'),
+          mcq('Telefonda: «Kechikyapman, tirbandlikda qoldim».', ['I’m on time. I’m in traffic.', 'I’m late. I stay up.', 'I’m running late. I’m stuck in traffic.', 'I oversleep in traffic.'], 'I’m running late. I’m stuck in traffic.'),
+          mcq('Qaysi gap to‘g‘ri?', ['He never works on Friday.', 'He never don’t work on Friday.', 'He doesn’t never work on Friday.', 'He works never on Friday.'], 'He never works on Friday.'),
+          mcq('I ___ eat cake: maybe once a year.', ['always', 'usually', 'often', 'hardly ever'], 'hardly ever')
         ] },
-        { title: 'Dars 2 · O‘qish: Bekzod', category: 'daily', instructions: 'Matnni o‘qing va savollarga javob bering.',
-          passage: 'This is Bekzod. He’s twenty years old. He’s a student in Tashkent. His sister Lola is fifteen. His little brother is eleven. Their grandmother is seventy! Bekzod’s phone number is 99 555 18 20.',
-          questions: [tf('Bekzod is twenty.', 'True'), tf('Lola is eleven.', 'False'), tf('Bekzod is a teacher.', 'False'), mcq('How old is their grandmother?', ['17', '70', '7', '27'], '70'), mcq('Bekzod’s phone number is …', ['99 555 18 20', '90 555 18 20', '99 555 80 20', '99 515 18 20'], '99 555 18 20')] }
+        { title: 'Dars 2 · O‘qish: Sabina works at night', was: 'Dars 2 · O‘qish: Bekzod', practice: true, category: 'daily', instructions: 'Matnni o‘qing va savollarga javob bering.',
+          passage: 'Sabina is a nurse, and she works at night. She usually gets up at two o’clock in the afternoon and has breakfast when other people have lunch! She leaves home at half past six, because she hates running late. Sometimes she gets stuck in traffic, but she always arrives on time. At work she hardly ever has a break. It is hard, but she loves her job because she helps people.',
+          questions: [tf('Sabina gets up early in the morning.', 'False'), tf('She leaves home at 6:30.', 'True'), tf('She is sometimes late for work.', 'False'), mcq('At work Sabina …', ['has many breaks', 'hardly ever has a break', 'sleeps', 'has lunch with friends'], 'hardly ever has a break'), mcq('Why does she love her job?', ['She helps people.', 'It is easy.', 'She works in the morning.', 'She likes traffic.'], 'She helps people.')] }
       ],
       games: [
-        { key: 'free-2-words', type: 'matching', title: 'Dars 2: Raqamlar EN–UZ', perPlay: 8 },
-        { key: 'free-2-spell', type: 'spelling', title: 'Dars 2: Raqamni eshiting va yozing', perPlay: 8, items: [{ q: 'three', a: '3' }, { q: 'five', a: '5' }, { q: 'eight', a: '8' }, { q: 'ten', a: '10' }, { q: 'eleven', a: '11' }, { q: 'twelve', a: '12' }, { q: 'fifteen', a: '15' }, { q: 'twenty', a: '20' }, { q: 'four', a: '4' }, { q: 'nine', a: '9' }] },
-        { key: 'free-2-sentences', type: 'sentence', title: 'Dars 2: Gap tuzing', perPlay: 5, items: [{ q: 'How old are you?' }, { q: 'I am nineteen years old.' }, { q: 'What is your phone number?' }, { q: 'My sister is fifteen.' }, { q: 'How old is your brother?' }, { q: 'He is twenty years old.' }] }
+        { key: 'free-2-words', type: 'matching', title: 'Dars 2: So‘zlar EN–UZ', perPlay: 8 },
+        { key: 'free-2-spell', type: 'spelling', title: 'Dars 2: Tinglang va yozing', perPlay: 8, items: [{ q: 'thirteen', a: '13' }, { q: 'thirty', a: '30' }, { q: 'traffic', a: 'yo‘l harakati, tirbandlik' }, { q: 'quarter', a: 'chorak' }, { q: 'usually', a: 'odatda' }, { q: 'always', a: 'doim' }, { q: 'never', a: 'hech qachon' }, { q: 'late', a: 'kech' }, { q: 'break', a: 'tanaffus' }] },
+        { key: 'free-2-sentences', type: 'sentence', title: 'Dars 2: Gap tuzing', perPlay: 5, items: [{ q: 'Sorry, I am running late!' }, { q: 'The film starts at quarter to eight.' }, { q: 'She always arrives on time.' }, { q: 'I hardly ever stay up late.' }, { q: 'What time do you finish work?' }, { q: 'We are stuck in traffic.' }] }
       ]
     },
     {
-      n: 3, title: 'My family — Mening oilam', grammar: 'my / your / his / her / our / their · This is…',
-      vocabulary: ['family — oila', 'mother — ona', 'father — ota', 'parents — ota-ona', 'brother — aka / uka', 'sister — opa / singil', 'grandmother — buvi', 'grandfather — bobo', 'son — o‘g‘il', 'daughter — qiz (farzand)', 'husband — er', 'wife — xotin, rafiqa', 'aunt — xola / amma', 'uncle — tog‘a / amaki', 'cousin — xolavachcha / amakivachcha', 'married — turmush qurgan'],
-      objectives: ['Oila a’zolarini nomlash', 'my / your / his / her ni to‘g‘ri ishlatish', 'Oilangizni tanishtirish'],
-      grammarNotes: 'Egalik so‘zlari (kimning?):\n' +
-        '• I → my (mening): This is my mother.\n' +
-        '• you → your (sizning): What’s your name?\n' +
-        '• he → his (uning — erkak): Aziz is my friend. His sister is a doctor.\n' +
-        '• she → her (uning — ayol): Malika is a student. Her brother is ten.\n' +
-        '• we → our (bizning), they → their (ularning).\n\n' +
-        '‼ O‘zbekchada «uning» bitta, inglizchada ikkita: his (erkak haqida) va her (ayol haqida).\n' +
-        'This is my brother. (bitta) — These are my parents. (ko‘p)',
+      n: 3, title: 'My family', grammar: '’s (kimning) · have / has',
+      vocabulary: words(3),
+      objectives: ['Oilangiz va yaqinlaringizni tanishtirish', '’s va have / has ni xatosiz ishlatish', 'Kim kimga o‘xshashi haqida 1 daqiqa gapirish'],
+      grammarNotes: 'Kimning? Odamga ’s qo‘shamiz:\n• Emma’s brother — Emmaning aka yoki ukasi\n• my sister’s car · my parents’ house (ko‘plikda apostrof oxirida)\n\n' +
+        'Bor: I / you / we / they have, he / she / it has:\n• I have two nieces.  • She has twins.  • Does he have a sister?\n\n' +
+        '‼ He’s funny = He is funny. Emma’s brother = Emmaning ukasi. ’s ikki xil ma’noda keladi.\n' +
+        '‼ XATO: Emma brother / She have two sons. / Does he has a sister?\nTO‘G‘RI: Emma’s brother / She has two sons. / Does he have a sister?',
       listening: {
-        script: 'This is a photo of my family. This is my father. His name is Anvar. He is a driver. This is my mother. Her name is Nodira. She is a nurse. These are my two brothers. They are students. And this is our cat!',
-        questions: [{ q: 'What is the father’s name?', answer: 'Anvar' }, { q: 'What is the mother’s job?', answer: 'a nurse' }]
+        script: 'Is this your family, Jack? Yes! This is my wife, Emma, and these are our twins. They’re lovely! Who do they take after? They look like Emma, but they’re noisy like me! And who’s this tall man? What’s he like? That’s Emma’s brother, Peter. He’s funny, and we get on really well. I’m very close to my brother too. He has two daughters. So you have two nieces!',
+        questions: [{ q: 'Who is Peter?', answer: 'Emma’s brother' }, { q: 'How many nieces does Laylo have?', answer: 'two' }]
       },
       reading: {
-        title: 'Akmal’s family',
-        text: 'My name is Akmal. This is my family. My father is Rustam. He’s a doctor. My mother is Gulnora. She’s a teacher. I have one sister and one brother. My sister’s name is Madina. She’s twenty-two and she’s married. Her husband is Sherzod. My brother is twelve. His name is Bobur. He loves football.',
-        questions: [{ q: 'Who is Rustam?', answer: 'Akmal’s father' }, { q: 'Who is Sherzod?', answer: 'Madina’s husband' }]
+        title: 'Different, but close',
+        text: 'My name is Malika, and I’m the youngest of four children. My eldest brother, Sanjar, is married and has a son, so I have one nephew. I’m very close to my sister Zarina. She takes after our father: she is calm and serious. I take after our mother, so I talk all the time! We are different, but we get on really well. On Sundays all our relatives come to our house. It’s noisy, but I love it.',
+        questions: [{ q: 'Who does Zarina take after?', answer: 'Her father' }, { q: 'Who comes on Sundays?', answer: 'All their relatives' }]
       },
-      speaking: ['Oilangiz rasmini oling va 5 gap bilan tanishtiring: This is my … . His / Her name is … . He’s / She’s … years old.'],
-      homework: '«My family» mavzusida 5–6 gap yozing. Har gapda kamida bitta yangi so‘z bo‘lsin.',
+      speaking: ['Oilangiz rasmini oling va 1 daqiqa gapiring: There are … of us, and I’m the … . I’m very close to …, because … . … takes after …, but I … . On Sundays we … together.'],
+      homework: 'Oilangiz haqida 7–8 gap yozing. take after, be close to va get on well iboralarini ishlating.',
       tasks: [
-        { title: 'Dars 3 · Test: My family', category: 'quiz', instructions: 'To‘g‘ri javobni tanlang.', questions: [
-          mcq('This is ___ mother. (men)', ['I', 'my', 'me', 'mine'], 'my'),
-          mcq('Aziz is my friend. ___ sister is a doctor.', ['Her', 'His', 'Your', 'My'], 'His'),
-          mcq('Malika is a student. ___ brother is ten.', ['His', 'Her', 'She', 'Our'], 'Her'),
-          mcq('My father’s mother is my ___.', ['aunt', 'sister', 'grandmother', 'daughter'], 'grandmother'),
-          mcq('My mother and my father are my ___.', ['parents', 'cousins', 'brothers', 'uncles'], 'parents'),
-          mcq('My mother’s brother is my ___.', ['cousin', 'uncle', 'son', 'grandfather'], 'uncle'),
-          mcq('— What’s ___ name? — My name is Lola.', ['you', 'your', 'her', 'his'], 'your'),
-          mcq('We love ___ family.', ['our', 'we', 'us', 'their'], 'our')
+        { title: 'Dars 3 · Test: My family', practice: true, category: 'quiz', instructions: 'To‘g‘ri javobni tanlang.', questions: [
+          mcq('This is my ___ car.', ['father', 'father’s', 'fathers’s', 'father is'], 'father’s'),
+          mcq('She ___ a lot in common with me.', ['have', 'is', 'has', 'does'], 'has'),
+          mcq('___ he take after his father?', ['Does', 'Do', 'Is', 'Has'], 'Does'),
+          mcq('My brother’s daughter is my ___.', ['nephew', 'aunt', 'twin', 'niece'], 'niece'),
+          mcq('— What’s your brother like? — ___', ['He likes pizza.', 'He’s calm and kind.', 'He’s from Bukhara.', 'He’s fine, thanks.'], 'He’s calm and kind.'),
+          mcq('«Biz juda yaxshi chiqishamiz» inglizchasi:', ['We get up really well.', 'We go on well.', 'We get on really well.', 'We take after well.'], 'We get on really well.'),
+          mcq('Qaysi gap to‘g‘ri?', ['Does she have twins?', 'Does she has twins?', 'Has she twins have?', 'Do she have twins?'], 'Does she have twins?'),
+          mcq('I ___ my mother: we both talk all the time!', ['get on', 'take after', 'grow up', 'am close'], 'take after')
         ] },
-        { title: 'Dars 3 · O‘qish: Akmal’s family', category: 'daily', instructions: 'Matnni o‘qing. True yoki False?',
-          passage: 'My name is Akmal. This is my family. My father is Rustam. He’s a doctor. My mother is Gulnora. She’s a teacher. I have one sister and one brother. My sister’s name is Madina. She’s twenty-two and she’s married. Her husband is Sherzod. My brother is twelve. His name is Bobur. He loves football.',
-          questions: [tf('Akmal’s father is a teacher.', 'False'), tf('Gulnora is Akmal’s mother.', 'True'), tf('Madina is married.', 'True'), tf('Sherzod is Akmal’s brother.', 'False'), mcq('How old is Bobur?', ['22', '20', '12', '2'], '12')] }
+        { title: 'Dars 3 · O‘qish: Different, but close', was: 'Dars 3 · O‘qish: Akmal’s family', practice: true, category: 'daily', instructions: 'Matnni o‘qing. True yoki False?',
+          passage: 'My name is Malika, and I’m the youngest of four children. My eldest brother, Sanjar, is married and has a son, so I have one nephew. I’m very close to my sister Zarina. She takes after our father: she is calm and serious. I take after our mother, so I talk all the time! We are different, but we get on really well. On Sundays all our relatives come to our house. It’s noisy, but I love it.',
+          questions: [tf('Malika is the eldest child.', 'False'), tf('Zarina takes after her father.', 'True'), tf('Malika and Zarina don’t get on well.', 'False'), tf('Malika has one nephew.', 'True'), mcq('What is Zarina like?', ['noisy and funny', 'calm and serious', 'shy and tired', 'She talks all the time.'], 'calm and serious')] }
       ],
       games: [
         { key: 'free-3-words', type: 'matching', title: 'Dars 3: Oila so‘zlari EN–UZ', perPlay: 8 },
-        { key: 'free-3-spell', type: 'spelling', title: 'Dars 3: Tinglang va yozing', perPlay: 8, items: [{ q: 'mother', a: 'ona' }, { q: 'father', a: 'ota' }, { q: 'brother', a: 'aka / uka' }, { q: 'sister', a: 'opa / singil' }, { q: 'family', a: 'oila' }, { q: 'parents', a: 'ota-ona' }, { q: 'daughter', a: 'qiz (farzand)' }, { q: 'uncle', a: 'tog‘a / amaki' }, { q: 'cousin', a: 'xolavachcha' }] },
-        { key: 'free-3-sentences', type: 'sentence', title: 'Dars 3: Gap tuzing', perPlay: 5, items: [{ q: 'This is my mother.' }, { q: 'His name is Anvar.' }, { q: 'Her brother is ten.' }, { q: 'These are my parents.' }, { q: 'My sister is married.' }, { q: 'We love our family.' }] }
+        { key: 'free-3-spell', type: 'spelling', title: 'Dars 3: Tinglang va yozing', perPlay: 8, items: [{ q: 'relatives', a: 'qarindoshlar' }, { q: 'twins', a: 'egizaklar' }, { q: 'nephew', a: 'jiyan (o‘g‘il)' }, { q: 'niece', a: 'jiyan (qiz)' }, { q: 'noisy', a: 'shovqinli' }, { q: 'calm', a: 'vazmin' }, { q: 'youngest', a: 'eng kichigi' }, { q: 'daughter', a: 'qiz (farzand)' }] },
+        { key: 'free-3-sentences', type: 'sentence', title: 'Dars 3: Gap tuzing', perPlay: 5, items: [{ q: 'She takes after our father.' }, { q: 'We get on really well.' }, { q: 'I am the eldest of three.' }, { q: 'Does he have a sister?' }, { q: 'We have a lot in common.' }, { q: 'I am very close to my sister.' }] }
       ]
     },
     {
@@ -198,23 +191,23 @@
       n: 5, title: 'Mini test — Natijangizni biling!', grammar: 'Darslar 1–4 takrorlash',
       vocabulary: [],
       objectives: ['1–4-darslarni takrorlash', 'Mini testni topshirib, natijangizni ko‘rish', 'Keyingi qadamni tanlash: to‘liq kurs'],
-      grammarNotes: 'Mini testda 15 ta savol bor: to be, raqamlar, oila, egalik so‘zlari va kafe iboralari. Topshirgach balingiz va to‘g‘ri javoblar darhol chiqadi. Xohlasangiz, qayta yechishingiz mumkin.\n\n' +
+      grammarNotes: 'Mini testda 15 ta savol bor: do / does va am / is / are, vaqt, always / hardly ever, oila va kafe iboralari. Topshirgach balingiz va to‘g‘ri javoblar darhol chiqadi. Xohlasangiz, qayta yechishingiz mumkin.\n\n' +
         'Natija 12–15: zo‘r! To‘liq A1 kursga tayyorsiz.\nNatija 8–11: yaxshi! Yana bir marta darslarni takrorlang.\nNatija 0–7: hech qisi yo‘q — o‘yinlarni o‘ynab, qayta urinib ko‘ring.',
-      speaking: ['O‘zingiz haqingizda 1 daqiqa gapiring: ism, yosh, shahar, oila, sevimli taom.'],
+      speaking: ['O‘zingiz haqingizda 1 daqiqa gapiring: qayerda ulg‘aygansiz, nima ish qilasiz, kuningiz qanday o‘tadi, oilangiz.'],
       homework: '«About me» — 1 daqiqalik video yozib oling va Julia ustozga Instagram direktda yuboring!',
       tasks: [
         { title: 'Mini test · Darslar 1–4', category: 'quiz', practice: true, instructions: '15 ta savol. Topshirgach natijangizni ko‘rasiz; xohlasangiz qayta yechishingiz mumkin.', questions: [
-          mcq('My name ___ Sardor.', ['am', 'are', 'is', 'be'], 'is'),
-          mcq('— Where are you from? — ___', ['I’m 20.', 'I’m from Andijan.', 'I’m fine.', 'My name is Ali.'], 'I’m from Andijan.'),
-          mcq('They ___ my friends.', ['is', 'am', 'are', 'be'], 'are'),
-          mcq('Kechqurun salomlashamiz: ___', ['Good morning', 'Good evening', 'Good afternoon', 'Goodbye'], 'Good evening'),
-          mcq('18 = ___', ['eighty', 'eighteen', 'eight', 'eighteeen'], 'eighteen'),
-          mcq('20 = ___', ['twelve', 'twenty', 'two', 'thirty'], 'twenty'),
-          mcq('— How old is your sister? — ___', ['She has 16 years.', 'She’s 16.', 'Her 16.', 'She 16 old.'], 'She’s 16.'),
-          mcq('Lola is my friend. ___ father is a doctor.', ['His', 'Her', 'She', 'My'], 'Her'),
-          mcq('Tom is my cousin. ___ mother is my aunt.', ['Her', 'His', 'Our', 'Their'], 'His'),
-          mcq('My father’s father is my ___.', ['uncle', 'grandfather', 'brother', 'son'], 'grandfather'),
-          mcq('My parents have a son and a ___.', ['daughter', 'husband', 'uncle', 'wife'], 'daughter'),
+          mcq('___ your colleague live in Tashkent?', ['Is', 'Do', 'Does', 'Are'], 'Does'),
+          mcq('___ you into football?', ['Do', 'Are', 'Does', 'Is'], 'Are'),
+          mcq('— What do you do for a living? — ___', ['I’m a nurse.', 'I do my best.', 'I’m from Andijan.', 'I’m fine.'], 'I’m a nurse.'),
+          mcq('I ___ in a small town, but now I live in the city.', ['gave up', 'got on', 'grew up', 'took after'], 'grew up'),
+          mcq('quarter to nine = ___', ['9:15', '8:45', '9:45', '8:15'], '8:45'),
+          mcq('Qaysi gap to‘g‘ri?', ['He always is late.', 'Always he late.', 'He late always.', 'He is always late.'], 'He is always late.'),
+          mcq('I ___ drink coffee: maybe once a month.', ['usually', 'hardly ever', 'always', 'often'], 'hardly ever'),
+          mcq('This is my ___ car.', ['sister', 'sister is', 'sister’s', 'sisters has'], 'sister’s'),
+          mcq('My uncle ___ two daughters.', ['has', 'have', 'is', 'does'], 'has'),
+          mcq('She’s calm, like our father. She ___ him.', ['gets on', 'gives up', 'grows up', 'takes after'], 'takes after'),
+          mcq('We have a lot in common, and we ___ really well.', ['get up', 'get on', 'go on', 'get in'], 'get on'),
           mcq('I’d like ___ cake, please.', ['an', 'a', 'some a', 'two a'], 'a'),
           mcq('___ I have the bill, please?', ['Do', 'Can', 'Is', 'Am'], 'Can'),
           mcq('— How much is it? — ___', ['It’s 12,000 sum.', 'It’s my tea.', 'I’m 12.', 'Yes, please.'], 'It’s 12,000 sum.'),
@@ -225,10 +218,32 @@
     }
   ];
 
+  // Extra practice (original sentences): used by the "Tezkor grammatika" games and by battles (shared/free-battle.js).
+  const gap = (q, a, ...wrong) => ({ q, a, options: [a].concat(wrong) });
+  const BANK = {
+    1: [gap('___ you live here?', 'Do', 'Are', 'Does'), gap('___ you into music?', 'Are', 'Do', 'Is'), gap('___ he work in a bank?', 'Does', 'Is', 'Do'), gap('___ she from Canada?', 'Is', 'Does', 'Are'), gap('Does he ___ English?', 'teach', 'teaches', 'teaching'), gap('What ___ you do for a living?', 'do', 'are', 'does'), gap('Where ___ your neighbour live?', 'does', 'do', 'is'), gap('Where ___ you from?', 'are', 'do', 'is'), gap('I ___ agree with you.', "don’t", "am not", "doesn’t"), gap('He ___ speak Uzbek.', "doesn’t", "don’t", "isn’t"), gap('I’m really ___ sport.', 'into', 'up', 'at'), gap('I grew ___ in Samarkand.', 'up', 'on', 'into'), gap('Never give ___!', 'up', 'to', 'in'), gap('___ they your colleagues?', 'Are', 'Do', 'Is')],
+    2: [gap('I get up ___ seven o’clock.', 'at', 'on', 'in'), gap('See you ___ Sunday!', 'on', 'at', 'in'), gap('I ___ late.', 'am always', 'always am', 'always'), gap('She ___ early.', 'usually gets up', 'gets usually up', 'is usually get up'), gap('He never ___ on Friday.', 'works', 'don’t work', 'work'), gap('half past six = ___', '6:30', '5:30', '7:30'), gap('quarter past nine = ___', '9:15', '8:45', '9:45'), gap('quarter to eight = ___', '7:45', '8:15', '8:45'), gap('13 = ___', 'thirteen', 'thirty', 'three'), gap('50 = ___', 'fifty', 'fifteen', 'five'), gap('Sorry, I’m ___ late!', 'running', 'going', 'doing'), gap('I’m stuck ___ traffic.', 'in', 'on', 'at'), gap('___ do you finish work?', 'What time', 'What hour', 'How time'), gap('We are ___ on time.', 'never', 'ever', 'hardly')],
+    3: [gap('This is my ___ house.', 'brother’s', 'brother', 'brothers is'), gap('She ___ two sons.', 'has', 'have', 'is'), gap('We ___ a lot in common.', 'have', 'has', 'are'), gap('Does he ___ a sister?', 'have', 'has', 'is'), gap('___ they have twins?', 'Do', 'Are', 'Does'), gap('He takes ___ his father.', 'after', 'up', 'on'), gap('We get ___ really well.', 'on', 'up', 'after'), gap('I’m very close ___ my sister.', 'to', 'with', 'at'), gap('What’s your brother ___? — He’s calm.', 'like', 'likes', 'liking'), gap('I’m the ___ of three children.', 'eldest', 'old', 'older'), gap('My sister’s son is my ___.', 'nephew', 'niece', 'uncle'), gap('My brother’s daughter is my ___.', 'niece', 'nephew', 'aunt'), gap('She ___ have a brother.', 'doesn’t', 'don’t', 'isn’t'), gap('Emma’s funny = Emma ___ funny.', 'is', 'has', 'does')],
+    4: [gap('Can I ___ a coffee, please?', 'have', 'am', 'is'), gap('I’d ___ a salad, please.', 'like', 'have to', 'can'), gap('Can I have ___ apple, please?', 'an', 'a', 'two'), gap('Can I have ___ water, please?', 'some', 'a', 'an'), gap('How ___ is the soup?', 'much', 'old', 'many years'), gap('Can we have the ___, please? We want to pay.', 'bill', 'menu', 'bread'), gap('I’d like ___ cup of tea.', 'a', 'an', 'some a'), gap('Here you are. — ___ you!', 'Thank', 'Please', 'Hello'), gap('Can I see the ___? I’m hungry.', 'menu', 'juice', 'bill'), gap('It ___ 20,000 sum.', 'is', 'are', 'has')]
+  };
+  // Flashcards of the video lessons (shared/flashcards.js): flip cards + find the pairs; the same cards are a PDF in /flashcards.
+  const cardGames = (n) => { const c = FC['free-' + n]; if (!c) return []; const items = c.cards.map(x => ({ q: x.en, a: x.uz, e: x.e, ex: x.ex }));
+    return [{ key: 'free-' + n + '-flash', type: 'flash', title: 'Dars ' + n + ': Flashcardlar', perPlay: 8, items }, { key: 'free-' + n + '-memory', type: 'memory', title: 'Dars ' + n + ': Juftini toping', perPlay: 6, items: items.filter(i => i.q.length <= 20) }]; };
+  WEEKS.forEach(w => {
+    w.bank = BANK[w.n] || [1, 2, 3, 4].flatMap(n => BANK[n]);
+    const pairs = (w.vocabulary.length ? [w] : WEEKS.filter(x => x.n < w.n)).flatMap(x => x.vocabulary).map(v => { const p = v.split(' — '); return { q: p[0], a: p[1] || '' }; });
+    const name = w.vocabulary.length ? 'Dars ' + w.n : 'Final';
+    w.games.push(
+      { key: 'free-' + w.n + '-rain', type: 'rain', title: name + ': So‘z yomg‘iri', perPlay: 15, items: pairs },
+      { key: 'free-' + w.n + '-swipe', type: 'swipe', title: name + ': Ha yoki yo‘q?', perPlay: 14, items: pairs },
+      ...cardGames(w.n),
+      { key: 'free-' + w.n + '-quick', type: 'grammar', title: name + ': Tezkor grammatika', perPlay: 10, items: w.bank });
+  });
+
   // Matching games use the lesson's vocabulary ("word — tarjima").
   WEEKS.forEach(w => w.games.forEach(g => {
     if (g.type === 'matching' && !g.items) g.items = w.vocabulary.map(v => { const p = v.split(' — '); return { q: p[0], a: p[1] || '' }; });
-    g.items = g.items.map(i => ({ q: i.q, a: i.a || '' }));
+    g.items = g.items.map(i => Object.assign({ q: i.q, a: i.a || '' }, i.options ? { options: i.options } : {}, i.e ? { e: i.e, ex: i.ex } : {}));
   }));
 
   async function seed(api, ctx) {
@@ -241,17 +256,20 @@
     let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id, groupIds: old.groupIds && old.groupIds.length ? old.groupIds : [GROUP.id] } : { groupIds: [GROUP.id] }));
     if (!course.key || !course.free) { course = Object.assign({}, course, { key: COURSE.key, free: true }); await ctx.store.put('courses', course); }
     const made = { weeks: 0, tasks: 0, games: 0 };
-    const sig = (items) => JSON.stringify((items || []).map(i => [i.q, i.a || '']));
+    const sig = (items) => JSON.stringify((items || []).map(i => [i.q, i.a || ''].concat(i.options || [], i.e ? [i.e, i.ex] : [])));
     for (const w of WEEKS) {
       const ow = all('weeks').find(x => x.courseId === course.id && x.n === w.n);
-      const wk = Object.assign({}, w); delete wk.tasks; delete wk.games;
+      const wk = Object.assign({}, w); delete wk.tasks; delete wk.games; delete wk.bank;
       if (ow) wk.id = ow.id;
       await api.saveWeek(ctx, Object.assign(wk, { courseId: course.id, published: true })); made.weeks++;
       for (let k = 0; k < w.tasks.length; k++) {
         const tk = w.tasks[k];
-        if (all('assignments').some(a => a.courseId === course.id && a.title === tk.title)) continue;
-        const qs = tk.questions.map((q, i) => Object.assign({ id: 'fq' + w.n + '_' + k + '_' + i }, q));
-        await api.saveAssignment(ctx, Object.assign({}, tk, { courseId: course.id, week: w.n, published: true, questions: qs }));
+        // A lesson with new content keeps its task record, so students who handed it in keep their points and stay on the path ("was" = the old title).
+        const mine = all('assignments').filter(a => a.courseId === course.id), done = mine.find(a => a.title === tk.title), old = done || mine.find(a => tk.was && a.title === tk.was);
+        const same = (a) => JSON.stringify((a.questions || []).map(q => q.q)) === JSON.stringify(tk.questions.map(q => q.q));
+        if (done && (same(done) || !tk.practice)) continue;
+        const qs = tk.questions.map((q, i) => Object.assign({ id: (tk.practice ? 'fr' : 'fq') + w.n + '_' + k + '_' + i }, q));
+        await api.saveAssignment(ctx, Object.assign({}, tk, { id: old ? old.id : undefined, courseId: course.id, week: w.n, published: true, questions: qs }));
         made.tasks++;
       }
       for (const g of w.games) {

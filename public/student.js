@@ -67,9 +67,10 @@
       const w = weeks.find(x => x.id === wEl.dataset.w);
       const wt = tasks.filter(a => Number(a.week) === w.n); const wg = games.filter(g => Number(g.week) === w.n);
       const body = document.createElement('div'); body.className = 'week-body';
-      body.innerHTML = (wt.length || wg.length ? '<div class="blk"><h4>' + esc(t('This week\'s tasks')) + '</h4><div class="row">' + wt.map(a => '<button class="btn sm ' + (a.mySubmission ? '' : 'primary') + '" data-task="' + a.id + '">' + icon(a.mySubmission ? 'check' : 'task') + esc(a.title) + '</button>').join('') + wg.map(g => '<button class="btn sm" data-play="' + g.id + '">' + icon('game') + esc(g.title) + '</button>').join('') + '</div></div>' : '') +
+      body.innerHTML = (App.isFree() ? App.freeVideoHtml(w.n) : '') + (wt.length || wg.length ? '<div class="blk"><h4>' + esc(t('This week\'s tasks')) + '</h4><div class="row">' + wt.map(a => '<button class="btn sm ' + (a.mySubmission ? '' : 'primary') + '" data-task="' + a.id + '">' + icon(a.mySubmission ? 'check' : 'task') + esc(a.title) + '</button>').join('') + wg.map(g => '<button class="btn sm" data-play="' + g.id + '">' + icon('game') + esc(g.title) + '</button>').join('') + '</div></div>' : '') +
         App.renderWeek(w, { materials: mats.filter(m => Number(m.week) === w.n) });
       wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats);
+      App.bindFreeVideos(body);
       $$('[data-task]', body).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
       $$('[data-play]', body).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
     });
@@ -89,7 +90,9 @@
   V.dotask = async function (el) {
     const a = await App.call('assignment', { id: App.params.id });
     const s = a.mySubmission;
-    const graded = s && s.status === 'graded';
+    // The lesson got new questions after this student handed it in: show a clean test, with the old score in a note.
+    const stale = !!(s && a.practice && (a.questions || []).length && !a.questions.some(q => Object.prototype.hasOwnProperty.call(s.perQ || s.answers || {}, q.id)));
+    const graded = s && s.status === 'graded' && !stale;
     const locked = graded && s.gradedBy !== 'ai' && !a.practice;
     const answers = Object.assign({}, s ? s.answers : {});
     const qHtml = (q, i) => {
@@ -125,7 +128,7 @@
     };
     el.innerHTML = '<button class="btn ghost sm" id="back" style="margin-bottom:10px">← ' + esc(t('My tasks')) + '</button>' +
       App.head(a.title, [App.catLabel(a.category), a.week ? t('Week {n}', { n: a.week }) : '', a.due ? t('Due {d}', { d: UI.fmtDate(a.due) }) : '', t('{n} points', { n: a.maxPoints })].filter(Boolean).join(' · ')) +
-      (s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + examGrade(a, s) + (a.practice ? '<div class="small">' + esc(t('Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.')) + '</div>' : '') + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
+      (stale ? '<div class="notice" style="margin-bottom:14px">' + esc(t('This lesson has new questions. Your earlier score is saved: {s} / {m}. Try the new test!', { s: UI.n1(s.score || 0), m: s.max })) + '</div>' : s ? '<div class="notice ' + (graded ? '' : 'warn') + '" style="margin-bottom:14px">' + (graded ? '<b>' + esc(t('Your score')) + ': ' + UI.n1(s.score) + ' / ' + s.max + '</b>' + examGrade(a, s) + (a.practice ? '<div class="small">' + esc(t('Practice test: green = correct answer, red = your mistake. Change your answers and press Send again as many times as you like.')) + '</div>' : '') + (s.teacherFeedback ? '<div class="prose" style="margin-top:6px">' + esc(s.teacherFeedback) + '</div>' : '') : esc(t('Handed in. Your teacher will check it. You can still change your answers and send again.'))) + '</div>' : '') +
       (a.timeLimit && !s ? '<div class="notice" style="margin-bottom:14px">' + esc(t('Time limit: {n} minutes.', { n: a.timeLimit })) + ' <b id="clock"></b></div>' : '') +
       '<form id="tf" class="stack">' + (a.instructions ? '<p class="prose">' + esc(a.instructions) + '</p>' : '') +
       (a.mediaUrl ? '<div>' + (/\.(mp3|wav|m4a|ogg)(\?|$)/i.test(a.mediaUrl) ? '<audio controls src="' + esc(a.mediaUrl) + '" style="width:100%"></audio>' : /\.(mp4|webm)(\?|$)/i.test(a.mediaUrl) ? '<video controls src="' + esc(a.mediaUrl) + '" style="width:100%;border-radius:10px"></video>' : '<a class="btn" href="' + esc(a.mediaUrl) + '" target="_blank" rel="noopener">' + icon('play') + esc(t('Open the video / audio')) + '</a>') + '</div>' : '') +

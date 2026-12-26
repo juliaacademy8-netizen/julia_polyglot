@@ -9,6 +9,7 @@
   const STEPS = [
     { title: 'Xush kelibsiz! 👋', text: 'Bu — Julia Polyglot, ingliz tili platformangiz. 1 daqiqada hammasini ko‘rsataman. «Keyingi» tugmasini bosing.' },
     { nav: 'home', title: 'Bosh sahifa', text: 'Darslar yo‘li shu yerda. Birinchi darsni tugatsangiz, ikkinchisi ochiladi. Ball, yulduz va mukofotlaringiz ham ko‘rinadi.' },
+    { nav: 'battle', title: 'Battle ⚔️', text: 'Boshqa o‘quvchi bilan 7 ta savolda kuch sinashing. Kim to‘g‘ri va tez javob bersa, o‘sha yutadi. Do‘stingizni ham havola bilan chaqiring!' },
     { nav: 'mycourses', title: 'Kurslarim', text: '5 ta bepul dars shu yerda. Dars nomini bosing: so‘zlar (🔊 tugmasi ovoz chiqarib o‘qiydi), qoida, tinglash va o‘qish ochiladi.' },
     { nav: 'mytasks', title: 'Topshiriqlarim', text: 'Har darsdan keyin test bor. Javoblarni belgilang va «Topshirish»ni bosing — ball va to‘g‘ri javoblar darhol chiqadi.' },
     { nav: 'games', title: 'O‘yinlar', text: 'So‘zlarni o‘yin orqali yodlang: juftlash, eshitib yozish, gap tuzish. Har bir o‘yin ball beradi.' },
@@ -16,7 +17,7 @@
     { nav: 'tutor', title: 'AI repetitor', text: 'Tushunmagan narsangizni o‘zbekcha so‘rang, masalan: «his va her farqi nima?». Kuniga 10 ta savol bepul.' },
     { nav: 'profile', title: 'Profil', text: 'Bu yerda parolingizni o‘zgartirishingiz mumkin. Loginingiz — telefon raqamingiz (yoki Telegram nomingiz).' },
     { install: true, title: 'Ilovani telefonga o‘rnating 📲', text: '' },
-    { last: true, title: 'Boshladik! 🚀', text: 'Birinchi dars — «Hello! Tanishuv». Omad!' }
+    { last: true, title: 'Boshladik! 🚀', text: 'Birinchi dars — «Getting to know people». Omad!' }
   ];
 
   function installText() {

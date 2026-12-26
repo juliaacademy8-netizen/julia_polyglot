@@ -16,7 +16,10 @@
     memory: ['Memory Game', 'Turn cards and find the pairs.', 'word | its pair'],
     association: ['Word Association', 'Choose the word that goes with the cue.', 'cue word | associated word | wrong; wrong; wrong'],
     battle: ['Quiz Battle', 'Two teams race to answer first.', 'question | correct answer | wrong; wrong; wrong'],
-    speaking: ['Speaking Challenge', 'Speak for one minute on the card.', 'speaking prompt | useful phrases; separated; by semicolons']
+    speaking: ['Speaking Challenge', 'Speak for one minute on the card.', 'speaking prompt | useful phrases; separated; by semicolons'],
+    rain: ['Word rain', 'Catch the meaning before the word falls.', 'word | translation'],
+    flash: ['Flashcards', 'Turn the card. Say if you know the word.', 'word | translation'],
+    swipe: ['Yes or no', 'Is the translation right? Swipe or tap.', 'word | translation']
   };
   App.gameInfo = INFO;
 
@@ -237,6 +240,76 @@
       }
       next();
     }
+  };
+
+  // "salom" and "salom (do‘stlarga)" are the same answer: never offered against each other
+  const base = (s) => String(s).replace(/\(.*?\)/g, '').trim().toLowerCase();
+  /* Phone game: a word falls, tap its translation before it lands. 3 lives; every right answer in a row makes it faster. */
+  ENGINES.rain = function (api) {
+    const items = api.items, plan = items.length; let i = 0, lives = 3, combo = 0, raf = 0;
+    api.setTotal(0);
+    api.box.innerHTML = '<div class="rain-top"><span id="rl"></span><b id="rc"></b><span class="num" id="rn"></span></div><div class="rain-sky" id="sky"><div class="rain-w" id="rw"></div></div><div class="rain-opts" id="ro"></div>';
+    const sky = $('#sky', api.box), w = $('#rw', api.box);
+    const top = () => { $('#rl', api.box).textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives); $('#rc', api.box).textContent = combo > 1 ? '🔥 x' + combo : ''; $('#rn', api.box).textContent = (i + 1) + '/' + plan; };
+    // words not reached count as missed, so losing all lives early gives a lower result
+    const end = () => { cancelAnimationFrame(raf); api.setTotal(plan); api.finish(lives <= 0 ? '<p class="muted">' + esc(t('Try again')) + ' 💪</p>' : ''); };
+    function next() {
+      if (!w.isConnected) return; if (i >= plan || lives <= 0) return end();
+      top(); const it = items[i], ch = choices({ a: it.a }, api.all.filter(x => base(x.a) !== base(it.a)), 3); let done = false;
+      w.className = 'rain-w'; w.textContent = it.q; w.style.transform = 'translate(-50%,0)';
+      $('#ro', api.box).innerHTML = ch.map(c => '<button class="g-opt" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('');
+      const fall = Math.max(3200, 7000 - combo * 350), t0 = performance.now(), dist = () => sky.clientHeight - w.offsetHeight;
+      const answer = (b) => {
+        if (done) return; done = true; cancelAnimationFrame(raf); const ok = !!b && same(b.dataset.c, it.a);
+        $$('.g-opt', api.box).forEach(x => { x.disabled = true; if (same(x.dataset.c, it.a)) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+        w.classList.add(ok ? 'pop' : 'splash'); if (ok) { combo++; api.add(1); } else { combo = 0; lives--; if (navigator.vibrate) navigator.vibrate(120); }
+        top(); i++; setTimeout(next, ok ? 450 : 1500);
+      };
+      $$('.g-opt', api.box).forEach(b => b.onclick = () => answer(b));
+      const step = (now) => { if (!w.isConnected) return; const k = Math.min(1, (now - t0) / fall); w.style.transform = 'translate(-50%,' + k * dist() + 'px)'; if (k >= 1) return answer(null); raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    }
+    next();
+  };
+  /* Flashcards: turn the card, then say if you knew it. A card you did not know comes back until you know it.
+   * The score is the number of cards known the first time. */
+  ENGINES.flash = function (api) {
+    const items = api.items, total = items.length, missed = new Set(); let queue = items.slice(), known = 0;
+    api.setTotal(0);
+    function next() {
+      if (!api.box.isConnected) return;
+      if (!queue.length) { api.setTotal(total); api.add(total - missed.size); return api.finish(missed.size ? '<p class="muted">Takrorlang: ' + esc(Array.from(missed).map(x => x.q).join(', ')) + '</p>' : ''); }
+      const it = queue[0];
+      api.box.innerHTML = '<div class="bt-time"><i style="background:var(--good);transform:scaleX(' + known / total + ')"></i></div><p class="small muted" style="text-align:center">' + known + '/' + total + ' ta so‘z yodlandi</p>' +
+        '<button type="button" class="fc" id="fc" aria-label="Kartochkani ochish"><span class="fc-in"><span class="fc-f"><i>' + esc(it.e || '🗂️') + '</i><b>' + esc(it.q) + '</b><small>Ochish uchun bosing</small></span><span class="fc-b"><b>' + esc(it.a) + '</b><em>' + esc(it.ex || '') + '</em></span></span></button>' +
+        '<div style="text-align:center"><button class="btn" id="say">' + icon('sound') + esc(t('Listen')) + '</button></div><div class="swipe-btns" id="fcb" style="visibility:hidden"><button class="btn lg" data-k="0" style="color:var(--bad)">Yana ko‘raman</button><button class="btn lg" data-k="1" style="color:var(--good)">Bilaman ✓</button></div>';
+      $('#say', api.box).onclick = () => UI.speak(it.q);
+      $('#fc', api.box).onclick = (e) => { const on = e.currentTarget.classList.toggle('on'); if (on) { UI.speak(it.q); $('#fcb', api.box).style.visibility = 'visible'; } };
+      $$('[data-k]', api.box).forEach(b => b.onclick = () => { queue.shift(); if (b.dataset.k === '1') known++; else { missed.add(it); queue.splice(Math.min(3, queue.length), 0, it); } next(); });
+    }
+    next();
+  };
+  /* Phone game: a card with a word and a translation. Swipe right (or ✓) if it is right, left (or ✗) if it is wrong. */
+  ENGINES.swipe = function (api) {
+    const items = api.items; let i = 0;
+    function next() {
+      if (!api.box.isConnected) return; if (i >= items.length) return api.finish();
+      const it = items[i], others = shuffle(api.all.filter(x => x.a && base(x.a) !== base(it.a))), truth = Math.random() < 0.5 || !others.length, shown = truth ? it.a : others[0].a;
+      api.box.innerHTML = '<div class="tiny muted" style="text-align:center">' + (i + 1) + '/' + items.length + '</div><div class="swipe-area"><div class="swipe-card" id="sc"><b>' + esc(it.q) + '</b><span>' + esc(shown) + '</span></div></div>' +
+        '<div class="swipe-btns"><button class="btn lg" data-y="0" style="color:var(--bad)">✗ Yo‘q</button><button class="btn lg" data-y="1" style="color:var(--good)">Ha ✓</button></div><div class="feedback" id="fb" aria-live="polite"></div>';
+      const card = $('#sc', api.box); let done = false, x0 = null, dx = 0;
+      const answer = (yes) => {
+        if (done) return; done = true; const ok = yes === truth; api.point(ok); $$('.swipe-btns button', api.box).forEach(b => { b.disabled = true; });
+        card.style.transition = 'transform .3s'; card.style.transform = ok ? 'translateX(' + (yes ? 130 : -130) + '%) rotate(' + (yes ? 14 : -14) + 'deg)' : 'none'; if (!ok) card.classList.add('bad');
+        $('#fb', api.box).className = 'feedback ' + (ok ? 'ok' : 'no'); $('#fb', api.box).textContent = ok ? t('Correct!') : it.q + ' — ' + it.a;
+        i++; setTimeout(next, ok ? 550 : 1900);
+      };
+      $$('[data-y]', api.box).forEach(b => b.onclick = () => answer(b.dataset.y === '1'));
+      card.onpointerdown = (e) => { x0 = e.clientX; card.setPointerCapture(e.pointerId); };
+      card.onpointermove = (e) => { if (x0 == null || done) return; dx = e.clientX - x0; card.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 18 + 'deg)'; };
+      card.onpointerup = card.onpointercancel = () => { if (x0 == null || done) return; x0 = null; if (Math.abs(dx) > 70) answer(dx > 0); else { dx = 0; card.style.transform = 'none'; } };
+    }
+    next();
   };
 
   function buildFlow(api, split, clue, letters) {
