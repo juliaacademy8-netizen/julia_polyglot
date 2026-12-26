@@ -712,6 +712,8 @@ window.I18N = (function () {
     'Vocabulary Matching': ['So‘zlarni moslash', 'Подбор слов'],
     'This lesson has new questions. Your earlier score is saved: {s} / {m}. Try the new test!': ['Bu dars yangilandi. Oldingi balingiz saqlangan: {s} / {m}. Yangi testni ham ishlab ko‘ring!', 'Урок обновлён. Прежний балл сохранён: {s} / {m}. Попробуйте новый тест!'],
     'Load a course file': ['Kurs faylini yuklash', 'Загрузить файл курса'],
+    'This puts the IUSI course texts back to the ready template. Texts you changed by hand in weeks 1–16 will be lost. Continue?': ['IUSI kursi matnlari tayyor shablonga qaytadi. 1–16-haftalarda qo‘lda o‘zgartirgan matnlaringiz yo‘qoladi. Davom etamizmi?', 'Тексты курса IUSI вернутся к готовому шаблону. Ваши правки недель 1–16 пропадут. Продолжить?'],
+    'Yes, reset': ['Ha, yangilash', 'Да, вернуть'],
     'Vocabulary practice': ['Lug‘at mashqi', 'Практика лексики'],
     'Vocabulary practice (question | answer)': ['Lug‘at mashqi (savol | javob)', 'Практика лексики (вопрос | ответ)'],
     'Waiting for the teacher': ['O‘qituvchi tekshirishini kutmoqda', 'Ждёт проверки'],
