@@ -17,6 +17,12 @@
   const stars = (n) => '<span class="stars" role="img" aria-label="3 yulduzdan ' + n + ' tasi">' + [1, 2, 3].map(i => '<i class="' + (i <= n ? 'on' : '') + '">★</i>').join('') + '</span>';
   const short = (s) => String(s).replace(/^(Dars \d+|Mini test)\s*[·:]\s*/, '');
 
+  // "Telegram'da yozing": opens a chat with Julia with the message already typed. Hidden until Author.telegram is set.
+  const tgLink = (n) => {
+    const u = String((window.Author && Author.telegram) || '').replace(/^@/, '');
+    return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u) ? 'https://t.me/' + u + '?text=' + encodeURIComponent('Assalomu alaykum! ' + n + '-dars tayyor') : '';
+  };
+
   // The next thing to do: the first open task, then a new game of the last finished lesson.
   function nextStep(p) {
     for (const l of p.lessons) { if (!l.open || l.done) continue; const x = l.tasks.find(y => !y.done); return { l, x }; }
@@ -42,6 +48,7 @@
     App.path = p;
     const s = nextStep(p), want = App.me.student && App.me.student.wantsFull, name = App.me.name.split(' ')[0];
     const finished = p.total > 0 && p.done === p.total;
+    const lastDone = p.lessons.filter(l => l.done).pop(), tg = lastDone ? tgLink(lastDone.n) : '';
     el.innerHTML = '<section class="path-top"><div class="grow"><h1>' + esc(finished ? 'Barakalla, ' + name + '!' : p.xp ? 'Davom etamiz, ' + name + '!' : 'Salom, ' + name + '!') + '</h1>' +
       '<p>' + esc(finished ? 'Hamma bepul darslarni tugatdingiz.' : s ? s.l.n + '-dars: ' + s.l.title : '') + '</p>' +
       '<div class="path-bar" role="img" aria-label="' + p.total + ' darsdan ' + p.done + ' tasi tugadi"><i style="width:' + (p.total ? p.done / p.total * 100 : 0) + '%"></i></div>' +
@@ -49,6 +56,7 @@
       '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
       '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
       '<aside class="stack"><section><h2>Mukofotlarim</h2><ul class="awards">' + p.badges.map(b => { const x = BADGES[b.id]; return '<li class="' + (b.got ? 'got' : '') + '"><span aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><small>' + esc(b.got ? 'Olindi' : x[2]) + '</small></div></li>'; }).join('') + '</ul></section>' +
+      (tg ? '<section class="card stack-sm"><h2>Juliaga yozing</h2><p class="small">' + lastDone.n + '-darsni tugatdingiz! Natijangizni yozing, Julia keyingi qadamni aytadi.</p><a class="btn tg" target="_blank" rel="noopener" href="' + esc(tg) + '">Telegram’da yozing</a></section>' : '') +
       '<section class="card stack-sm"><h2>To‘liq A1 kurs</h2><p class="small">Bepul darslar yoqdimi? So‘rov qoldiring, Julia ustoz siz bilan bog‘lanadi.</p>' +
       (want ? '<span class="pill good">✓ So‘rov yuborildi</span>' : '<button class="btn primary" id="freeFull">To‘liq kursga yozilaman</button>') + '</section></aside></div>';
     $('#freeGo').onclick = () => finished ? App.go('games') : openStep(p, s);
@@ -75,6 +83,7 @@
     if (l && s) lines.push('🔓 ' + s.l.n + '-dars ochildi: ' + s.l.title);
     UI.celebrate({ emoji: l ? (s ? '🎉' : '🏆') : pct != null && pct < 0.5 ? '💪' : '⭐', title: l ? l.n + '-dars tugadi! ' + '★'.repeat(l.stars) : pct != null && pct < 0.5 ? 'Yaxshi urinish!' : 'Barakalla!',
       score: pct != null ? 'Natija: ' + UI.n1(r.score) + ' / ' + r.max : '', bar: g.p.total ? g.p.done / g.p.total * 100 : null, lines, fireworks: !!l || g.badges.length > 0,
+      link: l && tgLink(l.n) ? { href: tgLink(l.n), text: 'Telegram’da yozing', note: 'Natijangizni Juliaga yozing, keyingi qadamni aytadi.' } : null,
       button: !l ? 'Javoblarni ko‘rish' : s ? s.l.n + '-darsga o‘tish' : 'Mukofotlarimni ko‘rish', onClose: () => { if (l) { if (s) openStep(g.p, s); else App.go('home'); } } });
     return true;
   };

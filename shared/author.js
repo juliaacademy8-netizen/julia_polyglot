@@ -42,6 +42,8 @@
     languages: [],
     // A short motto / message to students.
     quote: '',
+    // Julia's personal Telegram username, without @ (not the channel). Shows "Telegram'da yozing" in the free lessons; empty = hidden.
+    telegram: 'julia_555555',
     contacts: [
       { label: 'Instagram', text: '@julia_polyglot', href: 'https://instagram.com/julia_polyglot' },
       { label: 'Telegram', text: 't.me/julia_polyglot5', href: 'https://t.me/julia_polyglot5' }
