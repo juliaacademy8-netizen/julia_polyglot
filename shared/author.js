@@ -20,12 +20,14 @@
     // "Men haqimda": one paragraph per item.
     about: [
       "Men Zulayho Ashurovaman, talabalarim meni Julia ustoz deb chaqirishadi. 2008 yildan beri ingliz tilidan dars beraman: avval o'quv markazida, 2009–2020 yillarda Xitoyda, 2021 yildan esa Toshkentda.",
-      "Hozir Ijtimoiy innovatsiyalar universitetida (IUSI) ingliz tilini o'qitaman. Webster University magistri va PhD tadqiqotchiman.",
-      "Julia Polyglot — mening platformam: darslar, topshiriqlar, o'yinlar va baholar bir joyda. Bepul Speaking A1 mini-kursini ham shu yerda boshlashingiz mumkin."
+      "Hozir Xalqaro ijtimoiy innovatsiyalar universitetida (IUSI) ingliz tilini o'qitaman. Webster University magistri va PhD tadqiqotchiman.",
+      "Julia Polyglot — mening platformam: darslar, topshiriqlar, o'yinlar va baholar bir joyda. Bepul ingliz tili (A1) va xitoy tili (HSK 1) darslarini ham shu yerda boshlashingiz mumkin."
     ],
     // "Ish tajribasi": { years: '2015 – hozir', title: '...', place: '...', text: '...' }
     work: [
-      { years: '2021 – hozir', title: "Ingliz tili o'qituvchisi", place: 'Toshkent · Ijtimoiy innovatsiyalar universiteti (IUSI)' },
+      { years: '2026 – hozir', title: "Ingliz tili o'qituvchisi", place: 'Toshkent · Xalqaro ijtimoiy innovatsiyalar universiteti (IUSI)' },
+      { years: '2025 – 2026', title: "Stajyor-o'qituvchi", place: "Toshkent · O'zbekiston davlat jahon tillari universiteti" },
+      { years: '2021 – 2025', title: "Ingliz tili o'qituvchisi", place: 'Toshkent · Julia Academy' },
       { years: '2009 – 2020', title: "Ingliz tili o'qituvchisi", place: 'Xitoy' },
       { years: '2008', title: "Ingliz tili o'qituvchisi", place: "O'quv markazi" }
     ],
