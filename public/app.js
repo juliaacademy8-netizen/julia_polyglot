@@ -43,7 +43,8 @@
     ['tutor', 'spark', 'AI tutor'],
     ['profile', 'user', 'Profile']
   ];
-  App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : STUDENT_NAV;
+  const FREE_NAV = [STUDENT_NAV[0], ['battle', 'swords', 'Battle']].concat(STUDENT_NAV.slice(1)); // free course: battles right after Home
+  App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : App.isFree && App.isFree() ? FREE_NAV : STUDENT_NAV;
 
   App.go = function (route, params) {
     App.params = params || {};
@@ -67,6 +68,8 @@
     const gq = new URLSearchParams(location.search).get('gq');
     if (gq && App.me.role === 'student') return App.renderGroupCheckin(gq);
     if (gq) history.replaceState(null, '', location.pathname + location.hash);
+    const bt = new URLSearchParams(location.search).get('battle'); // a friend's challenge link
+    if (bt) { try { localStorage.setItem('jp.battle', bt); } catch (e) { /* storage blocked */ } history.replaceState(null, '', location.pathname + (App.isFree() ? '#battle' : location.hash)); }
     window.addEventListener('hashchange', () => App.render());
     App.render();
   };
@@ -170,8 +173,8 @@
     const nav = App.nav();
     let route = location.hash.slice(1) || nav[0][0];
     if (!nav.some(n => n[0] === route) && !V[route]) route = nav[0][0];
-    if (App.me.role === 'student' && !STUDENT_NAV.some(n => n[0] === route) && !['dotask', 'play', 'week'].includes(route)) route = 'home';
-    if (App.me.role === 'teacher' && STUDENT_NAV.some(n => n[0] === route) && !TEACHER_NAV.some(n => n[0] === route)) route = 'dashboard';
+    if (App.me.role === 'student' && !nav.some(n => n[0] === route) && !['dotask', 'play', 'week'].includes(route)) route = 'home';
+    if (App.me.role === 'teacher' && FREE_NAV.some(n => n[0] === route) && !TEACHER_NAV.some(n => n[0] === route)) route = 'dashboard';
     App.route = route;
     UI.clearCharts();
     UI.hush();
@@ -202,7 +205,7 @@
   const TABS = { teacher: ['dashboard', 'attendance', 'grading', 'groups'], student: ['home', 'mytasks', 'games', 'points'] };
   const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks' };
   function tabBar(nav, active) {
-    const keys = TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
+    const keys = App.isFree && App.isFree() ? ['home', 'battle', 'games', 'points'] : TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
     const items = keys.map(k => nav.find(n => n[0] === k)).filter(Boolean);
     const lbl = (n) => t(TAB_LABEL[n[2]] || n[2]);
     return '<nav class="tabbar" aria-label="' + esc(t('Main')) + '">' + items.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(lbl(n)) + '</span></a>').join('') +

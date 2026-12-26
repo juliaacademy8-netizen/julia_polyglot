@@ -81,6 +81,8 @@ async function main() {
     const r = await require('../shared/free-course.js').seed(core.api, ctxFor({ role: 'teacher', id: 'teacher' }));
     if (r.tasks || r.games) console.log('Free course: ' + r.tasks + ' tasks, ' + r.games + ' games added/updated');
   } catch (e) { console.error('Free course seed failed:', e.message); }
+  let voice = {}; try { voice = require('../public/voice/en/index.json'); } catch (e) { /* no recordings */ }
+  require('../shared/free-battle.js').install(core, voice); // battles between free students
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
 
@@ -236,6 +238,7 @@ load();setInterval(()=>{},1000);
   // Login page: /kirish. QR attendance links and the installed app always open the app itself.
   app.get('/', (req, res, next) => {
     res.setHeader('Vary', 'Cookie');
+    if (req.query.battle && !userFromReq(req)) return res.redirect(302, '/bepul?src=battle&battle=' + encodeURIComponent(String(req.query.battle).slice(0, 40))); // a friend's challenge
     if (req.query.checkin || req.query.gq || req.query.source === 'app' || !db.store.get('auth', 'teacher') || userFromReq(req)) return next();
     res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/kurslar.html'));
   });

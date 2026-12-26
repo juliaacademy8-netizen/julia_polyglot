@@ -69,6 +69,7 @@
   ];
 
   V.videos = async function (el) {
+    if (App.isFree()) return App.freeVideosPage(el); // free course: only its own lesson videos (public/free-videos.js)
     el.innerHTML = App.head(t('Videos'), t('Watch, listen and learn. Press a video to play it here, or open it on YouTube.')) +
       SECTIONS.map((s, si) => '<div class="card stack" style="margin-bottom:16px"><div><h2>' + esc(s.title) + '</h2><p class="small muted">' + esc(s.note) + '</p></div>' +
         (s.facts ? '<ol class="stack-sm" style="margin:0;padding-left:22px;line-height:1.55">' + s.facts.map(f => '<li>' + esc(f) + '</li>').join('') + '</ol>' : '') +

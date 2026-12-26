@@ -827,6 +827,11 @@ window.I18N = (function () {
     "Units finished: {d} of {n}": ["Bajarilgan unitlar: {d} / {n}", "Пройдено юнитов: {d} из {n}"],
     "Next step: Unit {u}": ["Keyingi step: Unit {u}", "Следующий шаг: Unit {u}"],
     "Your score: {s} / {m}": ["Sizning balingiz: {s} / {m}", "Ваш балл: {s} / {m}"],
+    "Battle": ["Battle", "Баттл"],
+    "Word rain": ["So‘z yomg‘iri", "Дождь слов"],
+    "Catch the meaning before the word falls.": ["So‘z yerga tushguncha tarjimasini toping.", "Найдите перевод, пока слово не упало."],
+    "Yes or no": ["Ha yoki yo‘q", "Да или нет"],
+    "Is the translation right? Swipe or tap.": ["Tarjima to‘g‘rimi? Suring yoki bosing.", "Перевод верный? Смахните или нажмите."],
     "Continue": ["Davom etish", "Продолжить"],
     "My progress": ["Mening natijam", "Мой прогресс"]
   };

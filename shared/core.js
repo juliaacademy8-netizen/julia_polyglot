@@ -14,7 +14,7 @@
   const BEST_OF = ['midterm', 'final']; // exams: the best attempt counts (students take one variant)
   const YAKUNIY = ['practice', 'final'];  // the final part = final test + the 200 practice questions
   const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking'];
+  const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking', 'rain', 'swipe'];
   const ATT = ['P', 'A', 'L', 'E'];
 
   function uid(p) { return (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -289,6 +289,12 @@
    * XP: 10 per correct point in a task, up to 20 for the best result in a game, 50 for a finished lesson.
    * Stars for a finished lesson: 3 = 90%+, 2 = 70%+, 1 = finished. */
   const XP = { point: 10, game: 20, lesson: 50 };
+  /* Battles (shared/free-battle.js): 10 for playing, +20 for a win, +10 for a draw; the first 5 battles of a day count. */
+  const BATTLE = { played: 10, win: 20, draw: 10, perDay: 5 };
+  function battleSide(b, sid) { // 'win' | 'lose' | 'draw' | 'open' for this student, null if the battle is not theirs
+    const m = b.a && b.a.sid === sid && !b.rec ? b.a : b.b && b.b.sid === sid ? b.b : null; if (!m) return null;
+    const r = m === b.a ? b.b : b.a; return !r ? 'open' : m.score > r.score ? 'win' : m.score < r.score ? 'lose' : 'draw';
+  }
   function freePath(ctx) {
     if (!isFreeStudent(ctx)) return null;
     const st = ctx.store, sid = ctx.user.studentId;
@@ -314,12 +320,15 @@
       open = done; return l;
     });
     const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
-    const days = new Set(subs.map(s => day(s.submittedAt)).concat(res.map(r => day(r.at))).filter(Number.isFinite));
+    const fights = st.all('battles').map(b => ({ r: battleSide(b, sid), at: b.a && b.a.sid === sid && !b.rec ? b.a.at : b.b && b.b.at })).filter(f => f.r).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+    const perDay = {}; fights.forEach(f => { const k = day(f.at); perDay[k] = (perDay[k] || 0) + 1; if (perDay[k] <= BATTLE.perDay) xp += BATTLE.played + (BATTLE[f.r] || 0); });
+    const days = new Set(subs.map(s => day(s.submittedAt)).concat(res.map(r => day(r.at)), fights.map(f => day(f.at))).filter(Number.isFinite));
     let d = day(ctx.now()); if (!days.has(d)) d--; let streak = 0; while (days.has(d)) { streak++; d--; }
     let run = 0, best = 0, prev = null; Array.from(days).sort((a, b) => a - b).forEach(x => { run = prev === x - 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; });
     const n = lessons.filter(l => l.done).length;
-    const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n >= 3], ['streak', best >= 3], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
-    return { courseId: c.id, lessons, xp, streak, badges, done: n, total: lessons.length };
+    const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n >= 3], ['streak', best >= 3], ['fighter', fights.filter(f => f.r === 'win').length >= 3], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
+    const battleNews = st.all('battles').filter(b => b.a && b.a.sid === sid && !b.rec && b.b && !b.seen).length; // answers to my challenges
+    return { courseId: c.id, lessons, xp, streak, badges, done: n, total: lessons.length, battleNews };
   }
   function weekOpen(ctx, courseId, week) {
     const p = freePath(ctx); if (!p || p.courseId !== courseId) return true;
@@ -1198,7 +1207,7 @@
     };
   };
 
-  const exportsObj = { api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter };
+  const exportsObj = { api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter, battleSide };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObj;
   else root.IRMMCore = exportsObj;
 })(typeof window !== 'undefined' ? window : globalThis);

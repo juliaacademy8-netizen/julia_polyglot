@@ -112,6 +112,7 @@
   if (window.PWA && !PWA.standalone()) document.getElementById('dl').style.display = 'block';
   var q = new URLSearchParams(location.search);
   var source = (q.get('src') || q.get('from') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
+  try { if (/^bt[a-z0-9]{6,40}$/.test(q.get('battle') || '')) localStorage.setItem('jp.battle', q.get('battle')); } catch (x) { }
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   f.onsubmit = async function (e) {
     e.preventDefault(); err.textContent = '';
@@ -131,7 +132,7 @@
     } catch (x) { err.textContent = 'Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.'; }
     finally { go.disabled = false; go.textContent = 'Bepul boshlash →'; }
   };
-  document.getElementById('start').onclick = function () { location.href = '/#home'; };
+  document.getElementById('start').onclick = function () { var b = null; try { b = localStorage.getItem('jp.battle'); } catch (x) { } location.href = b ? '/#battle' : '/#home'; };
 })();
 </script>
 </body>

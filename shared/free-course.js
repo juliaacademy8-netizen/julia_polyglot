@@ -225,10 +225,28 @@
     }
   ];
 
+  // Extra practice (original sentences): used by the "Tezkor grammatika" games and by battles (shared/free-battle.js).
+  const gap = (q, a, ...wrong) => ({ q, a, options: [a].concat(wrong) });
+  const BANK = {
+    1: [gap('I ___ from Andijan.', 'am', 'is', 'are'), gap('She ___ my teacher.', 'is', 'am', 'are'), gap('You ___ my best friend.', 'are', 'is', 'am'), gap('We ___ students.', 'are', 'is', 'am'), gap('He ___ from London.', 'is', 'are', 'am'), gap('___ she a student?', 'Is', 'Are', 'Am'), gap('Where ___ you from?', 'are', 'is', 'am'), gap('They ___ from Bukhara.', 'are', 'is', 'am'), gap('No, I’m ___ a teacher.', 'not', 'no', 'don’t'), gap('Nice to ___ you.', 'meet', 'name', 'from')],
+    2: [gap('How ___ are you? — I’m 18.', 'old', 'years', 'many'), gap('She ___ fifteen years old.', 'is', 'has', 'are'), gap('ten + two = ___', 'twelve', 'twenty', 'eleven'), gap('six + seven = ___', 'thirteen', 'thirty', 'fifteen'), gap('twenty − five = ___', 'fifteen', 'fifty', 'five'), gap('What’s your phone ___?', 'number', 'old', 'name'), gap('nine + nine = ___', 'eighteen', 'eighty', 'eight'), gap('I’m twenty ___ old.', 'years', 'year', 'number'), gap('How old ___ your parents?', 'are', 'is', 'have'), gap('three, four, ___, six', 'five', 'seven', 'two')],
+    3: [gap('Sardor is a driver. ___ car is new.', 'His', 'Her', 'He'), gap('Nigora is a doctor. ___ son is five.', 'Her', 'His', 'She'), gap('I love ___ family.', 'my', 'me', 'I'), gap('We are brothers. This is ___ father.', 'our', 'we', 'his'), gap('They have a cat. ___ cat is white.', 'Their', 'They', 'Our'), gap('___ are my parents.', 'These', 'This', 'He'), gap('___ is my sister.', 'This', 'These', 'They'), gap('My father’s sister is my ___.', 'aunt', 'uncle', 'cousin'), gap('My uncle’s son is my ___.', 'cousin', 'brother', 'aunt'), gap('What’s ___ name? — She’s Lola.', 'her', 'his', 'she')],
+    4: [gap('Can I ___ a coffee, please?', 'have', 'am', 'is'), gap('I’d ___ a salad, please.', 'like', 'have to', 'can'), gap('Can I have ___ apple, please?', 'an', 'a', 'two'), gap('Can I have ___ water, please?', 'some', 'a', 'an'), gap('How ___ is the soup?', 'much', 'old', 'many years'), gap('Can we have the ___, please? We want to pay.', 'bill', 'menu', 'bread'), gap('I’d like ___ cup of tea.', 'a', 'an', 'some a'), gap('Here you are. — ___ you!', 'Thank', 'Please', 'Hello'), gap('Can I see the ___? I’m hungry.', 'menu', 'juice', 'bill'), gap('It ___ 20,000 sum.', 'is', 'are', 'has')]
+  };
+  WEEKS.forEach(w => {
+    w.bank = BANK[w.n] || [1, 2, 3, 4].flatMap(n => BANK[n]);
+    const pairs = (w.vocabulary.length ? [w] : WEEKS.filter(x => x.n < w.n)).flatMap(x => x.vocabulary).map(v => { const p = v.split(' — '); return { q: p[0], a: p[1] || '' }; });
+    const name = w.vocabulary.length ? 'Dars ' + w.n : 'Final';
+    w.games.push(
+      { key: 'free-' + w.n + '-rain', type: 'rain', title: name + ': So‘z yomg‘iri', perPlay: 15, items: pairs },
+      { key: 'free-' + w.n + '-swipe', type: 'swipe', title: name + ': Ha yoki yo‘q?', perPlay: 14, items: pairs },
+      { key: 'free-' + w.n + '-quick', type: 'grammar', title: name + ': Tezkor grammatika', perPlay: 10, items: w.bank });
+  });
+
   // Matching games use the lesson's vocabulary ("word — tarjima").
   WEEKS.forEach(w => w.games.forEach(g => {
     if (g.type === 'matching' && !g.items) g.items = w.vocabulary.map(v => { const p = v.split(' — '); return { q: p[0], a: p[1] || '' }; });
-    g.items = g.items.map(i => ({ q: i.q, a: i.a || '' }));
+    g.items = g.items.map(i => Object.assign({ q: i.q, a: i.a || '' }, i.options ? { options: i.options } : {}));
   }));
 
   async function seed(api, ctx) {
@@ -241,10 +259,10 @@
     let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id, groupIds: old.groupIds && old.groupIds.length ? old.groupIds : [GROUP.id] } : { groupIds: [GROUP.id] }));
     if (!course.key || !course.free) { course = Object.assign({}, course, { key: COURSE.key, free: true }); await ctx.store.put('courses', course); }
     const made = { weeks: 0, tasks: 0, games: 0 };
-    const sig = (items) => JSON.stringify((items || []).map(i => [i.q, i.a || '']));
+    const sig = (items) => JSON.stringify((items || []).map(i => [i.q, i.a || ''].concat(i.options || [])));
     for (const w of WEEKS) {
       const ow = all('weeks').find(x => x.courseId === course.id && x.n === w.n);
-      const wk = Object.assign({}, w); delete wk.tasks; delete wk.games;
+      const wk = Object.assign({}, w); delete wk.tasks; delete wk.games; delete wk.bank;
       if (ow) wk.id = ow.id;
       await api.saveWeek(ctx, Object.assign(wk, { courseId: course.id, published: true })); made.weeks++;
       for (let k = 0; k < w.tasks.length; k++) {
