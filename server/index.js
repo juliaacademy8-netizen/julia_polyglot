@@ -82,7 +82,8 @@ async function main() {
     if (r.tasks || r.games) console.log('Free course: ' + r.tasks + ' tasks, ' + r.games + ' games added/updated');
   } catch (e) { console.error('Free course seed failed:', e.message); }
   let voice = {}; try { voice = require('../public/voice/en/index.json'); } catch (e) { /* no recordings */ }
-  require('../shared/free-battle.js').install(core, voice); // battles between free students
+  require('../shared/free-battle.js').install(core, voice); // battles between students of one path course
+  require('../shared/path-course.js').install(core); // loading a paid path course from the teacher's file
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
 

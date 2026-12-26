@@ -51,6 +51,7 @@
     $$('[data-course]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: b.dataset.course }));
   };
   V.mycourses = async function (el) {
+    if (App.isPaid() && !App.path) App.path = await App.call('freePath');
     const courses = await App.call('courses');
     if (!courses.length) { el.innerHTML = App.head(t('My courses')) + App.empty(t('You are not in a course yet.')); return; }
     const cid = App.params.courseId && courses.some(c => c.id === App.params.courseId) ? App.params.courseId : courses[0].id;
@@ -132,6 +133,7 @@
       (a.timeLimit && !s ? '<div class="notice" style="margin-bottom:14px">' + esc(t('Time limit: {n} minutes.', { n: a.timeLimit })) + ' <b id="clock"></b></div>' : '') +
       '<form id="tf" class="stack">' + (a.instructions ? '<p class="prose">' + esc(a.instructions) + '</p>' : '') +
       (a.mediaUrl ? '<div>' + (/\.(mp3|wav|m4a|ogg)(\?|$)/i.test(a.mediaUrl) ? '<audio controls src="' + esc(a.mediaUrl) + '" style="width:100%"></audio>' : /\.(mp4|webm)(\?|$)/i.test(a.mediaUrl) ? '<video controls src="' + esc(a.mediaUrl) + '" style="width:100%;border-radius:10px"></video>' : '<a class="btn" href="' + esc(a.mediaUrl) + '" target="_blank" rel="noopener">' + icon('play') + esc(t('Open the video / audio')) + '</a>') + '</div>' : '') +
+      (a.listen ? '<div><button type="button" class="btn" data-say="' + esc(a.listen) + '">' + icon('sound') + esc(t('Play the recording')) + '</button></div>' : '') +
       (a.passage ? '<div class="prose-box">' + esc(a.passage) + '</div><div><button type="button" class="btn sm" data-say="' + esc(a.passage) + '">' + icon('sound') + esc(t('Read aloud')) + '</button></div>' : '') +
       (a.questions || []).map(qHtml).join('') +
       ((a.allowFile || !(a.questions || []).length) ? '<div class="q-card"><b>' + esc(t('Your work')) + '</b><textarea class="i" name="text" rows="6" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(t('Write here, or attach a file below')) + '">' + esc(s ? s.text || '' : '') + '</textarea>' +

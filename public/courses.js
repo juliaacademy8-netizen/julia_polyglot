@@ -17,6 +17,8 @@
     const vArr = Array.isArray(w.vocabulary) ? w.vocabulary : [];
     h += blk(t('Vocabulary') + (vArr.length > 10 ? ' (' + vArr.length + ')' : ''), vArr.length > 10 ? '<div class="vocab-grid">' + vArr.map(x => { const p = String(x).split(' — '); return '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(p[0]) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(p[0]) + '</b>' + (p[1] ? '<span class="muted"> — ' + esc(p[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>' : (vocab ? '<p>' + esc(vocab) + '</p>' : ''));
     if (w.grammarNotes) h += blk(t('Grammar') + (w.grammar ? ': ' + w.grammar : ''), '<div class="prose-box">' + esc(w.grammarNotes) + '</div>');
+    if (w.mnemo && w.mnemo.length) h += blk('Mnemonika: so‘zni rasm bilan eslang', '<div class="stack-sm">' + w.mnemo.map(m => '<div class="prose-box small"><b>' + esc(m[0]) + '</b> ≈ ' + esc(m[1]) + '. ' + esc(m[2]) + '</div>').join('') + '</div>');
+    if (w.chain) h += blk('Zanjir hikoya', '<div class="prose-box">' + esc(w.chain).replace(/\*(.+?)\*/g, '<b>$1</b>') + '</div>');
     h += blk(t('Objectives'), list(Array.isArray(w.objectives) ? w.objectives : UI.lines(w.objectives)));
     if (teacher) h += blk(t('Lesson plan'), w.lessonPlan ? '<div class="prose-box">' + esc(w.lessonPlan) + '</div>' : '');
     (w.days || []).forEach(d => {
@@ -43,8 +45,8 @@
     if (App.params.courseId) return courseDetail(el, App.params.courseId);
     const [all, groups] = await Promise.all([App.call('courses', { archived: true }), App.call('groups')]);
     const courses = all.filter(c => c.status !== 'archived'), gone = all.filter(c => c.status === 'archived');
-    const who = (c) => c.free ? '<span class="pill good">' + esc(t('Free, open to everyone')) + '</span>' : '<span class="pill">🔒 ' + esc(t('Only for these groups')) + '</span>';
-    el.innerHTML = App.head(t('Courses & curriculum'), t('Create a course, then build the semester plan with AI or by hand.'), '<div class="row"><button class="btn" id="loadA1">' + icon('down') + esc(t('Add the ready A1 course (IUSI)')) + '</button><button class="btn primary" id="newc">' + icon('plus') + esc(t('New course')) + '</button></div>') +
+    const who = (c) => c.path && c.status === 'draft' ? '<span class="pill warn">🔒 Yopiq: faqat siz ko‘rasiz</span>' : c.free ? '<span class="pill good">' + esc(t('Free, open to everyone')) + '</span>' : '<span class="pill">🔒 ' + esc(t('Only for these groups')) + '</span>';
+    el.innerHTML = App.head(t('Courses & curriculum'), t('Create a course, then build the semester plan with AI or by hand.'), '<div class="row"><label class="btn">' + icon('down') + esc(t('Load a course file')) + '<input type="file" id="loadCourse" accept=".json,application/json" hidden></label><button class="btn" id="loadA1">' + icon('down') + esc(t('Add the ready A1 course (IUSI)')) + '</button><button class="btn primary" id="newc">' + icon('plus') + esc(t('New course')) + '</button></div>') +
       App.openCourses() + (courses.length ? '<h2 style="margin-bottom:10px">' + esc(t('Your courses')) + '</h2><div class="grid">' + courses.map(c => '<div class="card click stack-sm" data-c="' + c.id + '"><div class="row between"><span class="pill info">' + esc(c.level || '—') + '</span><span class="pill ' + (c.status === 'draft' ? 'warn' : 'good') + '">' + esc(c.status === 'draft' ? t('Draft') : t('Active')) + '</span></div><h3>' + esc(c.name) + '</h3><div>' + who(c) + '</div>' +
         '<p class="small muted">' + esc(t('{n} of {m} weeks planned', { n: c.weekCount, m: c.weeks || 16 })) + '</p><div class="bar"><i style="width:' + Math.min(100, (c.weekCount / (c.weeks || 16)) * 100) + '%"></i></div>' +
         '<p class="tiny muted">' + esc((c.groupIds || []).map(id => App.groupName(groups, id)).join(', ') || t('No groups yet')) + '</p></div>').join('') + '</div>'
@@ -53,6 +55,20 @@
     $$('[data-back]', el).forEach(b => b.onclick = async () => { const c = gone.find(x => x.id === b.dataset.back); await App.call('saveCourse', { id: c.id, name: c.name, status: 'active' }); App.render(); });
     const nc = () => courseModal(null, groups);
     if ($('#loadA1')) $('#loadA1').onclick = (e) => UI.busy(e.currentTarget, async () => { if (!(await App.call('groups')).length) { UI.toast(t('Add your groups first (Groups page), then add the course.')); return; } const r = await App.call('loadA1Course', {}); UI.toast(t('A1 course ready: {w} weeks, {k} tasks, {m} materials.', { w: r.weeks, k: r.tasks, m: r.materials })); App.go('courses', { courseId: r.courseId }); });
+    if ($('#loadCourse')) $('#loadCourse').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return; const label = e.target.closest('label'); label.style.opacity = .5;
+      try {
+        let d; try { d = JSON.parse(await f.text()); } catch (x) { throw new Error('Bu kurs fayli emas'); }
+        const old = all.find(c => c.key === d.key), had = old ? (await App.call('course', { id: old.id })).weeks : [];
+        for (const l of d.lessons || []) for (const p of l.files || []) { // PDFs travel inside the course file; unchanged ones are not uploaded again
+          const same = ((had.find(w => w.n === Number(l.n)) || {}).files || []).find(x => x.sig && x.sig === p.sig);
+          if (same) p.url = same.url; else { const bin = Uint8Array.from(atob(p.data), ch => ch.charCodeAt(0)); p.url = (await Platform.upload(new File([bin], p.name, { type: 'application/pdf' }))).url; }
+          delete p.data;
+        }
+        const r = await App.call('importCourse', { file: d });
+        UI.toast('Kurs yuklandi: ' + r.lessons + ' dars, ' + r.tasks + ' topshiriq, ' + r.games + ' o‘yin' + (r.status === 'draft' ? '. Hozir faqat siz ko‘rasiz.' : '')); App.go('courses', { courseId: r.courseId });
+      } catch (x) { UI.toast(x.message || String(x), 'bad'); label.style.opacity = 1; e.target.value = ''; }
+    };
     if ($('#newc')) $('#newc').onclick = nc; if ($('#newc2')) $('#newc2').onclick = nc;
     $$('[data-c]', el).forEach(c => c.onclick = () => App.go('courses', { courseId: c.dataset.c }));
   };
