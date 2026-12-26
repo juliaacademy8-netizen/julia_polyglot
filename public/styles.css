@@ -394,3 +394,7 @@ a.step { text-decoration: none; }
 .fc-f, .fc-b { position: absolute; inset: 0; display: grid; gap: 8px; align-content: center; justify-items: center; text-align: center; padding: 18px; border-radius: 18px; border: 2px solid var(--line-2); background: var(--card); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow-wrap: anywhere; }
 .fc-b { transform: rotateY(180deg); background: #1D4A86; border-color: #1D4A86; color: #fff; } .fc-f i { font-style: normal; font-size: 58px; line-height: 1.1; } .fc-f b { font: 700 25px/1.25 var(--display); } .fc-f small { color: var(--muted); } .fc-b b { font-size: 25px; line-height: 1.25; } .fc-b em { font-style: normal; font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .fc-in { transition: none; } }
+
+/* lesson slides inside the lesson (wide screens; phones open the PDF with the button) */
+.slides-view{display:block;width:100%;max-width:860px;aspect-ratio:16/10;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fff}
+@media (max-width:760px){.slides-view{display:none}}

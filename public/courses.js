@@ -14,6 +14,10 @@
     const vocab = Array.isArray(w.vocabulary) ? w.vocabulary.join(', ') : (w.vocabulary || '');
     let h = '';
     h += '<div class="row">' + (w.grammar ? '<span class="pill info">' + esc(t('Grammar')) + ': ' + esc(w.grammar) + '</span>' : '') + (w.exam && w.exam !== 'none' ? '<span class="pill warn">' + esc(w.exam === 'midterm' ? t('Midterm exam') : t('Final exam')) + '</span>' : '') + '</div>';
+    // Slides and printable cards of the lesson. On a wide screen the slides (first file) are shown right here.
+    const files = (w.files || []).filter(f => /^\/(files|slides|flashcards)\//.test(String(f.url || '')));
+    if (files.length) h += blk('Dars slaydlari va kartochkalar', (/^\/(files|slides)\//.test(files[0].url) ? '<iframe class="slides-view" loading="lazy" title="' + esc(files[0].title) + '" src="' + esc(files[0].url) + '#view=FitH"></iframe>' : '') +
+      '<div class="row">' + files.map(f => '<a class="btn" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('expand') + esc(f.title) + '</a>').join('') + '</div>');
     const vArr = Array.isArray(w.vocabulary) ? w.vocabulary : [];
     h += blk(t('Vocabulary') + (vArr.length > 10 ? ' (' + vArr.length + ')' : ''), vArr.length > 10 ? '<div class="vocab-grid">' + vArr.map(x => { const p = String(x).split(' — '); return '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(p[0]) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(p[0]) + '</b>' + (p[1] ? '<span class="muted"> — ' + esc(p[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>' : (vocab ? '<p>' + esc(vocab) + '</p>' : ''));
     if (w.grammarNotes) h += blk(t('Grammar') + (w.grammar ? ': ' + w.grammar : ''), '<div class="prose-box">' + esc(w.grammarNotes) + '</div>');
