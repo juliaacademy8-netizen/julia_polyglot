@@ -103,6 +103,12 @@
       App.head(c.name, [c.level, t('{n} weeks', { n: c.weeks || 16 }), (c.groupIds || []).map(g => App.groupName(groups, g)).join(', ')].filter(Boolean).join(' · '),
         '<button class="btn" id="editc">' + icon('edit') + esc(t('Edit course')) + '</button><button class="btn primary ai-btn" id="aib">' + icon('spark') + esc(t('AI curriculum builder')) + '</button>') +
       '<div class="tabs" role="tablist">' + [['plan', t('Semester plan')], ['weights', t('Grading scheme')], ['about', t('About')]].map(x => '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div><div id="tabc"></div>';
+    if (c.path) App.call('lessonTimes', { id: c.id }).then(ts => {
+      const last = ts[ts.length - 1], n = document.createElement('div'); n.className = 'notice' + (last ? '' : ' warn'); n.style.marginBottom = '14px';
+      n.innerHTML = last ? '⏰ <b>Taymer:</b> darslar dushanba, chorshanba, juma kunlari 08:00 da ochiladi. 1-dars: <b>' + esc(App.lessonDate(ts[0])) + '</b>. ' + ts.length + '-dars: <b>' + esc(App.lessonDate(last)) + '</b>. Keyingi dars faqat oldingisining vazifalarini bajarganlarga ochiladi.'
+        : '⏰ <b>Taymer kutmoqda:</b> «Edit course» ichida boshlanish sanasini (Start date) tanlang. Sana bo‘lmaguncha birorta dars ochilmaydi.';
+      if ($('#tabc')) $('#tabc').before(n);
+    }).catch(() => {});
     $('#back').onclick = () => App.go('courses');
     $('#editc').onclick = () => courseModal(c, groups);
     $('#aib').onclick = () => builder(c, weeks);

@@ -297,6 +297,23 @@
   }
   /* Paid path courses (shared/path-course.js) use the same path; their group has path: true. */
   function isPathStudent(ctx) { if (!ctx.user || ctx.user.role !== 'student') return false; const g = ctx.store.get('groups', ctx.user.groupId); return !!(g && g.path); }
+  /* Timer of a paid path course: lesson 1 opens on the start date (or the next lesson day after it), then 3 lessons a week:
+   * Monday, Wednesday, Friday at 08:00 Tashkent time. No start date = nothing opens yet. */
+  const LESSON_DAYS = [1, 3, 5], LESSON_HOUR = 8;
+  function lessonTime(c, n) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(c.startDate || '')); if (!m) return null;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], LESSON_HOUR - 5)); let left = n;
+    for (let i = 0; i < 1000; i++) { if (LESSON_DAYS.includes(d.getUTCDay()) && --left <= 0) return d.toISOString(); d.setUTCDate(d.getUTCDate() + 1); }
+    return null;
+  }
+  /* In a paid course a task counts as done with 50% or more (best try); a speaking task when there is a voice recording. */
+  const PASS = 0.5;
+  function taskPassed(x, s) {
+    if (!s) return false;
+    const talk = (x.questions || []).filter(q => q.type === 'speaking');
+    if (talk.length) return talk.every(q => (s.answers || {})[q.id + '_audio']);
+    return s.status !== 'graded' || !s.max || Math.max(s.best || 0, s.score / s.max) >= PASS;
+  }
   function freePath(ctx) {
     const free = isFreeStudent(ctx); if (!free && !isPathStudent(ctx)) return null;
     const st = ctx.store, sid = ctx.user.studentId;
@@ -308,7 +325,7 @@
       const ts = tasks.filter(x => Number(x.week) === w.n).sort((x, y) => String(x.createdAt).localeCompare(String(y.createdAt))).map(x => {
         const s = subs.find(m => m.assignmentId === x.id); const pct = s && s.status === 'graded' && s.max ? s.score / s.max : null;
         if (pct != null) xp += Math.round(s.score * XP.point); if (pct === 1) perfect = true;
-        return { id: x.id, title: x.title, done: !!s, pct };
+        return { id: x.id, title: x.title, done: c.path ? taskPassed(x, s) : !!s, pct, sent: !!s };
       });
       const gs = games.filter(g => Number(g.week) === w.n).map(g => {
         const rs = res.filter(r => r.gameId === g.id); if (!rs.length) return { id: g.id, title: g.title, done: false };
@@ -317,9 +334,11 @@
       });
       const done = ts.length > 0 && ts.every(x => x.done); if (done) xp += XP.lesson;
       const ps = ts.filter(x => x.pct != null); const avg = ps.length ? ps.reduce((m, x) => m + x.pct, 0) / ps.length : 0;
-      const started = ts.some(x => x.done); // work handed in before lessons were locked stays open
+      const opensAt = c.path ? lessonTime(c, w.n) : null, prevDone = open;
+      if (c.path) open = open && !!opensAt && Date.parse(opensAt) <= Date.parse(ctx.now());
+      const started = ts.some(x => x.sent); // work handed in before lessons were locked stays open
       const l = { id: w.id, n: w.n, title: w.title, tasks: ts, games: gs, done, stars: !done ? 0 : avg >= 0.9 ? 3 : avg >= 0.7 ? 2 : 1, open: open || started };
-      if (c.path) { l.files = l.open ? w.files || [] : []; l.video = l.open ? w.video || '' : ''; l.cheer = done ? w.cheer || '' : ''; }
+      if (c.path) { l.opensAt = opensAt; l.prevDone = prevDone; l.timed = true; l.files = l.open ? w.files || [] : []; l.video = l.open ? w.video || '' : ''; l.cheer = done ? w.cheer || '' : ''; }
       open = done; return l;
     });
     const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
@@ -337,6 +356,7 @@
     const p = freePath(ctx); if (!p || p.courseId !== courseId) return true;
     const l = p.lessons.find(x => x.n === Number(week)); return !l || l.open;
   }
+  api.lessonTimes = async (ctx, a) => { teacher(ctx); const c = ctx.store.get('courses', a.id); if (!c || !c.path) return []; return Array.from({ length: Number(c.weeks) || 24 }, (_, i) => lessonTime(c, i + 1)); };
   api.freePath = async (ctx) => { authed(ctx); return freePath(ctx); };
   api.courses = async (ctx, a) => {
     authed(ctx);
@@ -349,7 +369,7 @@
     let weeks = ctx.store.all('weeks').filter(w => w.courseId === c.id).sort((x, y) => x.n - y.n);
     if (ctx.user.role === 'student') weeks = weeks.filter(w => w.published).map(w => { const x = Object.assign({}, w); delete x.lessonPlan; return x; });
     const path = freePath(ctx);
-    if (path) weeks = weeks.map(w => { const l = path.lessons.find(x => x.id === w.id); return !l || l.open ? w : { id: w.id, n: w.n, title: w.title, courseId: w.courseId, locked: true }; });
+    if (path) weeks = weeks.map(w => { const l = path.lessons.find(x => x.id === w.id); return !l || l.open ? w : { id: w.id, n: w.n, title: w.title, courseId: w.courseId, locked: true, opensAt: l.opensAt, prevDone: l.prevDone, timed: l.timed }; });
     return { course: c, weeks };
   };
   api.saveCourse = async (ctx, a) => {
@@ -622,7 +642,7 @@
       autoScore: sc.auto, perQ: sc.perQ, max: sc.max, late: !!(x.due && today() > x.due)
     });
     if (sc.needsReview || a.text || a.fileUrl) { s.status = 'pending_review'; s.score = null; }
-    else { s.status = 'graded'; s.score = sc.auto; s.gradedAt = ctx.now(); s.gradedBy = 'auto'; }
+    else { s.status = 'graded'; s.score = sc.auto; s.gradedAt = ctx.now(); s.gradedBy = 'auto'; if (s.max) s.best = Math.max(s.best || 0, s.score / s.max); }
     await ctx.store.put('submissions', s);
     if (s.status === 'graded') await logHistory(ctx, { entity: 'submission', studentId: s.studentId, courseId: x.courseId, change: 'Auto-graded: ' + x.title, after: s.score + '/' + s.max });
     // Speaking tasks: AI checks the transcript at once, gives the score and feedback; the teacher can change it later.

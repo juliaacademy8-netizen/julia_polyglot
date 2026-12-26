@@ -25,7 +25,7 @@
   App.freeVideosPage = async function (el) {
     const p = App.path = await App.call('freePath'), want = App.params.lesson;
     el.innerHTML = App.head('Video darslar', 'Ko‘ring, takrorlang, keyin o‘yinda sinab ko‘ring.') + p.lessons.filter(l => App.freeVideo(l.n)).map(l => '<section class="card stack" style="margin-bottom:16px" data-l="' + l.n + '"><h2>' + esc(l.n + '-dars. ' + l.title) + '</h2>' +
-      (l.open ? '<div class="grid">' + list(l.n).map(box).join('') + '</div>' : '<p class="muted small">🔒 ' + (l.n - 1) + '-darsni tugatsangiz ochiladi</p>') + '</section>').join('');
+      (l.open ? '<div class="grid">' + list(l.n).map(box).join('') + '</div>' : '<p class="muted small">🔒 ' + esc(App.lockText(l)) + '</p>') + '</section>').join('');
     if (!el.querySelector('[data-l]')) el.insertAdjacentHTML('beforeend', App.empty('Video darslar tez orada', 'Hozircha slaydlar va mashqlar bilan boshlang.'));
     App.bindFreeVideos(el);
     const s = want && el.querySelector('[data-l="' + want + '"]'); if (s) setTimeout(() => s.scrollIntoView({ block: 'start' }), 60);
