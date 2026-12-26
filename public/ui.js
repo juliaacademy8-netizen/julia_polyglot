@@ -61,11 +61,12 @@
       (o.bar != null ? '<div class="celebrate-bar" aria-hidden="true"><i style="width:' + Math.max(3, Math.min(100, o.bar)) + '%"></i></div>' : '') +
       (o.lines || []).filter(Boolean).map(l => '<p>' + esc(l) + '</p>').join('') +
       (o.cheer ? '<p class="celebrate-cheer">' + esc(o.cheer) + '</p>' : '') +
-      '<button class="btn primary" type="button">' + esc(o.button || t('Continue')) + '</button></div>';
+      '<button class="btn primary" type="button">' + esc(o.button || t('Continue')) + '</button>' +
+      (o.link ? '<p class="celebrate-ask">' + esc(o.link.note) + '</p><a class="btn tg" target="_blank" rel="noopener" href="' + esc(o.link.href) + '">' + esc(o.link.text) + '</a>' : '') + '</div>';
     document.body.appendChild(box);
     const btn = box.querySelector('button'); let raf = 0, done = false;
     const close = () => { if (done) return; done = true; cancelAnimationFrame(raf); box.remove(); document.removeEventListener('keydown', key); if (o.onClose) o.onClose(); };
-    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
+    const key = (e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !(e.target.closest && e.target.closest('a')))) close(); };
     btn.onclick = close; document.addEventListener('keydown', key); setTimeout(() => btn.focus(), 50);
     if (o.fireworks === false || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return close;
     const cv = box.querySelector('canvas'); const cx = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1);

@@ -365,3 +365,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
 .voice-b { margin-bottom: 20px; } .voice-b summary { cursor: pointer; margin-bottom: 10px; } .voice-b summary h2 { display: inline; }
 .voice-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; padding: 14px; } .voice-row .grow { flex: 1 1 280px; } .voice-t { white-space: pre-line; font-size: 17px; margin: 0 0 4px; } .voice-row p { margin-top: 0; } .voice-row audio { width: 100%; }
 .voice-row [hidden] { display: none; }
+
+/* "Telegram'da yozing" in the free lessons */
+.btn.tg { background: #1F78B4; border-color: #1F78B4; color: #fff; text-decoration: none; } .btn.tg:hover { background: #17608F; border-color: #17608F; color: #fff; }
+.celebrate-ask { border-top: 1px solid var(--line); padding-top: 14px; }
