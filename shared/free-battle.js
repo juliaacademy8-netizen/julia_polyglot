@@ -34,7 +34,7 @@ function install(core, voice) {
     const ask = (kind, list) => { const x = take(list), k = kind === 'uz' ? 'en' : 'uz'; return { kind, q: kind === 'uz' ? x.uz : x.en, o: shuffle([x[k]].concat(wrong(x, k))), a: x[k] }; };
     const heard = all.filter(x => voice[vkey(x.en)]);
     const gaps = shuffle(free.WEEKS.filter(w => w.n <= lesson).flatMap(w => w.bank)).slice(0, 2).map(g => ({ kind: 'gap', q: g.q, o: shuffle(g.options), a: g.a }));
-    return shuffle([ask('en', all), ask('en', all), ask('uz', all), ask('uz', all), ask('say', heard)].concat(gaps)).slice(0, N);
+    return shuffle([ask('en', all), ask('en', all), ask('uz', all), ask('uz', all), heard.some(x => !used.has(x.en)) ? ask('say', heard) : ask('en', all)].concat(gaps)).slice(0, N);
   }
   const busy = (b, sid) => b.hold && b.hold.sid !== sid && Date.now() - Date.parse(b.hold.at) < HOLD;
   const view = (ctx, b, sid) => ({ id: b.id, lesson: b.lesson, limit: LIMIT, qs: b.qs, rec: !!b.rec,

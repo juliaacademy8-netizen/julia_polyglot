@@ -14,7 +14,7 @@
   const BEST_OF = ['midterm', 'final']; // exams: the best attempt counts (students take one variant)
   const YAKUNIY = ['practice', 'final'];  // the final part = final test + the 200 practice questions
   const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking', 'rain', 'swipe'];
+  const GAME_TYPES = ['matching', 'grammar', 'wordbuild', 'sentence', 'listening', 'spelling', 'wheel', 'team', 'memory', 'association', 'battle', 'speaking', 'rain', 'swipe', 'flash'];
   const ATT = ['P', 'A', 'L', 'E'];
 
   function uid(p) { return (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }

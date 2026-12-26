@@ -17,7 +17,7 @@
     { nav: 'tutor', title: 'AI repetitor', text: 'Tushunmagan narsangizni o‘zbekcha so‘rang, masalan: «his va her farqi nima?». Kuniga 10 ta savol bepul.' },
     { nav: 'profile', title: 'Profil', text: 'Bu yerda parolingizni o‘zgartirishingiz mumkin. Loginingiz — telefon raqamingiz (yoki Telegram nomingiz).' },
     { install: true, title: 'Ilovani telefonga o‘rnating 📲', text: '' },
-    { last: true, title: 'Boshladik! 🚀', text: 'Birinchi dars — «Hello! Tanishuv». Omad!' }
+    { last: true, title: 'Boshladik! 🚀', text: 'Birinchi dars — «Getting to know people». Omad!' }
   ];
 
   function installText() {

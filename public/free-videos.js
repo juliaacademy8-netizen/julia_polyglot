@@ -5,7 +5,7 @@
   'use strict';
   const { esc, $$ } = UI;
   const JULIA = { 1: '', 2: '', 3: '', 4: '' };
-  const TITLES = { 1: 'Hello! Tanishuv', 2: 'Raqamlar, yosh va telefon', 3: 'My family — Mening oilam', 4: 'Kafeda buyurtma' };
+  const TITLES = { 1: 'Getting to know people', 2: 'Time, numbers and my day', 3: 'My family', 4: 'Kafeda buyurtma' };
   const EXTRA = {
     1: [['WR9_nsLyaEY', 'Welcome!', 'VOA Learning English', '3:51', 'Anna o‘zini qanday tanishtiradi? Eshitgan salomlashish so‘zlarini daftarga yozing.'], ['1-U7o9xjWQc', 'Hello, I’m Anna!', 'VOA Learning English', '4:00', '«Nice to meet you» necha marta aytildi? Sanab ko‘ring.']],
     2: [['s4OpGYSLsws', 'Numbers 0–20', 'ESL and Popular Culture', '0:53', 'Birinchi marta eshiting, ikkinchi marta videodan oldin ayting.'], ['YuXFxvTbviI', '1–100 Learn Basic English Numbers', 'Shaw English Online', '5:06', '13 va 30, 14 va 40 farqiga quloq soling.']],

@@ -18,6 +18,7 @@
     battle: ['Quiz Battle', 'Two teams race to answer first.', 'question | correct answer | wrong; wrong; wrong'],
     speaking: ['Speaking Challenge', 'Speak for one minute on the card.', 'speaking prompt | useful phrases; separated; by semicolons'],
     rain: ['Word rain', 'Catch the meaning before the word falls.', 'word | translation'],
+    flash: ['Flashcards', 'Turn the card. Say if you know the word.', 'word | translation'],
     swipe: ['Yes or no', 'Is the translation right? Swipe or tap.', 'word | translation']
   };
   App.gameInfo = INFO;
@@ -267,6 +268,24 @@
       $$('.g-opt', api.box).forEach(b => b.onclick = () => answer(b));
       const step = (now) => { if (!w.isConnected) return; const k = Math.min(1, (now - t0) / fall); w.style.transform = 'translate(-50%,' + k * dist() + 'px)'; if (k >= 1) return answer(null); raf = requestAnimationFrame(step); };
       raf = requestAnimationFrame(step);
+    }
+    next();
+  };
+  /* Flashcards: turn the card, then say if you knew it. A card you did not know comes back until you know it.
+   * The score is the number of cards known the first time. */
+  ENGINES.flash = function (api) {
+    const items = api.items, total = items.length, missed = new Set(); let queue = items.slice(), known = 0;
+    api.setTotal(0);
+    function next() {
+      if (!api.box.isConnected) return;
+      if (!queue.length) { api.setTotal(total); api.add(total - missed.size); return api.finish(missed.size ? '<p class="muted">Takrorlang: ' + esc(Array.from(missed).map(x => x.q).join(', ')) + '</p>' : ''); }
+      const it = queue[0];
+      api.box.innerHTML = '<div class="bt-time"><i style="background:var(--good);transform:scaleX(' + known / total + ')"></i></div><p class="small muted" style="text-align:center">' + known + '/' + total + ' ta so‘z yodlandi</p>' +
+        '<button type="button" class="fc" id="fc" aria-label="Kartochkani ochish"><span class="fc-in"><span class="fc-f"><i>' + esc(it.e || '🗂️') + '</i><b>' + esc(it.q) + '</b><small>Ochish uchun bosing</small></span><span class="fc-b"><b>' + esc(it.a) + '</b><em>' + esc(it.ex || '') + '</em></span></span></button>' +
+        '<div style="text-align:center"><button class="btn" id="say">' + icon('sound') + esc(t('Listen')) + '</button></div><div class="swipe-btns" id="fcb" style="visibility:hidden"><button class="btn lg" data-k="0" style="color:var(--bad)">Yana ko‘raman</button><button class="btn lg" data-k="1" style="color:var(--good)">Bilaman ✓</button></div>';
+      $('#say', api.box).onclick = () => UI.speak(it.q);
+      $('#fc', api.box).onclick = (e) => { const on = e.currentTarget.classList.toggle('on'); if (on) { UI.speak(it.q); $('#fcb', api.box).style.visibility = 'visible'; } };
+      $$('[data-k]', api.box).forEach(b => b.onclick = () => { queue.shift(); if (b.dataset.k === '1') known++; else { missed.add(it); queue.splice(Math.min(3, queue.length), 0, it); } next(); });
     }
     next();
   };
