@@ -21,6 +21,8 @@ Environment variables:
 - `JWT_SECRET` — long random string
 - `PORT` — provided by host
 
+- `IG_ACCESS_TOKEN`, `IG_APP_SECRET`, `IG_VERIFY_TOKEN` — optional, switch on the Instagram DM assistant (see below)
+
 Build command `npm install`, start command `npm start`.
 
 ## One-click deploy on Render
@@ -57,3 +59,8 @@ Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?f
 owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;
 `/stop` ends them. A payment counts only after the teacher confirms the receipt. Every reminder key is saved before sending, so nothing is sent twice.
 Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the channel. Tests with a fake Telegram: `npm test`.
+
+## Instagram DM assistant
+`server/instagram.js` answers Instagram Direct messages with AI, using only the school facts the teacher writes on the **Instagram** page (teacher menu, hosted version only). It replies in Uzbek, Russian or English, understands voice messages (Groq Whisper), notes the lead's name, phone and level, and hands the chat to the teacher when it doesn't know the answer, when someone asks for a person, or when the teacher replies (from the page or the Instagram app; the bot then stays quiet in that chat for 12 hours, then works again). The bot is off until the teacher switches it on.
+
+Setup: a Professional Instagram account + a Meta app with "Instagram API with Instagram login". Webhook URL `https://<site>/webhooks/instagram`, fields `messages` and `message_echoes`; the app must be Live. Env: `IG_ACCESS_TOKEN` (renewed automatically), `IG_APP_SECRET`, `IG_VERIFY_TOKEN`. The page's "Connect Instagram" tab lists every step and has a button that subscribes the account (`/me/subscribed_apps`). Tests with a fake Instagram: `npm test`.

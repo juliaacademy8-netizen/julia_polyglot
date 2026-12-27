@@ -45,6 +45,8 @@
   ];
   const FREE_NAV = [STUDENT_NAV[0], ['battle', 'swords', 'Battle']].concat(STUDENT_NAV.slice(1)); // free course: battles right after Home
   App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : App.isFree && App.isFree() ? FREE_NAV : STUDENT_NAV;
+  // The Instagram assistant needs the hosted server (it receives Meta webhooks).
+  if (window.Platform && Platform.mode === 'server') TEACHER_NAV.splice(TEACHER_NAV.findIndex(n => n[0] === 'assistant'), 0, ['instagram', 'insta', 'Instagram']);
 
   App.go = function (route, params) {
     App.params = params || {};
