@@ -37,6 +37,8 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 
 ## Who sees what
 - `/` for visitors: the two open courses (`public/kurslar.html`). Login: `/kirish`. Logged-in people get their own pages at `/`.
+- Ads lead to `/bepul?src=meta-reklama` (name, phone, password, then the first free lesson). `src` is shown in `/crm` as the source; `?lang=ru` or `en` changes the language. The note about the 10 January 2027 broadcast hides itself afterwards.
+- `/api/status` → `permanentStorage: true` means sign-ups are in Postgres and survive a restart.
 - Open to everyone: `/hsk1` (Chinese) and `/bepul` (English). `/speaking` is closed and redirects to `/kurslar`; its sign-up list stays at `/speaking/leads` (teacher only).
 - The IUSI course is visible only to students of the groups ticked in the course. Course and exam files in `shared/` are not served (allow-list `OPEN_SHARED` in `server/index.js`).
 - Course status `archived` = removed: hidden everywhere, can be restored on the Courses page.

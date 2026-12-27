@@ -26,7 +26,15 @@
   header a { margin-left: auto; color: var(--brand); font-weight: 600; text-decoration: none; border: 1.5px solid var(--brand); border-radius: 10px; padding: 7px 14px; }
   header a + a { margin-left: 0; }
   .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; margin-top: 26px; align-items: start; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; gap: 18px; } }
+  .grid { grid-template-areas: "top form" "more form"; grid-template-rows: auto 1fr; row-gap: 0; }
+  .top { grid-area: top; } .more { grid-area: more; } .card { grid-area: form; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; grid-template-areas: "top" "form" "more"; grid-template-rows: none; gap: 18px; margin-top: 18px; } .top .lead { margin-bottom: 0; } } /* phones: the form comes before the photo */
+  .langs { display: flex; justify-content: flex-end; gap: 4px; margin-top: 10px; }
+  .langs button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; min-height: 40px; color: var(--muted); background: none; border: 0; border-radius: 9px; cursor: pointer; }
+  .langs button[aria-pressed=true] { color: var(--brand); background: var(--soft); }
+  .live { background: #FFF6D6; border-radius: 12px; padding: 11px 14px; margin: 0 0 14px; font-size: 15px; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   h1 { font-family: Unbounded, sans-serif; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
   h1 em { font-style: normal; color: var(--brand); background: var(--soft); padding: 0 8px; border-radius: 8px; }
   .lead { font-size: 18px; color: var(--muted); margin: 0 0 18px; }
@@ -61,50 +69,57 @@
 </head>
 <body>
 <div class="wrap">
-  <header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif">Muallif</a><a href="/kirish">Kirish</a></header>
-  <button class="alt" type="button" data-install id="dl" style="display:none">📲 Ilovani yuklab olish</button>
+  <header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif" data-t="author">Muallif</a><a href="/kirish" data-t="login">Kirish</a></header>
+  <div class="langs" role="group" aria-label="Til / Язык / Language"><button type="button" data-l="uz">UZ</button><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+  <button class="alt" type="button" data-install id="dl" style="display:none" data-t="app">📲 Ilovani yuklab olish</button>
   <div class="grid">
-    <section>
-      <h1>Ingliz tilida <em>gapiring</em> — bepul!</h1>
-      <p class="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
+    <section class="top">
+      <h1 data-h="h1">Ingliz tilida <em>gapiring</em> — bepul!</h1>
+      <p class="lead" data-t="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
+    </section>
+    <section class="more">
       <img src="/author/julia-a1.jpg" alt="Julia ustoz Malayziyada, egizak minoralar oldida" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin:0 0 18px">
       <ol class="lessons">
-        <li><span>1</span><div><b>Getting to know people</b><small>Suhbat boshlash va davom ettirish</small></div></li>
-        <li><span>2</span><div><b>Time and my day</b><small>Vaqt, raqamlar, kun tartibi</small></div></li>
-        <li><span>3</span><div><b>My family</b><small>Oilangiz va kim kimga o‘xshashi</small></div></li>
-        <li><span>4</span><div><b>Food and drinks</b><small>Kafeda buyurtma berish</small></div></li>
-        <li><span>5</span><div><b>Mini test</b><small>Natijangizni darhol bilasiz</small></div></li>
+        <li><span>1</span><div><b>Getting to know people</b><small data-t="l1">Suhbat boshlash va davom ettirish</small></div></li>
+        <li><span>2</span><div><b>Time and my day</b><small data-t="l2">Vaqt, raqamlar, kun tartibi</small></div></li>
+        <li><span>3</span><div><b>My family</b><small data-t="l3">Oilangiz va kim kimga o‘xshashi</small></div></li>
+        <li><span>4</span><div><b>Food and drinks</b><small data-t="l4">Kafeda buyurtma berish</small></div></li>
+        <li><span>5</span><div><b>Mini test</b><small data-t="l5">Natijangizni darhol bilasiz</small></div></li>
       </ol>
-      <ul class="perks"><li>🔊 Ovozli so‘zlar</li><li>🎮 30+ o‘yin va battle</li><li>✅ Avtomatik tekshiruv</li><li>⭐ Ballar va reyting</li><li>🤖 AI yordamchi</li></ul>
+      <ul class="perks"><li data-t="p1">🔊 Ovozli so‘zlar</li><li data-t="p2">🎮 30+ o‘yin va battle</li><li data-t="p3">✅ Avtomatik tekshiruv</li><li data-t="p4">⭐ Ballar va reyting</li><li data-t="p5">🤖 AI yordamchi</li></ul>
     </section>
     <section class="card" id="formcard">
       <form id="f" novalidate>
-        <h2>Bepul ro‘yxatdan o‘tish</h2>
-        <p class="sub">1 daqiqa. Keyin darhol birinchi darsga kirasiz.</p>
-        <label>Ismingiz<input name="name" autocomplete="name" placeholder="Masalan: Malika" required maxlength="60"></label>
-        <label>Telefon raqamingiz yoki Telegram<input name="contact" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" required maxlength="60"><span class="hint">Bu sizning loginingiz bo‘ladi.</span></label>
-        <label>Parol o‘ylab toping<input name="password" type="password" autocomplete="new-password" placeholder="kamida 6 ta belgi" required minlength="6"><span class="hint">Eslab qoling — keyingi safar shu bilan kirasiz.</span></label>
+        <h2 data-t="fh">Bepul ro‘yxatdan o‘tish</h2>
+        <p class="sub" data-t="fs">1 daqiqa. Keyin darhol birinchi darsga kirasiz.</p>
+        <p class="live" data-live hidden data-h="live"><b>10-yanvar kuni jonli efir.</b> Julia ustoz yangi onlayn kurs haqida aytib beradi. Ungacha bepul darslarni boshlab turing.</p>
+        <label><span data-t="n">Ismingiz</span><input name="name" autocomplete="name" placeholder="Malika" required maxlength="60"></label>
+        <label><span data-t="c">Telefon raqamingiz</span><input name="contact" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" required maxlength="60"><span class="hint" data-t="ch">Bu raqam loginingiz bo‘ladi. Telegram nomingizni (@ism) yozsangiz ham bo‘ladi.</span></label>
+        <label><span data-t="pw">Parol o‘ylab toping</span><input name="password" type="password" autocomplete="new-password" placeholder="······" required minlength="6"><span class="hint" data-t="ph">Kamida 6 ta belgi. Eslab qoling: keyingi safar shu bilan kirasiz.</span></label>
+        <div class="hp" aria-hidden="true"><label>Bo‘sh qoldiring<input name="jp_extra" tabindex="-1" autocomplete="off"></label></div>
         <p class="err" id="err" role="alert"></p>
-        <button class="main" id="go">Bepul boshlash →</button>
-        <p class="small" style="margin-top:10px">Ro‘yxatdan o‘tgan bo‘lsangiz — <a href="/kirish">kirish</a>.</p>
+        <button class="main" id="go" data-t="go">Bepul boshlash →</button>
+        <p class="small" style="margin:10px 0 6px" data-h="agree">Tugmani bossangiz, darslar va kurs haqida siz bilan bog‘lanishimizga rozi bo‘lasiz. <a href="/maxfiylik">Maxfiylik siyosati</a>.</p>
+        <p class="small" style="margin:0" data-h="have">Ro‘yxatdan o‘tgan bo‘lsangiz, <a href="/kirish">saytga kiring</a>.</p>
       </form>
       <div class="done" id="done">
         <div class="big">🎉</div>
         <h2 id="hi">Xush kelibsiz!</h2>
-        <p class="sub">Siz bepul kursga yozildingiz.</p>
-        <div class="login-box">Login: <b id="lg"></b><br>Parol: siz yozgan parol<br><span class="small">Skrinshot qilib qo‘ying 📸</span></div>
-        <button class="main" id="start">Birinchi darsni boshlash →</button>
-        <button class="alt" type="button" data-install>📲 Ilovani telefonga yuklab olish</button>
-        <p class="small" style="margin-top:10px">Saytda qisqa yo‘riqnoma sizga platformani ko‘rsatib beradi.</p>
+        <p class="sub" data-t="ds">Siz bepul kursga yozildingiz.</p>
+        <div class="login-box">Login: <b id="lg"></b><br><span data-t="dp">Parol: siz yozgan parol</span><br><span class="small" data-t="shot">Skrinshot qilib qo‘ying 📸</span></div>
+        <p class="live" data-live hidden data-h="live2" style="text-align:left"><b>10-yanvar kuni jonli efir.</b> Yangiliklar Instagram’da: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.</p>
+        <button class="main" id="start" data-t="start">Birinchi darsni boshlash →</button>
+        <button class="alt" type="button" data-install data-t="app2">📲 Ilovani telefonga yuklab olish</button>
+        <p class="small" style="margin-top:10px" data-t="tour">Saytda qisqa yo‘riqnoma sizga platformani ko‘rsatib beradi.</p>
       </div>
     </section>
   </div>
   <div class="steps">
-    <div><b>1. Ro‘yxatdan o‘ting</b><br>Ism, telefon va parol — tamom.</div>
-    <div><b>2. Darsni o‘ting</b><br>So‘zlarni tinglang, qoidani o‘qing, o‘yin o‘ynang.</div>
-    <div><b>3. Testni yeching</b><br>Ballingizni va xatolaringizni darhol ko‘rasiz.</div>
+    <div data-h="s1"><b>1. Ro‘yxatdan o‘ting</b><br>Ism, telefon va parol — tamom.</div>
+    <div data-h="s2"><b>2. Darsni o‘ting</b><br>So‘zlarni tinglang, qoidani o‘qing, o‘yin o‘ynang.</div>
+    <div data-h="s3"><b>3. Testni yeching</b><br>Ballingizni va xatolaringizni darhol ko‘rasiz.</div>
   </div>
-  <footer>© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a> · <a href="/maxfiylik">Maxfiylik</a></footer>
+  <footer data-h="foot">© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a> · <a href="/maxfiylik">Maxfiylik</a></footer>
 </div>
 <script src="/pwa.js"></script>
 <script>
@@ -113,24 +128,65 @@
   var q = new URLSearchParams(location.search);
   var source = (q.get('src') || q.get('from') || q.get('utm_source') || q.get('utm_campaign') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'site').slice(0, 40);
   try { if (/^bt[a-z0-9]{6,40}$/.test(q.get('battle') || '')) localStorage.setItem('jp.battle', q.get('battle')); } catch (x) { }
+  // Languages: the Uzbek text is in the page itself, Russian and English are here. ?lang=ru opens Russian at once.
+  var E = {
+    uz: { name: 'Ismingizni yozing', contact: 'Telefon raqamingizni to‘liq yozing, masalan +998 90 123 45 67', password: 'Parol kamida 6 ta belgidan iborat bo‘lsin', exists: 'Bu raqam bilan ro‘yxatdan o‘tilgan. Parolni unutgan bo‘lsangiz, Julia ustozga yozing.', busy: 'Juda ko‘p urinish. Birozdan keyin qayta urinib ko‘ring.', net: 'Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.', fail: 'Saqlanmadi. Bir daqiqadan keyin qayta bosing.', enter: 'Kirish', wait: 'Kuting…', hi: 'Xush kelibsiz, ' },
+    ru: { name: 'Напишите ваше имя', contact: 'Напишите номер полностью, например +998 90 123 45 67', password: 'Пароль: не меньше 6 символов', exists: 'Этот номер уже зарегистрирован. Если забыли пароль, напишите Джулии.', busy: 'Слишком много попыток. Попробуйте немного позже.', net: 'Нет связи с интернетом. Попробуйте ещё раз.', fail: 'Не сохранилось. Нажмите ещё раз через минуту.', enter: 'Войти', wait: 'Подождите…', hi: 'Добро пожаловать, ' },
+    en: { name: 'Please write your name', contact: 'Please write the full number, for example +998 90 123 45 67', password: 'The password needs at least 6 characters', exists: 'This number is already registered. If you forgot the password, write to Julia.', busy: 'Too many attempts. Please try again a little later.', net: 'No internet connection. Please try again.', fail: 'Not saved. Please press again in a minute.', enter: 'Log in', wait: 'Please wait…', hi: 'Welcome, ' }
+  };
+  var T = { ru: {
+    author: 'Об авторе', login: 'Войти', app: '📲 Скачать приложение', app2: '📲 Скачать приложение на телефон', h1: '<em>Говорите</em> по-английски бесплатно!',
+    lead: '5 коротких онлайн-уроков: слова с озвучкой, простые правила, игры и тест с результатом. На телефоне, в любое время.',
+    l1: 'Как начать и поддержать разговор', l2: 'Время, числа, распорядок дня', l3: 'Ваша семья и кто на кого похож', l4: 'Заказ в кафе', l5: 'Результат сразу',
+    p1: '🔊 Слова с озвучкой', p2: '🎮 30+ игр и баттл', p3: '✅ Автоматическая проверка', p4: '⭐ Баллы и рейтинг', p5: '🤖 AI-помощник',
+    fh: 'Бесплатная регистрация', fs: '1 минута, и вы сразу попадёте на первый урок.', live: '<b>10 января прямой эфир.</b> Джулия расскажет о новом онлайн-курсе. А пока начните бесплатные уроки.', live2: '<b>10 января прямой эфир.</b> Новости в Instagram: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.',
+    n: 'Ваше имя', c: 'Номер телефона', ch: 'Этот номер будет вашим логином. Можно указать и имя в Telegram (@имя).', pw: 'Придумайте пароль', ph: 'Не меньше 6 символов. Запомните его: он нужен для следующего входа.',
+    go: 'Начать бесплатно →', agree: 'Нажимая кнопку, вы соглашаетесь, что мы свяжемся с вами по поводу уроков и курса. <a href="/maxfiylik">Политика конфиденциальности</a>.', have: 'Уже зарегистрированы? <a href="/kirish">Войдите на сайт</a>.',
+    ds: 'Вы записаны на бесплатный курс.', dp: 'Пароль: тот, что вы придумали', shot: 'Сделайте скриншот 📸', start: 'Начать первый урок →', tour: 'На сайте короткая подсказка покажет, как всё устроено.',
+    s1: '<b>1. Зарегистрируйтесь</b><br>Имя, телефон и пароль, больше ничего.', s2: '<b>2. Пройдите урок</b><br>Слушайте слова, читайте правило, играйте.', s3: '<b>3. Решите тест</b><br>Баллы и ошибки видны сразу.',
+    foot: '© Julia Polyglot · Английский с Джулией · <a href="/muallif">Об авторе</a> · <a href="/maxfiylik">Конфиденциальность</a>'
+  }, en: {
+    author: 'About', login: 'Log in', app: '📲 Get the app', app2: '📲 Get the app on your phone', h1: '<em>Speak</em> English for free!',
+    lead: '5 short online lessons: words with audio, simple rules, games and a test with your result. On your phone, at any time.',
+    l1: 'Start a conversation and keep it going', l2: 'Time, numbers, daily routine', l3: 'Your family and who looks like whom', l4: 'Ordering in a café', l5: 'See your result at once',
+    p1: '🔊 Words with audio', p2: '🎮 30+ games and battles', p3: '✅ Automatic checking', p4: '⭐ Points and ranking', p5: '🤖 AI helper',
+    fh: 'Free registration', fs: 'It takes 1 minute, then you go straight to the first lesson.', live: '<b>Live broadcast on 10 January.</b> Julia will talk about the new online course. Start the free lessons until then.', live2: '<b>Live broadcast on 10 January.</b> News on Instagram: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.',
+    n: 'Your name', c: 'Your phone number', ch: 'This number will be your login. A Telegram name (@name) works too.', pw: 'Choose a password', ph: 'At least 6 characters. Remember it: you need it next time.',
+    go: 'Start for free →', agree: 'By pressing the button you agree that we may contact you about the lessons and the course. <a href="/maxfiylik">Privacy policy</a>.', have: 'Already registered? <a href="/kirish">Log in</a>.',
+    ds: 'You are registered for the free course.', dp: 'Password: the one you chose', shot: 'Take a screenshot 📸', start: 'Start the first lesson →', tour: 'A short guide on the site will show you around.',
+    s1: '<b>1. Register</b><br>Name, phone and password. That is all.', s2: '<b>2. Take a lesson</b><br>Listen to the words, read the rule, play a game.', s3: '<b>3. Do the test</b><br>See your score and mistakes at once.',
+    foot: '© Julia Polyglot · English with Julia · <a href="/muallif">About the author</a> · <a href="/maxfiylik">Privacy</a>'
+  } };
+  var lang = 'uz', nodes = document.querySelectorAll('[data-t],[data-h]'), uz = Array.prototype.map.call(nodes, function (n) { return n.innerHTML; });
+  function setLang(l) {
+    lang = T[l] ? l : 'uz'; document.documentElement.lang = lang;
+    nodes.forEach(function (n, i) { n.innerHTML = lang === 'uz' ? uz[i] : T[lang][n.dataset.t || n.dataset.h]; });
+    document.querySelectorAll('[data-l]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === lang)); });
+    document.getElementById('err').textContent = '';
+  }
+  document.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+  setLang(q.get('lang'));
+  // The live broadcast note disappears by itself after 10 January 2027 (Tashkent time).
+  if (Date.now() < Date.UTC(2027, 0, 10, 19)) document.querySelectorAll('[data-live]').forEach(function (n) { n.hidden = false; });
+
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   f.onsubmit = async function (e) {
     e.preventDefault(); err.textContent = '';
-    var d = { name: f.name.value.trim(), contact: f.contact.value.trim(), password: f.password.value, source: source };
-    if (d.name.length < 2) { err.textContent = 'Ismingizni yozing'; return; }
-    if (d.contact.length < 5) { err.textContent = 'Telefon raqamingiz yoki Telegram nomingizni yozing'; return; }
-    if (d.password.length < 6) { err.textContent = 'Parol kamida 6 ta belgidan iborat bo‘lsin'; return; }
-    go.disabled = true; go.textContent = 'Kuting…';
+    var d = { name: f.name.value.trim(), contact: f.contact.value.trim(), password: f.password.value, source: source, jp_extra: f.jp_extra.value };
+    if (d.name.length < 2) { err.textContent = E[lang].name; f.name.focus(); return; }
+    if (d.contact.length < 5) { err.textContent = E[lang].contact; f.contact.focus(); return; }
+    if (d.password.length < 6) { err.textContent = E[lang].password; f.password.focus(); return; }
+    go.disabled = true; go.textContent = E[lang].wait;
     try {
       var r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(d) });
       var j = {}; try { j = await r.json(); } catch (x) { }
-      if (!r.ok) { err.innerHTML = ''; err.textContent = j.error || ('Xatolik ' + r.status); if (j.exists) { var a = document.createElement('a'); a.href = '/'; a.textContent = ' Kirish →'; err.appendChild(a); } return; }
-      try { localStorage.setItem('irmm.lang', 'uz'); localStorage.setItem('jp.tour', 'new'); } catch (x) { }
-      document.getElementById('hi').textContent = 'Xush kelibsiz, ' + j.name + '!';
+      if (!r.ok) { err.textContent = E[lang][j.code] || E[lang].fail; if (j.exists) { var a = document.createElement('a'); a.href = '/kirish'; a.textContent = ' ' + E[lang].enter + ' →'; err.appendChild(a); } return; }
+      try { localStorage.setItem('irmm.lang', lang); localStorage.setItem('jp.tour', 'new'); } catch (x) { }
+      document.getElementById('hi').textContent = E[lang].hi + j.name + '!';
       document.getElementById('lg').textContent = j.username;
       f.style.display = 'none'; document.getElementById('done').style.display = 'block';
-    } catch (x) { err.textContent = 'Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.'; }
-    finally { go.disabled = false; go.textContent = 'Bepul boshlash →'; }
+    } catch (x) { err.textContent = E[lang].net; }
+    finally { go.disabled = false; go.textContent = lang === 'uz' ? 'Bepul boshlash →' : T[lang].go; }
   };
   document.getElementById('start').onclick = function () { var b = null; try { b = localStorage.getItem('jp.battle'); } catch (x) { } location.href = b ? '/#battle' : '/#home'; };
 })();

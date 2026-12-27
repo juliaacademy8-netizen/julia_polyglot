@@ -92,7 +92,7 @@ async function main() {
   setInterval(autopilot.tick, 60e3).unref();
 
   app.get('/api/status', (req, res) => {
-    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
+    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, permanentStorage: db.permanent, user: userFromReq(req) ? true : false });
   });
 
   app.post('/api/setup', async (req, res) => {

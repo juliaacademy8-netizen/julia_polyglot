@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node test/autopilot.test.js",
     "start": "node server/index.js",
+    "posttest": "node test/signup.test.js",
     "build": "node artifact/build.js"
   },
   "keywords": [],
