@@ -24,7 +24,7 @@ function install(core) {
       const ow = st.all('weeks').find(x => x.courseId === course.id && x.n === w.n); if (ow) w.id = ow.id;
       await api.saveWeek(ctx, w); n.lessons++;
       for (const t of l.tasks) {
-        const key = f.key + '-' + w.n + '-' + t.key, cur = st.all('assignments').find(x => x.courseId === course.id && x.key === key);
+        const key = f.key + '-' + w.n + '-' + t.key, cur = st.all('assignments').find(x => x.courseId === course.id && x.key === key) || st.all('assignments').find(x => x.courseId === course.id && !x.key && x.title === t.title);
         const qs = (t.questions || []).map((q, i) => Object.assign({ id: key + '-' + i }, q));
         const x = await api.saveAssignment(ctx, Object.assign({}, t, { id: cur ? cur.id : undefined, courseId: course.id, week: w.n, published: true, questions: qs }));
         if (x.key !== key) await st.put('assignments', Object.assign({}, x, { key })); n.tasks++;

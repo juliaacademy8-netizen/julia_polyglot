@@ -136,7 +136,7 @@
       (a.listen ? '<div><button type="button" class="btn" data-say="' + esc(a.listen) + '">' + icon('sound') + esc(t('Play the recording')) + '</button></div>' : '') +
       (a.passage ? '<div class="prose-box">' + esc(a.passage) + '</div><div><button type="button" class="btn sm" data-say="' + esc(a.passage) + '">' + icon('sound') + esc(t('Read aloud')) + '</button></div>' : '') +
       (a.questions || []).map(qHtml).join('') +
-      ((a.allowFile || !(a.questions || []).length) ? '<div class="q-card"><b>' + esc(t('Your work')) + '</b><textarea class="i" name="text" rows="6" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(t('Write here, or attach a file below')) + '">' + esc(s ? s.text || '' : '') + '</textarea>' +
+      (a.photo ? '<div class="q-card stack-sm"><b>Daftaringiz surati</b><p class="small muted">Daftarga chiroyli yozing, yorug‘ joyda suratga oling va shu yerga yuklang.</p><img data-photo alt="Daftar surati" style="max-width:100%;max-height:420px;border-radius:10px" ' + (s && s.fileUrl ? 'src="' + esc(s.fileUrl) + '"' : 'hidden') + '>' + (locked ? '' : '<div><label class="btn primary">' + icon('plus') + 'Suratni tanlash<input type="file" id="tfile" accept="image/*" hidden></label></div>') + '</div>' : (a.allowFile || !(a.questions || []).length) ? '<div class="q-card"><b>' + esc(t('Your work')) + '</b><textarea class="i" name="text" rows="6" ' + (locked ? 'disabled' : '') + ' placeholder="' + esc(t('Write here, or attach a file below')) + '">' + esc(s ? s.text || '' : '') + '</textarea>' +
         (locked ? (s && s.fileUrl ? '<a href="' + esc(s.fileUrl) + '" target="_blank" rel="noopener">' + esc(s.fileName || t('Open file')) + '</a>' : '') : '<div class="row"><input type="file" id="tfile"><span class="tiny muted">' + esc(s && s.fileName ? s.fileName : '') + '</span></div>') + '</div>' : '') +
       (locked ? '' : '<div class="row"><button class="btn primary lg" id="send">' + icon('send') + esc(s ? t('Send again') : t('Hand in')) + '</button><span class="tiny muted">' + esc(t('Answers are saved when you hand in.')) + '</span></div>') + '</form>';
     $('#back').onclick = () => App.go('mytasks');
@@ -155,6 +155,16 @@
       const iv = setInterval(tick, 1000); tick();
     }
     if (locked) return;
+    let photo = null; // phone photos are made smaller before they are sent
+    if (a.photo && $('#tfile')) $('#tfile').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const bmp = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, 0, 0, cv.width, cv.height);
+        photo = new File([await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8))], 'daftar.jpg', { type: 'image/jpeg' });
+      } catch (x) { if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) { UI.toast('Bu surat ochilmadi. Boshqa surat tanlang.', 'bad'); return; } photo = f; }
+      const im = $('[data-photo]', el); im.src = URL.createObjectURL(photo); im.hidden = false;
+    };
     const recBlobs = {};
     $$('[data-rec]', el).forEach(box => {
       const qid = box.dataset.rec, btn = $('[data-recbtn]', box), tm = $('[data-rectime]', box), msg = $('[data-recmsg]', box), audio = $('[data-recaudio]', box), ta = $('[name=q_' + qid + ']', box);
@@ -192,10 +202,11 @@
             if (!ans[q.id + '_audio'] && !(ans[q.id] || '').trim()) { UI.toast(t('Please record your speaking first.')); return; }
           }
         }
+        if (a.photo && !photo && !(s && s.fileUrl)) { UI.toast('Avval daftaringiz suratini tanlang.', 'bad'); return; }
         const unanswered = (a.questions || []).filter(q => !ans[q.id]).length;
         if (unanswered && !await UI.confirm(t('{n} questions have no answer. Hand in anyway?', { n: unanswered }), t('Hand in'))) return;
         const payload = { assignmentId: a.id, answers: ans, text: f.text || '' };
-        const file = $('#tfile') && $('#tfile').files[0];
+        const file = photo || ($('#tfile') && $('#tfile').files[0]);
         if (file) { const up = await Platform.upload(file); payload.fileUrl = up.url; payload.fileName = up.name; }
         else if (s && s.fileUrl) { payload.fileUrl = s.fileUrl; payload.fileName = s.fileName; }
         if (App.isFree() && !App.path) App.path = await App.call('freePath');

@@ -4,7 +4,7 @@
 'use strict';
 (function () {
   const $$ = (s, e) => Array.from((e || document).querySelectorAll(s)), esc = UI.esc, icon = UI.icon;
-  const isTalk = (a) => /gapirish/i.test(a.title) || (a.questions || []).some(q => q.type === 'speaking');
+  const isTalk = (a) => /gapirish|daftar/i.test(a.title) || a.photo || (a.questions || []).some(q => q.type === 'speaking');
   App.isTalk = isTalk;
   const short = (s) => String(s).replace(/^Dars \d+\s*[·:]\s*/, '');
   App.lessonHtml = function (w, o) {
@@ -19,7 +19,7 @@
       App.renderWeek(w, { part: 'learn', teacher: o.teacher })) +
       (ex.length ? st(++n, 'Mashq qilamiz', 'Mavzuni tushundingizmi? Tekshirib ko‘ring.', '<div class="steps">' + ex.map(task).join('') + '</div>') : '') +
       (games.length || cards.length ? st(++n, 'O‘yinlar bilan mustahkamlaymiz', 'So‘z va qoidalar esda qolsin.', '<div class="steps">' + games.map(g => btn('data-play', g, 'game', false)).join('') + cards.map(f => '<a class="step" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('down') + '<span>' + esc(f.title) + '</span></a>').join('') + '</div>') : '') +
-      st(++n, 'Uy vazifasi', 'Gapirish, gapirish va gapirish!', App.renderWeek(w, { part: 'home', teacher: o.teacher }) + (talk.length ? '<div class="steps">' + talk.map(task).join('') + '</div>' : ''));
+      st(++n, 'Uy vazifasi', 'Mashq, daftarga yozish va ovozli xabar. Gapirish, gapirish va gapirish!', App.renderWeek(w, { part: 'home', teacher: o.teacher }) + (talk.length ? '<div class="steps">' + talk.map(task).join('') + '</div>' : ''));
   };
 
   let lib = null;

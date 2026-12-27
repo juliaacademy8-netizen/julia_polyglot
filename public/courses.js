@@ -108,6 +108,7 @@
       App.head(c.name, [c.level, t('{n} weeks', { n: c.weeks || 16 }), (c.groupIds || []).map(g => App.groupName(groups, g)).join(', ')].filter(Boolean).join(' · '),
         '<button class="btn" id="editc">' + icon('edit') + esc(t('Edit course')) + '</button><button class="btn primary ai-btn" id="aib">' + icon('spark') + esc(t('AI curriculum builder')) + '</button>') +
       '<div class="tabs" role="tablist">' + [['plan', t('Semester plan')], ['weights', t('Grading scheme')], ['about', t('About')]].map(x => '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div><div id="tabc"></div>';
+    if (c.path) { const b = document.createElement('button'); b.className = 'btn'; b.innerHTML = icon('star') + 'Natijalar va sertifikat'; $('#editc').before(b); b.onclick = () => pathResults(c); }
     if (c.path) App.call('lessonTimes', { id: c.id }).then(ts => {
       const last = ts[ts.length - 1], n = document.createElement('div'); n.className = 'notice' + (last ? '' : ' warn'); n.style.marginBottom = '14px';
       n.innerHTML = last ? '⏰ <b>Taymer:</b> darslar dushanba, chorshanba, juma kunlari 08:00 da ochiladi. 1-dars: <b>' + esc(App.lessonDate(ts[0])) + '</b>. ' + ts.length + '-dars: <b>' + esc(App.lessonDate(last)) + '</b>. Keyingi dars faqat oldingisining vazifalarini bajarganlarga ochiladi.'
@@ -165,6 +166,18 @@
     });
     $('#pubAll').onclick = (e) => UI.busy(e.currentTarget, async () => { for (const w of weeks) if (!w.published) await App.call('publishWeek', { id: w.id, published: true }); UI.toast(t('All weeks published')); courseDetail(el, id); });
     $('#expPlan').onclick = (e) => UI.busy(e.currentTarget, () => UI.exportExcel('Plan_' + c.name, [{ name: 'Plan', rows: [[t('Week'), t('Title'), t('Grammar'), t('Vocabulary'), t('Objectives'), t('Homework'), t('Exam')]].concat(weeks.map(w => [w.n, w.title, w.grammar || '', Array.isArray(w.vocabulary) ? w.vocabulary.join(', ') : (w.vocabulary || ''), Array.isArray(w.objectives) ? w.objectives.join('; ') : (w.objectives || ''), w.homework || '', w.exam || ''])) }]));
+  }
+
+  // Paid course: totals of all students, the winner and the certificates.
+  async function pathResults(c) {
+    const list = await App.call('pathResults', { id: c.id }), n = (v) => v == null ? '–' : UI.n1(v), over = list.length > 0 && list.some(x => x.final != null);
+    const m = UI.modal({ title: 'Natijalar: ' + c.name, wide: true, body: '<p class="small muted">Jami 100 ball: joriy 50 (dars vazifalari) + oraliq imtihon 20 + yakuniy imtihon 30. Sertifikat: 70 balldan va ikkala imtihon topshirilgan bo‘lsa. Tekshirilmagan vazifa to‘liq ball bilan turadi, siz baho qo‘ysangiz o‘zgaradi.</p>' +
+      (list.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>O‘quvchi</th><th class="n">Joriy</th><th class="n">Oraliq</th><th class="n">Yakuniy</th><th class="n">Jami</th><th>Sertifikat</th></tr></thead><tbody>' + list.map((x, i) => '<tr><td><b>' + (over && i === 0 && x.total > 0 ? '🏆 ' : '') + esc(x.name) + '</b></td><td class="n num">' + n(x.lessons) + '</td><td class="n num">' + n(x.midterm) + '</td><td class="n num">' + n(x.final) + '</td><td class="n num"><b>' + n(x.total) + '</b></td><td>' + (x.passed ? '<button class="btn sm primary" data-cert="' + x.id + '">Sertifikat</button>' : x.finished ? '<span class="pill bad">Ball yetmadi</span>' : '<span class="pill">Kurs davom etmoqda</span>') + '</td></tr>').join('') + '</tbody></table></div>' : App.empty('Hali o‘quvchi yo‘q', 'O‘quvchilarni «' + c.name + '» guruhiga qo‘shing.')), buttons: [{ label: t('Close') }] });
+    $$('[data-cert]', m.body).forEach(b => b.onclick = () => certificate(c, list.find(x => x.id === b.dataset.cert)));
+  }
+  function certificate(c, x) {
+    const w = window.open('', '_blank'); if (!w) { UI.toast('Brauzer yangi oynani to‘sdi. Ruxsat bering.', 'bad'); return; }
+    w.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Certificate ' + esc(x.name) + '</title><style>@page{size:A4 landscape;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;color:#132347}.c{width:297mm;height:209mm;padding:22mm 26mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:#fff;border:10mm solid #1d4b87}h1{font-size:46pt;margin:0;letter-spacing:2px;color:#1d4b87}h2{font-size:36pt;margin:8mm 0 4mm}p{font-size:15pt;margin:2mm 0}.f{display:flex;justify-content:space-between;font-size:13pt;text-align:left}.f b{display:block;font-size:15pt}@media print{.np{display:none}}.np{position:fixed;top:12px;right:12px;font:16px sans-serif;padding:10px 18px}</style></head><body><button class="np" onclick="print()">Chop etish / PDF</button><div class="c"><div><p style="letter-spacing:3px">JULIA POLYGLOT</p><h1>CERTIFICATE</h1><p>of course completion</p></div><div><p>This is to certify that</p><h2>' + esc(x.name) + '</h2><p>has completed the online English course <b>' + esc(c.name) + '</b> (' + esc(String(c.weeks)) + ' lessons)</p><p>with a total score of <b>' + UI.n1(x.total) + ' / 100</b></p></div><div class="f"><span><b>' + UI.fmtDate(UI.today()) + '</b>Date</span><span style="text-align:right"><b>Zulayho Ashurova</b>Course author and teacher</span></div></div></body></html>'); w.document.close();
   }
 
   function weekPdf(c, w) {
