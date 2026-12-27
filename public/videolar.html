@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Bepul dars videolari · Julia Polyglot</title><link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600&display=swap">
+<style>
+:root{--b:#1D4A86;--soft:#E8EFF8;--ink:#132238;--mut:#5A6A81;--line:#DCE3EE;--good:#1D7A4C;--bad:#B3261E}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 'Golos Text',system-ui,sans-serif;color:var(--ink);background:#fff}.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}h1{font:600 22px Unbounded,sans-serif;margin:0}h2{font-size:18px;margin:0 0 10px}p{margin:0 0 16px;color:var(--mut)}
+section{border-top:1px solid var(--line);padding:20px 0}label{display:block;font-weight:600;font-size:15px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+input{flex:1 1 260px;min-width:0;font:inherit;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px}
+.btn{font:inherit;font-weight:600;min-height:46px;padding:9px 16px;border-radius:10px;border:1.5px solid var(--b);background:#fff;color:var(--b);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}.btn.p{background:var(--b);color:#fff}.btn:disabled{opacity:.55}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#0d1a2e;margin-top:14px}.msg{min-height:24px;margin:8px 0 0;font-size:15px;color:var(--good)}.msg.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+</style></head>
+<body><div class="wrap"><header><h1>Bepul dars videolari</h1><a class="btn" href="/">Saytga qaytish</a></header>
+<p>Videoni YouTube’ga «Unlisted» («Havola orqali») qilib yuklang, havolasini darsga qo‘ying va «Saqlash»ni bosing. O‘quvchilar uni darhol ko‘radi. «Private» video saytda ochilmaydi.</p>
+<main id="m"></main></div>
+<script>
+(function(){
+  const m=document.getElementById('m'),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const src=p=>/^[\w-]{11}$/.test(p)?'https://www.youtube-nocookie.com/embed/'+p+'?rel=0':p;
+  async function api(b){const r=await fetch('/api/free-videos',b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Saqlanmadi. Qayta urinib ko‘ring.');return j.lessons}
+  function frame(s,l){const old=s.querySelector('iframe');if(old)old.remove();if(!l.play)return;const f=document.createElement('iframe');f.src=src(l.play);f.title=l.n+'-dars videosi';f.allow='encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';s.append(f)}
+  function card(l){const s=document.createElement('section');s.innerHTML='<h2>'+l.n+'-dars. '+esc(l.title)+'</h2><form><label>Video havolasi<span class="row"><input name="link" type="text" inputmode="url" autocomplete="off" placeholder="https://youtu.be/..." value="'+esc(l.link)+'"><button class="btn p">Saqlash</button></span></label></form><div class="msg" role="status"></div>';
+    const f=s.querySelector('form'),msg=s.querySelector('.msg'),btn=s.querySelector('button');
+    f.onsubmit=async e=>{e.preventDefault();btn.disabled=true;msg.className='msg';msg.textContent='Saqlanmoqda…';try{const x=(await api({n:l.n,link:f.link.value})).find(y=>y.n===l.n);f.link.value=x.link;frame(s,x);msg.textContent=x.play?'Saqlandi. Pastda video ochilishini tekshirib ko‘ring.':'Saqlandi. Bu darsda hozir sizning videongiz yo‘q.'}catch(e2){msg.className='msg bad';msg.textContent=e2.message}btn.disabled=false};
+    frame(s,l);return s}
+  api().then(a=>a.forEach(l=>m.append(card(l)))).catch(e=>{m.innerHTML='<p class="msg bad"></p>';m.firstChild.textContent=e.message});
+})();
+</script></body></html>

@@ -37,9 +37,15 @@ const get = async (u, cookie) => { const r = await fetch(base + u, { headers: { 
   await post('/api/signup', { name: '=1+1', contact: '+998 90 000 00 02', password: 'sinov-2' });
   const csv = (await get('/bepul/royxat.csv', teacher)).t; assert(csv.includes('"\'=1+1"')); assert(csv.includes('"+998 90 000 00 01"')); ok('a formula typed as a name is harmless in Excel');
 
+  const video = { n: 1, link: 'https://youtu.be/dQw4w9WgXcQ?si=abc' };
+  for (const who of ['', made.cookie]) { assert.equal((await post('/api/free-videos', video, who)).s, 403); assert.equal((await get('/videolar', who)).s, 302); }
+  assert.equal((await post('/api/free-videos', { n: 1, link: 'https://example.com/x' }, teacher)).s, 400); assert.equal((await post('/api/free-videos', { n: 9, link: video.link }, teacher)).s, 400);
+  assert.equal((await post('/api/free-videos', video, teacher)).s, 200); ok('only the teacher can put a lesson video on the site, and only a real video link');
+
   await stop(); await start();
   const after = JSON.parse((await get('/api/crm', teacher)).t).people; assert.equal(after.length, 2); assert(after.some(p => p.contact === person.contact && p.source === 'meta-reklama'));
-  assert.equal((await post('/api/login', { username: person.contact, password: person.password })).s, 200); ok('after a sudden restart the leads are still there and the person can log in');
+  assert.equal((await post('/api/login', { username: person.contact, password: person.password })).s, 200); const shown = (await post('/api/call/freePath', {}, made.cookie)).j.data.lessons; assert.equal(shown[0].video, 'dQw4w9WgXcQ'); assert(!shown[1].video);
+  ok('after a sudden restart the leads are still there and the person can log in');
 
   let last = 0; for (let i = 0; i < 160 && last !== 429; i++) last = (await post('/api/signup', { name: '' })).s; assert.equal(last, 429); ok('too many attempts are stopped');
   await stop(); fs.rmSync(dir, { recursive: true, force: true }); console.log('\nAll ' + n + ' sign-up checks passed'); process.exit(0);

@@ -64,5 +64,5 @@ Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the cha
 
 Course videos can live on Bunny Stream instead of YouTube, so they play only on this site.
 - In a paid course file, a lesson's `video` can be a Bunny Video ID (`bunny:GUID`, a bare GUID or the embed link). YouTube ids still work.
-- Free course: Julia's own videos go in `server/free-lesson-videos.js` (lesson number → video).
+- Free course: the teacher pastes a video link for each lesson at `/videolar`; it shows at once, no deploy. `server/free-lesson-videos.js` is the fallback. Now: YouTube Unlisted.
 - Render → Environment: `BUNNY_LIBRARY_ID` and `BUNNY_TOKEN_KEY` (library → Security → Token authentication key). The server signs each link for a few hours (`server/video.js`); the key never goes into the repo.
