@@ -21,3 +21,8 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Bunny Stream (course videos that play only on this site): library id + Security → Token authentication key.
+      - key: BUNNY_LIBRARY_ID
+        sync: false
+      - key: BUNNY_TOKEN_KEY
+        sync: false

@@ -57,8 +57,10 @@ async function main() {
     const f = await db.getFile(m[1]); if (!f) return null;
     return transcribe(f.data, f.name, f.type);
   }
+  const videoUrl = require('./video').videoSigner(), FREE_VIDEOS = require('./free-lesson-videos');
+  const freeLessonVideo = (n) => FREE_VIDEOS[n] || ''; // lesson videos: YouTube id or a signed Bunny Stream link
   function ctxFor(user) {
-    return { user, store: db.store, ai, transcribeFile, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+    return { user, store: db.store, ai, transcribeFile, videoUrl, freeLessonVideo, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
   }
 
   // Unit games (6 per unit, Units 1–13) are added to the A1 course automatically, so students can play at once.
