@@ -261,7 +261,7 @@
       const ow = all('weeks').find(x => x.courseId === course.id && x.n === w.n);
       const wk = Object.assign({}, w); delete wk.tasks; delete wk.games; delete wk.bank;
       if (ow) wk.id = ow.id;
-      if (w.n <= 3) wk.files = [{ title: 'Dars slaydlari', url: '/slides/free-' + w.n + '.pdf' }, { title: 'Flashcardlar (PDF)', url: '/flashcards/free-' + w.n + '.pdf' }];
+      if (w.n <= 3) wk.files = [{ title: 'Dars slaydlari', url: '/slides/free-' + w.n + '.pdf?v=2' }, { title: 'Flashcardlar (PDF)', url: '/flashcards/free-' + w.n + '.pdf' }];
       await api.saveWeek(ctx, Object.assign(wk, { courseId: course.id, published: true })); made.weeks++;
       for (let k = 0; k < w.tasks.length; k++) {
         const tk = w.tasks[k];
