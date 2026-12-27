@@ -57,3 +57,10 @@ Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?f
 owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;
 `/stop` ends them. A payment counts only after the teacher confirms the receipt. Every reminder key is saved before sending, so nothing is sent twice.
 Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the channel. Tests with a fake Telegram: `npm test`.
+
+## Course videos on Bunny Stream
+
+Course videos can live on Bunny Stream instead of YouTube, so they play only on this site.
+- In a paid course file, a lesson's `video` can be a Bunny Video ID (`bunny:GUID`, a bare GUID or the embed link). YouTube ids still work.
+- Free course: Julia's own videos go in `server/free-lesson-videos.js` (lesson number → video).
+- Render → Environment: `BUNNY_LIBRARY_ID` and `BUNNY_TOKEN_KEY` (library → Security → Token authentication key). The server signs each link for a few hours (`server/video.js`); the key never goes into the repo.

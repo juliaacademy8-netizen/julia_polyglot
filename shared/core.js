@@ -338,6 +338,13 @@
     return st.all('students').filter(s => s.active !== false && (c.groupIds || []).includes(s.groupId)).map(s => Object.assign({ id: s.id, name: s.name, voices: voices(s.id) }, pathScore(st, c, s.id))).sort((a, b) => b.total - a.total || b.voices - a.voices);
   }
   api.pathResults = async (ctx, a) => { teacher(ctx); const c = ctx.store.get('courses', a.id); if (!c || !c.path) throw err('Course not found'); return pathTable(ctx.store, c); };
+  // A lesson's video for the student: on the server ctx.videoUrl turns a Bunny Stream id into a signed, short-lived link
+  // (server/video.js); the free course's own videos come from server/free-lesson-videos.js (ctx.freeLessonVideo).
+  function lessonVideo(ctx, w, open, free) {
+    if (!open) return '';
+    const v = w.video || (free && ctx.freeLessonVideo ? ctx.freeLessonVideo(w.n) : '') || '';
+    return ctx.videoUrl ? ctx.videoUrl(v) : v;
+  }
   function freePath(ctx) {
     const free = isFreeStudent(ctx); if (!free && !isPathStudent(ctx)) return null;
     const st = ctx.store, sid = ctx.user.studentId;
@@ -362,7 +369,8 @@
       if (c.path) open = open && !!opensAt && Date.parse(opensAt) <= Date.parse(ctx.now());
       const started = ts.some(x => x.sent); // work handed in before lessons were locked stays open
       const l = { id: w.id, n: w.n, title: w.title, tasks: ts, games: gs, done, stars: !done ? 0 : avg >= 0.9 ? 3 : avg >= 0.7 ? 2 : 1, open: open || started };
-      if (c.path) { l.opensAt = opensAt; l.prevDone = prevDone; l.timed = true; l.files = l.open ? w.files || [] : []; l.video = l.open ? w.video || '' : ''; l.cheer = done ? w.cheer || '' : ''; }
+      if (!c.path) l.video = lessonVideo(ctx, w, true, true);
+      if (c.path) { l.opensAt = opensAt; l.prevDone = prevDone; l.timed = true; l.files = l.open ? w.files || [] : []; l.video = lessonVideo(ctx, w, l.open); l.cheer = done ? w.cheer || '' : ''; }
       open = done; return l;
     });
     const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
