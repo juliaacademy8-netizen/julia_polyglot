@@ -68,9 +68,9 @@
       const w = weeks.find(x => x.id === wEl.dataset.w);
       const wt = tasks.filter(a => Number(a.week) === w.n); const wg = games.filter(g => Number(g.week) === w.n);
       const body = document.createElement('div'); body.className = 'week-body';
-      body.innerHTML = (App.isFree() ? App.freeVideoHtml(w.n) : '') + (wt.length || wg.length ? '<div class="blk"><h4>' + esc(t('This week\'s tasks')) + '</h4><div class="row">' + wt.map(a => '<button class="btn sm ' + (a.mySubmission ? '' : 'primary') + '" data-task="' + a.id + '">' + icon(a.mySubmission ? 'check' : 'task') + esc(a.title) + '</button>').join('') + wg.map(g => '<button class="btn sm" data-play="' + g.id + '">' + icon('game') + esc(g.title) + '</button>').join('') + '</div></div>' : '') +
+      body.innerHTML = App.isFree() ? App.lessonHtml(w, { tasks: wt, games: wg, video: App.freeVideoHtml(w.n) }) : (wt.length || wg.length ? '<div class="blk"><h4>' + esc(t('This week\'s tasks')) + '</h4><div class="row">' + wt.map(a => '<button class="btn sm ' + (a.mySubmission ? '' : 'primary') + '" data-task="' + a.id + '">' + icon(a.mySubmission ? 'check' : 'task') + esc(a.title) + '</button>').join('') + wg.map(g => '<button class="btn sm" data-play="' + g.id + '">' + icon('game') + esc(g.title) + '</button>').join('') + '</div></div>' : '') +
         App.renderWeek(w, { materials: mats.filter(m => Number(m.week) === w.n) });
-      wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats);
+      wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats); App.bindDecks(body);
       App.bindFreeVideos(body);
       $$('[data-task]', body).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
       $$('[data-play]', body).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
