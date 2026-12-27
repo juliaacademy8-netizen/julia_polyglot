@@ -140,6 +140,7 @@
       title: s.studentName + ' — ' + s.assignmentTitle, wide: true,
       body: '<div class="row"><span class="pill info">' + esc(t('Auto score')) + ': ' + UI.n1(s.autoScore || 0) + ' / ' + s.max + '</span>' + (s.late ? '<span class="pill bad">' + esc(t('Late')) + '</span>' : '') + '<span class="tiny muted">' + esc(UI.fmtDateTime(s.submittedAt)) + '</span></div>' +
         ansHtml + (s.text ? '<div><h3>' + esc(t('Text')) + '</h3><div class="prose-box">' + esc(s.text) + '</div></div>' : '') +
+        (s.fileUrl && /\.(jpe?g|png|webp|gif)$/i.test(s.fileUrl) ? '<img src="' + esc(s.fileUrl) + '" alt="' + esc(s.fileName || '') + '" style="max-width:100%;border-radius:10px">' : '') +
         (s.fileUrl ? '<div><a class="btn sm" href="' + esc(s.fileUrl) + '" target="_blank" rel="noopener">' + icon('down') + esc(s.fileName || t('Open file')) + '</a></div>' : '') +
         '<div class="panel stack-sm" id="aiBox">' + (s.aiFeedback ? '<div class="row between"><b>' + esc(t('AI suggestion')) + ': ' + UI.n1(s.aiScore) + ' / ' + s.max + '</b><button class="btn sm" id="useAi">' + esc(t('Use this')) + '</button></div><div class="prose small">' + esc(s.aiFeedback) + '</div>' :
           '<div class="row between"><span class="small muted">' + esc(t('Let AI read the writing and suggest a score with feedback.')) + '</span><button class="btn sm ai-btn" id="askAi">' + icon('spark') + esc(t('AI feedback')) + '</button></div>') + '</div>' +

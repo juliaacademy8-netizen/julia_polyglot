@@ -406,3 +406,9 @@ a.step { text-decoration: none; }
 .deck.full{position:fixed;inset:0;z-index:200;max-width:none;margin:0;background:#0d1b33;padding:10px;display:flex;flex-direction:column;justify-content:center}.deck.full .deck-s{border:0;width:min(100%,calc((100vh - 80px)*16/9));margin:0 auto}.deck.full [data-no]{color:#fff}
 body.deck-open{overflow:hidden}
 .step-g{margin-top:12px}.step-g>b{display:block;font-size:13.5px;color:var(--muted);margin-bottom:-4px}
+
+/* paid course: total and certificate */
+.cert{border:1px solid var(--line-2);border-radius:16px;padding:18px 20px;margin:18px 0;background:var(--card)}.cert.ok{background:var(--good-soft)}.cert h2{margin:0}.cert>.row>b{font-size:22px}
+.cert-bar{position:relative;height:12px;border-radius:8px;background:var(--line-2);margin:14px 0}.cert-bar i{display:block;height:100%;border-radius:8px;background:var(--brand)}.cert-bar em{position:absolute;top:-4px;width:3px;height:20px;background:#ffcf24;border-radius:2px}
+.cert dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 10px}.cert dt{font-size:13px;color:var(--muted)}.cert dd{margin:0;font-size:22px;font-weight:800}.cert dd small{font-size:13px;font-weight:500;color:var(--muted)}.cert dl span{font-size:12.5px;color:var(--muted)}
+.cert-top{margin:12px 0 0;padding-left:22px;max-width:420px}.cert-top li{padding:3px 0}.cert-top li>*{display:inline-block}.cert-top li b{float:right}.cert-top .me{font-weight:700;color:var(--brand)}

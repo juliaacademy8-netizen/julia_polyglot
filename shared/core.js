@@ -310,10 +310,34 @@
   const PASS = 0.5;
   function taskPassed(x, s) {
     if (!s) return false;
+    if (x.category === 'midterm' || x.category === 'final') return true; // an exam is taken once; its score goes to the total
+    if (x.photo) return !!s.fileUrl;
     const talk = (x.questions || []).filter(q => q.type === 'speaking');
     if (talk.length) return talk.every(q => (s.answers || {})[q.id + '_audio']);
     return s.status !== 'graded' || !s.max || Math.max(s.best || 0, s.score / s.max) >= PASS;
   }
+  /* Total of a paid path course, 100 points: lessons 50, midterm exam 20, final exam 30.
+   * Certificate: 70 or more and both exams taken. Homework that waits for a check counts in full until it is graded. */
+  const TOTAL = { lessons: 50, midterm: 20, final: 30, pass: 70 };
+  function pathScore(st, c, sid) {
+    const subs = st.all('submissions').filter(s => s.studentId === sid && s.courseId === c.id), tasks = st.all('assignments').filter(x => x.courseId === c.id && x.published);
+    const val = (x) => { const s = subs.find(m => m.assignmentId === x.id); if (!s) return null; if (s.status !== 'graded' || !s.max) return taskPassed(x, s) ? 1 : 0; return clamp(Math.max(s.best || 0, (s.score || 0) / s.max), 0, 1); };
+    const isExam = (x) => x.category === 'midterm' || x.category === 'final', by = {};
+    tasks.filter(x => !isExam(x)).forEach(x => { (by[x.week] = by[x.week] || []).push(val(x) || 0); });
+    const plan = Math.max(1, Object.keys(by).length, (Number(c.weeks) || 24) - 2); // two of the lessons are exams
+    const sum = Object.keys(by).reduce((m, k) => m + by[k].reduce((a, b) => a + b, 0) / by[k].length, 0);
+    const exam = (cat) => { const v = tasks.filter(x => x.category === cat).map(val).filter(x => x != null); return v.length ? Math.max.apply(null, v) : null; };
+    const m = exam('midterm'), f = exam('final'), r1 = (x) => Math.round(x * 10) / 10;
+    const o = { lessons: r1(sum / plan * TOTAL.lessons), midterm: m == null ? null : r1(m * TOTAL.midterm), final: f == null ? null : r1(f * TOTAL.final), max: TOTAL };
+    o.total = r1(o.lessons + (o.midterm || 0) + (o.final || 0)); o.finished = m != null && f != null; o.passed = o.finished && o.total >= TOTAL.pass;
+    return o;
+  }
+  /* All students of the course, best first (equal totals: the one with more voice homework first). */
+  function pathTable(st, c) {
+    const voices = (sid) => st.all('submissions').filter(s => s.studentId === sid && s.courseId === c.id && Object.keys(s.answers || {}).some(k => /_audio$/.test(k) && s.answers[k])).length;
+    return st.all('students').filter(s => s.active !== false && (c.groupIds || []).includes(s.groupId)).map(s => Object.assign({ id: s.id, name: s.name, voices: voices(s.id) }, pathScore(st, c, s.id))).sort((a, b) => b.total - a.total || b.voices - a.voices);
+  }
+  api.pathResults = async (ctx, a) => { teacher(ctx); const c = ctx.store.get('courses', a.id); if (!c || !c.path) throw err('Course not found'); return pathTable(ctx.store, c); };
   function freePath(ctx) {
     const free = isFreeStudent(ctx); if (!free && !isPathStudent(ctx)) return null;
     const st = ctx.store, sid = ctx.user.studentId;
@@ -350,7 +374,10 @@
     const n = lessons.filter(l => l.done).length;
     const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n >= 3], ['streak', best >= 3], ['fighter', fights.filter(f => f.r === 'win').length >= 3], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
     const battleNews = st.all('battles').filter(b => b.a && b.a.sid === sid && !b.rec && b.b && !b.seen).length; // answers to my challenges
-    return { courseId: c.id, lessons, xp, streak, badges, done: n, total: lessons.length, battleNews };
+    let score = null, top = null;
+    if (c.path) { score = pathScore(st, c, sid); const tb = pathTable(st, c).filter(x => x.total > 0); score.place = tb.findIndex(x => x.id === sid) + 1; score.of = tb.length;
+      top = tb.slice(0, 5).map(x => { const p = String(x.name).trim().split(/\s+/); return { name: p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''), total: x.total, me: x.id === sid }; }); }
+    return { courseId: c.id, score, top, lessons, xp, streak, badges, done: n, total: lessons.length, battleNews };
   }
   function weekOpen(ctx, courseId, week) {
     const p = freePath(ctx); if (!p || p.courseId !== courseId) return true;
@@ -510,7 +537,7 @@
     teacher(ctx);
     if (!a.title || !a.courseId) throw err('Title and course are required');
     const cur = a.id ? ctx.store.get('assignments', a.id) : null;
-    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice', 'extra', 'listen']));
+    const x = Object.assign(cur || { id: uid('a'), createdAt: ctx.now(), published: false }, pick(a, ['courseId', 'week', 'category', 'title', 'instructions', 'passage', 'mediaUrl', 'questions', 'maxPoints', 'due', 'published', 'allowFile', 'timeLimit', 'practice', 'extra', 'listen', 'photo']));
     x.questions = (x.questions || []).map(q => Object.assign({ id: uid('q'), points: 1 }, q));
     const qMax = x.questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
     x.maxPoints = x.questions.length ? qMax : (Number(x.maxPoints) || 10);

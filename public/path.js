@@ -62,8 +62,15 @@
           stage('2. Mashq qiling', l.tasks.filter(x => !App.isTalk(x)).map(x => row(x, 'task', 'task')).join('')) +
           stage('3. O‘yinlar bilan mustahkamlang', l.games.map(x => row(x, 'play', 'game')).join('') + (App.isPaid() ? (l.files || []).filter(f => !/slayd/i.test(f.title)).map(f => '<a class="step" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('down') + '<span>' + esc(f.title) + '</span></a>').join('') : l.n <= 3 ? '<a class="step" href="/flashcards/free-' + l.n + '.pdf" download="Flashcardlar ' + l.n + '-dars.pdf">' + icon('down') + '<span>Flashcardlar (PDF)</span></a>' : '')) +
           stage('4. Uy vazifasi', l.tasks.filter(App.isTalk).map(x => row(x, 'task', 'task')).join('') || '<button class="step" data-lesson="' + l.n + '">' + icon('task') + '<span>Yozish va gapirish vazifasi</span></button>') +
-          (l.done ? '' : '<p class="small muted">' + (l.timed ? 'Hamma vazifani bajaring (testlar kamida 50%, ovozli javob): +50 ball' : 'Testlarni topshiring: +50 ball') + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
+          (l.done ? '' : '<p class="small muted">' + (l.timed ? 'Hamma vazifani bajaring (testlar kamida 50%, ovozli xabar, daftar surati): +50 ball' : 'Testlarni topshiring: +50 ball') + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
   }
+
+  // Paid course: the way to the certificate (lessons 50 + midterm 20 + final 30).
+  const scoreCard = (p) => { const s = p.score; if (!s) return ''; const x = s.max, n = (v) => UI.n1(v), box = (name, v, m, txt) => '<div><dt>' + name + '</dt><dd>' + (v == null ? '–' : n(v)) + '<small> / ' + m + '</small></dd><span>' + txt + '</span></div>';
+    return '<section class="cert' + (s.passed ? ' ok' : '') + '"><div class="row between"><h2>🎓 Sertifikat yo‘li</h2><b class="num">' + n(s.total) + ' / 100</b></div><div class="cert-bar"><i style="width:' + Math.min(100, s.total) + '%"></i><em style="left:' + x.pass + '%"></em></div>' +
+      '<dl>' + box('Joriy ball', s.lessons, x.lessons, 'dars vazifalari') + box('Oraliq imtihon', s.midterm, x.midterm, 'kurs o‘rtasida') + box('Yakuniy imtihon', s.final, x.final, 'kurs oxirida') + '</dl>' +
+      '<p class="small">' + (s.passed ? '<b>Tabriklaymiz! Siz o‘tish balini yig‘dingiz, sertifikat sizniki.</b>' : s.finished ? 'O‘tish bali ' + x.pass + '. Kam qoldi: vazifalarni qayta ishlab, joriy balingizni oshiring.' : 'Sertifikat uchun kamida <b>' + x.pass + ' ball</b> va ikkala imtihon kerak.') + ' Eng ko‘p ball yig‘gan o‘quvchiga keyingi kurs <b>bepul</b>!</p>' +
+      (p.top && p.top.length ? '<ol class="cert-top">' + p.top.map(t => '<li' + (t.me ? ' class="me"' : '') + '><span>' + esc(t.name) + '</span><b class="num">' + n(t.total) + '</b></li>').join('') + '</ol>' + (s.place > 5 ? '<p class="small muted">Sizning o‘rningiz: ' + s.place + ' / ' + s.of + '</p>' : '') : '') + '</section>'; };
 
   App.freeHome = async function (el) {
     const p = await App.call('freePath'); if (!p) return false;
@@ -77,6 +84,7 @@
       '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished || !s ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
       '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
       App.battleCard(p.battleNews) +
+      scoreCard(p) +
       '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
       '<aside class="stack"><section><h2>Mukofotlarim</h2><ul class="awards">' + p.badges.map(b => { const x = BADGES[b.id]; return '<li class="' + (b.got ? 'got' : '') + '"><span aria-hidden="true">' + x[0] + '</span><div><b>' + esc(x[1]) + '</b><small>' + esc(b.got ? 'Olindi' : x[2]) + '</small></div></li>'; }).join('') + '</ul></section>' +
       (tg ? '<section class="card stack-sm"><h2>Juliaga yozing</h2><p class="small">' + lastDone.n + '-darsni tugatdingiz! Natijangizni yozing, Julia keyingi qadamni aytadi.</p><a class="btn tg" target="_blank" rel="noopener" href="' + esc(tg) + '">Telegram’da yozing</a></section>' : '') +
