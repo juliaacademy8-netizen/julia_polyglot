@@ -86,7 +86,7 @@
         <li><span>4</span><div><b>Food and drinks</b><small data-t="l4">Kafeda buyurtma berish</small></div></li>
         <li><span>5</span><div><b>Mini test</b><small data-t="l5">Natijangizni darhol bilasiz</small></div></li>
       </ol>
-      <ul class="perks"><li data-t="p1">🔊 Ovozli so‘zlar</li><li data-t="p2">🎮 30+ o‘yin va battle</li><li data-t="p3">✅ Avtomatik tekshiruv</li><li data-t="p4">⭐ Ballar va reyting</li><li data-t="p5">🤖 AI yordamchi</li></ul>
+      <ul class="perks"><li data-t="p1">🔊 Ovozli so‘zlar</li><li data-t="p2">🎮 30+ o‘yin va battle</li><li data-t="p3">✅ Avtomatik tekshiruv</li><li data-t="p4">⭐ Ballar va reyting</li><li id="aiperk" data-t="p5" hidden>🤖 AI yordamchi</li></ul>
     </section>
     <section class="card" id="formcard">
       <form id="f" novalidate>
@@ -168,6 +168,9 @@
   setLang(q.get('lang'));
   // The live broadcast note disappears by itself after 10 January 2027 (Tashkent time).
   if (Date.now() < Date.UTC(2027, 0, 10, 19)) document.querySelectorAll('[data-live]').forEach(function (n) { n.hidden = false; });
+
+  // The AI helper is promised only when it is really switched on.
+  fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) { document.getElementById('aiperk').hidden = !s.ai; }).catch(function () { });
 
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   f.onsubmit = async function (e) {
