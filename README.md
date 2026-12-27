@@ -57,3 +57,7 @@ Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?f
 owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;
 `/stop` ends them. A payment counts only after the teacher confirms the receipt. Every reminder key is saved before sending, so nothing is sent twice.
 Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the channel. Tests with a fake Telegram: `npm test`.
+Stages on `/crm`: new, contacted, interested, lessons, webinar, pending, paid, lost. The teacher sets them by hand (collection `crm`); until then the
+stage follows from what the person did. `paid` comes only from a confirmed payment. The list also shows leads from the Instagram assistant
+(collection `ig_threads`, chats where the customer gave a name, phone, level or goal), joined with the same person by phone number.
+"Excelga saqlash" saves the filtered list as .xlsx. Page texts are Uzbek in `public/crm.html`, English and Russian in `public/crm-i18n.js`.
