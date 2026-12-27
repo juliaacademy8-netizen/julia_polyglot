@@ -51,3 +51,9 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/hsk1-course.js` (3 lessons). Same sign-up as `/speaking`; Chinese progress and waitlist are kept in `lead.hsk1`; the teacher sees both at `/speaking/leads`.
 Add a lesson video by putting a YouTube link into `video`. Audio: native speakers from Audio-CMN (CC BY-SA 4.0, 2015: Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez), in `public/hsk1/native/<id>.mp3`; only ids listed in `AUDIO` (shared/hsk1-course.js) get a play button.
 Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?from=instagram`.
+
+## Autopilot: CRM, placement test, Telegram bot, sales, reminders
+`server/autopilot.js`, pages `/crm` (teacher only) and `/test` (public). Setup is on `/crm` → Sozlamalar: paste a @BotFather token, connect the
+owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;
+`/stop` ends them. A payment counts only after the teacher confirms the receipt. Every reminder key is saved before sending, so nothing is sent twice.
+Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the channel. Tests with a fake Telegram: `npm test`.

@@ -107,6 +107,7 @@ window.I18N = (function () {
     "This week": ["Shu hafta", "Эта неделя"],
     "All time": ["Hammasi", "За всё время"],
     "My timetable & QR": ["Dars jadvalim va QR", "Моё расписание и QR"],
+    "Clients & sales": ["Mijozlar va sotuv", "Клиенты и продажи"],
     "My timetable": ["Dars jadvalim", "Моё расписание"],
     "Each group has one fixed QR code. Students scan it with their phone (logged in) from 15 minutes before the lesson until 30 minutes after it starts = present. At other times the QR is closed.": ["Har bir guruhning bitta doimiy QR kodi bor. Talaba saytga kirgan holda telefon bilan darsdan 15 daqiqa oldin ochiladi va dars boshlanganidan 30 daqiqagacha skanerlasa — «keldi». Boshqa vaqtda QR yopiq.", "У каждой группы один постоянный QR. Студент (войдя в систему) сканирует его с 15 минут до урока до 30 минут после начала = присутствовал. В другое время QR закрыт."],
     "Fill with my IUSI timetable": ["IUSI jadvalimni qo‘yish", "Заполнить моим расписанием IUSI"],

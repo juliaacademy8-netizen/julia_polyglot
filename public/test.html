@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ingliz tili darajangizni bilib oling · Julia Polyglot</title>
+<meta name="description" content="24 ta savol, taxminan 8 daqiqa. Ingliz tili darajangizni bepul aniqlang.">
+<meta property="og:title" content="Ingliz tili darajangiz qanday?">
+<meta property="og:description" content="24 ta savol, taxminan 8 daqiqa, bepul.">
+<link rel="icon" href="/logo.svg">
+<meta name="theme-color" content="#1D4A86">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<style>
+:root{--brand:#1D4A86;--soft:#EAF1FA;--ink:#132238;--muted:#5B6B80;--line:#DCE3EE;--bad:#B3261E}
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 'Golos Text',system-ui,sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:620px;margin:0 auto;padding:18px 18px 48px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:28px}header img{width:36px;height:36px}header b{font:600 16px Unbounded,sans-serif;color:var(--brand)}
+h1{font:700 clamp(25px,6.5vw,36px)/1.2 Unbounded,sans-serif;margin:0 0 12px;text-wrap:balance}p{margin:0 0 16px}.muted{color:var(--muted)}
+button{font:inherit;cursor:pointer}.main{display:block;width:100%;min-height:54px;font-weight:700;font-size:18px;color:#fff;background:var(--brand);border:0;border-radius:12px;padding:13px;text-align:center;text-decoration:none}.main:disabled{opacity:.6}
+.alt{display:block;width:100%;min-height:50px;margin-top:10px;font-weight:600;color:var(--brand);background:#fff;border:1.5px solid var(--brand);border-radius:12px;padding:12px;text-align:center;text-decoration:none}
+.bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin-bottom:10px}.bar i{display:block;height:100%;background:var(--brand);transition:width .2s}
+.q{font-size:22px;font-weight:600;margin:22px 0 18px;min-height:66px}.opt{display:block;width:100%;text-align:left;min-height:54px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px;color:var(--ink)}.opt:hover,.opt:focus-visible{border-color:var(--brand);background:var(--soft)}
+.skip{background:none;border:0;color:var(--muted);text-decoration:underline;padding:12px 0;min-height:44px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:14px}input[type=text],input[type=tel]{display:block;width:100%;margin-top:6px;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px}
+.ok{display:flex;gap:10px;align-items:flex-start;font-weight:400;color:var(--muted)}.ok input{width:22px;height:22px;flex:none;margin:0}
+.err{color:var(--bad);font-size:15px;min-height:22px;margin:0 0 8px}a{color:var(--brand)}
+.level{font:700 76px/1 Unbounded,sans-serif;color:var(--brand);margin:4px 0 10px}.row{display:grid;grid-template-columns:34px 1fr 44px;gap:10px;align-items:center;margin-bottom:8px;font-size:15px}.row .bar{margin:0;height:9px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><div class="wrap"><header><img src="/logo.svg" alt=""><b>Julia Polyglot</b></header><main id="m" aria-live="polite"></main></div>
+<script>
+(function(){
+  var m=document.getElementById('m'),q=new URLSearchParams(location.search),qs=[],ans=[],i=0;
+  var src=(q.get('src')||q.get('from')||q.get('utm_source')||(document.referrer.indexOf('instagram')>=0?'instagram':'')||'daraja-testi').slice(0,40);
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  function intro(){m.innerHTML='<h1>Ingliz tili darajangiz qanday?</h1><p class="muted">24 ta savol, taxminan 8 daqiqa. Savollar osondan qiyinga boradi. Bilmasangiz, taxmin qilmang, «Bilmayman» ni bosing: natija aniqroq chiqadi.</p><p class="muted">Oxirida ism va telefon yoki Telegram nomingizni so‘raymiz, keyin darajangizni ko‘rsatamiz.</p><button class="main" id="go">Testni boshlash</button>';
+    document.getElementById('go').onclick=async function(){this.disabled=true;try{var r=await fetch('/api/placement');qs=(await r.json()).questions;i=0;ans=[];ask()}catch(e){this.disabled=false;this.textContent='Internet yo‘q. Qayta bosing'}}}
+  function ask(){if(i>=qs.length)return form();var x=qs[i];
+    m.innerHTML='<div class="bar"><i style="width:'+(i/qs.length*100)+'%"></i></div><div class="muted">'+(i+1)+' / '+qs.length+'</div><div class="q" lang="en">'+esc(x.text).replace('___','<span aria-label="bo‘sh joy">_____</span>')+'</div>'+x.options.map(function(o,k){return'<button class="opt" lang="en" data-k="'+k+'">'+esc(o)+'</button>'}).join('')+'<button class="skip">Bilmayman</button>';
+    m.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){ans[i]=x.options[+b.dataset.k];i++;ask()}});m.querySelector('.skip').onclick=function(){ans[i]='';i++;ask()}}
+  function form(){m.innerHTML='<div class="bar"><i style="width:100%"></i></div><h1>Tayyor!</h1><p class="muted">Natijani ko‘rish uchun yozing:</p><form id="f" novalidate><label>Ismingiz<input type="text" name="name" autocomplete="name" maxlength="60"></label><label>Telefon raqamingiz yoki Telegram<input type="text" name="contact" autocomplete="tel" placeholder="+998 90 123 45 67" maxlength="60"></label><label class="ok"><input type="checkbox" name="consent"><span>Julia Polyglot darslar haqida men bilan bog‘lanishiga roziman. <a href="/maxfiylik" target="_blank" rel="noopener">Maxfiylik siyosati</a></span></label><p class="err" id="e" role="alert"></p><button class="main">Natijani ko‘rish</button></form>';
+    var f=document.getElementById('f'),e=document.getElementById('e');f.onsubmit=async function(ev){ev.preventDefault();var b=f.querySelector('button');b.disabled=true;e.textContent='';
+      try{var r=await fetch('/api/placement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.elements.name.value,contact:f.elements.contact.value,consent:f.elements.consent.checked,answers:ans,source:src})});var j=await r.json();if(!r.ok)e.textContent=j.error||'Xatolik';else result(j)}catch(x){e.textContent='Internet bilan bog‘lanib bo‘lmadi. Qayta urinib ko‘ring.'}b.disabled=false}}
+  var T={A0:['Boshlang‘ich','Asosiy qoidalarni hali mustahkamlash kerak. Bepul darslarimiz qisqa, uni o‘zbekcha tushuntirishlar bilan bemalol boshlasangiz bo‘ladi.'],A1:['A1: asoslarni bilasiz','Oddiy gaplarni tushunasiz. Endi ularni erkin gapirishni mashq qilish vaqti. Bepul darslarimiz aynan shu darajaga mos.'],A2:['A2: oddiy suhbatni uddalaysiz','O‘tgan zamon va rejalar haqida gapira olasiz. Bepul darslar sizga takrorlash va gapirish mashqi sifatida foydali bo‘ladi.'],B1:['B1: mustaqil gaplashasiz','Ko‘p vaziyatda o‘zingizni tushuntira olasiz. Bepul darslarimiz sizga osonroq tuyulishi mumkin, Telegram kanaldagi iboralar esa foydali bo‘ladi.'],B2:['B2: erkin foydalanuvchi','Murakkab grammatikani ham yaxshi bilasiz. Bepul darslarimiz sizga oson, Telegram kanaldagi iboralar esa foydali bo‘ladi.']};
+  function result(r){var t=T[r.level],hi=r.level==='B1'||r.level==='B2',ch='https://t.me/julia_polyglot5',free='/bepul?src='+encodeURIComponent(src);
+    m.innerHTML='<p class="muted" style="margin:0">Natijangiz</p><div class="level">'+(r.level==='A0'?'A0':r.level)+'</div><h2 style="margin:0 0 6px;font-size:21px">'+t[0]+'</h2><p>'+t[1]+'</p>'+['A1','A2','B1','B2'].map(function(l){return'<div class="row"><b>'+l+'</b><div class="bar"><i style="width:'+(r.by[l]/6*100)+'%"></i></div><span>'+r.by[l]+' / 6</span></div>'}).join('')+'<p class="muted" style="font-size:14px;margin-top:14px">Bu test grammatikani tekshiradi. Gapirish va tinglash darajangiz biroz farq qilishi mumkin.</p><a class="main" href="'+(hi?ch:free)+'">'+(hi?'Telegram kanalga o‘tish':'Bepul darslarni boshlash')+'</a><a class="alt" href="'+(hi?free:ch)+'">'+(hi?'Bepul darslarni ko‘rish':'Telegram kanalga o‘tish')+'</a>'+(r.tgUrl?'<a class="alt" href="'+esc(r.tgUrl)+'">🤖 Yordamchi botga ulanish</a>':'');window.scrollTo(0,0)}
+  intro();
+})();
+</script></body></html>

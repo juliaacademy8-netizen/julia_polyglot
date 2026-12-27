@@ -87,6 +87,10 @@ async function main() {
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
 
+  // Autopilot: CRM (/crm), placement test (/test), Telegram bot, payments with approval, reminders, daily report.
+  const autopilot = require('./autopilot').mount(app, { db, core, ai, ctxFor, userFromReq, root: ROOT, tgBase: process.env.TG_API_BASE });
+  setInterval(autopilot.tick, 60e3).unref();
+
   app.get('/api/status', (req, res) => {
     res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, user: userFromReq(req) ? true : false });
   });
