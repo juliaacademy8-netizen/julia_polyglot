@@ -37,6 +37,8 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 
 ## Who sees what
 - `/` for visitors: the two open courses (`public/kurslar.html`). Login: `/kirish`. Logged-in people get their own pages at `/`.
+- Ads lead to `/bepul?src=meta-reklama` (name, phone, password, then the first free lesson). `src` is shown in `/crm` as the source; `?lang=ru` or `en` changes the language. The note about the 10 January 2027 broadcast hides itself afterwards.
+- `/api/status` → `permanentStorage: true` means sign-ups are in Postgres and survive a restart.
 - Open to everyone: `/hsk1` (Chinese) and `/bepul` (English). `/speaking` is closed and redirects to `/kurslar`; its sign-up list stays at `/speaking/leads` (teacher only).
 - The IUSI course is visible only to students of the groups ticked in the course. Course and exam files in `shared/` are not served (allow-list `OPEN_SHARED` in `server/index.js`).
 - Course status `archived` = removed: hidden everywhere, can be restored on the Courses page.
@@ -57,3 +59,10 @@ Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?f
 owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;
 `/stop` ends them. A payment counts only after the teacher confirms the receipt. Every reminder key is saved before sending, so nothing is sent twice.
 Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the channel. Tests with a fake Telegram: `npm test`.
+
+## Course videos on Bunny Stream
+
+Course videos can live on Bunny Stream instead of YouTube, so they play only on this site.
+- In a paid course file, a lesson's `video` can be a Bunny Video ID (`bunny:GUID`, a bare GUID or the embed link). YouTube ids still work.
+- Free course: the teacher pastes a video link for each lesson at `/videolar`; it shows at once, no deploy. `server/free-lesson-videos.js` is the fallback. Now: YouTube Unlisted.
+- Render → Environment: `BUNNY_LIBRARY_ID` and `BUNNY_TOKEN_KEY` (library → Security → Token authentication key). The server signs each link for a few hours (`server/video.js`); the key never goes into the repo.
