@@ -39,6 +39,8 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 
 ## Who sees what
 - `/` for visitors: the two open courses (`public/kurslar.html`). Login: `/kirish`. Logged-in people get their own pages at `/`.
+- Ads lead to `/bepul?src=meta-reklama` (name, phone, password, then the first free lesson). `src` is shown in `/crm` as the source; `?lang=ru` or `en` changes the language. The note about the 10 January 2027 broadcast hides itself afterwards.
+- `/api/status` → `permanentStorage: true` means sign-ups are in Postgres and survive a restart.
 - Open to everyone: `/hsk1` (Chinese) and `/bepul` (English). `/speaking` is closed and redirects to `/kurslar`; its sign-up list stays at `/speaking/leads` (teacher only).
 - The IUSI course is visible only to students of the groups ticked in the course. Course and exam files in `shared/` are not served (allow-list `OPEN_SHARED` in `server/index.js`).
 - Course status `archived` = removed: hidden everywhere, can be restored on the Courses page.
@@ -64,3 +66,10 @@ Channel posts (`/crm` → Kanal postlari) need the bot to be an admin of the cha
 `server/instagram.js` answers Instagram Direct messages with AI, using only the school facts the teacher writes on the **Instagram** page (teacher menu, hosted version only). It replies in Uzbek, Russian or English, understands voice messages (Groq Whisper), notes the lead's name, phone and level, and hands the chat to the teacher when it doesn't know the answer, when someone asks for a person, or when the teacher replies (from the page or the Instagram app; the bot then stays quiet in that chat for 12 hours, then works again). The bot is off until the teacher switches it on.
 
 Setup: a Professional Instagram account + a Meta app with "Instagram API with Instagram login". Webhook URL `https://<site>/webhooks/instagram`, fields `messages` and `message_echoes`; the app must be Live. Env: `IG_ACCESS_TOKEN` (renewed automatically), `IG_APP_SECRET`, `IG_VERIFY_TOKEN`. The page's "Connect Instagram" tab lists every step and has a button that subscribes the account (`/me/subscribed_apps`). Tests with a fake Instagram: `npm test`.
+
+## Course videos on Bunny Stream
+
+Course videos can live on Bunny Stream instead of YouTube, so they play only on this site.
+- In a paid course file, a lesson's `video` can be a Bunny Video ID (`bunny:GUID`, a bare GUID or the embed link). YouTube ids still work.
+- Free course: the teacher pastes a video link for each lesson at `/videolar`; it shows at once, no deploy. `server/free-lesson-videos.js` is the fallback. Now: YouTube Unlisted.
+- Render → Environment: `BUNNY_LIBRARY_ID` and `BUNNY_TOKEN_KEY` (library → Security → Token authentication key). The server signs each link for a few hours (`server/video.js`); the key never goes into the repo.
