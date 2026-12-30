@@ -26,10 +26,11 @@
     const waiting = d.threads.filter(x => x.needsHuman).length;
     el.innerHTML = App.head(t('Instagram assistant'), t('AI answers Instagram Direct messages for you, using only the facts you write here.'),
       '<span class="pill ' + (d.settings.enabled && ready ? 'good' : 'warn') + '">' + esc(d.settings.enabled && ready ? t('Bot is on') : t('Bot is off')) + '</span>') +
-      '<div class="tabs">' + [['chats', t('Chats') + (waiting ? ' (' + waiting + ')' : '')], ['setup', t('What the bot knows')], ['test', t('Try the bot')], ['connect', t('Connect Instagram')]]
+      '<div class="tabs">' + [['chats', t('Chats') + (waiting ? ' (' + waiting + ')' : '')], ['comments', t('Comments') + (d.commentsWaiting ? ' (' + d.commentsWaiting + ')' : '')], ['setup', t('What the bot knows')], ['test', t('Try the bot')], ['connect', t('Connect Instagram')]]
         .map(x => '<button data-tab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>').join('') + '</div><div id="igv" style="margin-top:14px"></div>';
     $$('[data-tab]', el).forEach(b => b.onclick = () => App.go('instagram', { tab: b.dataset.tab }));
     const box = $('#igv');
+    if (tab === 'comments') return comments(box);
     if (tab === 'setup') return setup(box, d);
     if (tab === 'test') return test(box, d);
     if (tab === 'connect') return connect(box, d);
@@ -83,6 +84,24 @@
     };
   }
 
+  async function comments(box) {
+    const d = await ig('comments');
+    const PILL = { waiting: ['bad', 'Needs you'], sent: ['good', 'Link offered in Direct'], again: ['good', 'Already invited this week'], sending: ['warn', 'Sending'], answered: ['good', 'Answered'], skipped: ['warn', 'Closed without an answer'] };
+    box.innerHTML = '<p class="small muted">' + esc(t('A comment with a keyword gets the free lesson invitation in Direct. Other comments wait here for your answer. Comments under ads that are not a post on your page are not shown.')) + '</p>' +
+      (d.error ? '<p class="small" style="color:var(--bad)">' + esc(d.error) + '</p>' : '') +
+      (d.list.length ? d.list.map(c => '<div class="card stack" style="margin-bottom:10px" data-c="' + esc(c.id) + '"><div class="row between"><b>@' + esc(c.username) + '</b><span class="pill ' + (PILL[c.status] || PILL.waiting)[0] + '">' + esc(t((PILL[c.status] || PILL.waiting)[1])) + '</span></div>' +
+        '<div>' + esc(c.text) + '</div><div class="tiny muted">' + esc(UI.fmtDateTime(c.at)) + (/^https:\/\/www\.instagram\.com\//.test(c.link) ? ' · <a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(t('Open the post')) + '</a>' : '') + '</div>' +
+        (c.answer ? '<div class="small">↳ ' + esc(c.answer) + '</div>' : '') + (c.error ? '<div class="tiny" style="color:var(--bad)">' + esc(c.error) + '</div>' : '') +
+        (c.status === 'waiting' ? '<div class="row"><input class="i grow" maxlength="1000" placeholder="' + esc(t('Your public answer')) + '"><button class="btn primary sm" data-send>' + esc(t('Send')) + '</button><button class="btn ghost sm" data-skip>' + esc(t('Close')) + '</button></div>' : '') + '</div>').join('')
+        : App.empty(t('No comments yet'), t('New comments appear here a few minutes after they are written.')));
+    $$('[data-c]', box).forEach(card => {
+      const done = (e, text) => UI.busy(e.currentTarget, async () => { await ig('comment_reply', { id: card.dataset.c, text }); App.render(); });
+      const send = card.querySelector('[data-send]'), skip = card.querySelector('[data-skip]');
+      if (send) send.onclick = (e) => { const text = card.querySelector('input').value.trim(); if (text) done(e, text); };
+      if (skip) skip.onclick = (e) => done(e, '');
+    });
+  }
+
   function setup(box, d) {
     const s = d.settings;
     box.innerHTML = '<div class="card stack">' +
@@ -93,6 +112,10 @@
       '<label class="f">' + esc(t('Keywords, separated by commas')) + '<input class="i" id="kw" value="' + esc(s.keywords) + '"></label>' +
       '<label class="f">' + esc(t('First message (two buttons are added under it)')) + '<textarea class="i" id="ot" rows="6">' + esc(s.offerText) + '</textarea></label>' +
       '<label class="f">' + esc(t('Second message with the links')) + '<textarea class="i" id="lt" rows="6">' + esc(s.linkText) + '</textarea></label>' +
+      '<h2>' + esc(t('Comments')) + '</h2>' +
+      '<label class="row" style="gap:8px"><input type="checkbox" id="co"' + (s.commentsOn ? ' checked' : '') + '> ' + esc(t('When a comment has one of these words, send the first message to Direct')) + '</label>' +
+      '<label class="f">' + esc(t('Words in comments, separated by commas')) + '<input class="i" id="ck" value="' + esc(s.commentKeywords) + '"></label>' +
+      '<label class="f">' + esc(t('Public answer under the comment (empty: none)')) + '<input class="i" id="cr" value="' + esc(s.commentReply) + '"></label>' +
       '<h2>' + esc(t('AI answers to questions')) + '</h2>' +
       '<label class="f">' + esc(t('School facts: courses, prices, schedule, address, contacts, how to sign up. The bot uses only this.')) + '<textarea class="i" id="info" rows="14">' + esc(s.schoolInfo) + '</textarea></label>' +
       '<label class="f">' + esc(t('Your rules for the bot (tone, what to offer, what never to say)')) + '<textarea class="i" id="rules" rows="4">' + esc(s.rules) + '</textarea></label>' +
@@ -100,7 +123,8 @@
       '<div><button class="btn primary" id="sv">' + esc(t('Save')) + '</button></div></div>';
     $('#sv').onclick = (e) => UI.busy(e.currentTarget, async () => {
       await ig('settings', { enabled: $('#en').checked, schoolInfo: $('#info').value, rules: $('#rules').value, handoffText: $('#ho').value,
-        leadFlow: $('#lf').checked, keywords: $('#kw').value, offerText: $('#ot').value, linkText: $('#lt').value });
+        leadFlow: $('#lf').checked, keywords: $('#kw').value, offerText: $('#ot').value, linkText: $('#lt').value,
+        commentsOn: $('#co').checked, commentKeywords: $('#ck').value, commentReply: $('#cr').value });
       UI.toast(t('Saved')); App.render();
     });
   }

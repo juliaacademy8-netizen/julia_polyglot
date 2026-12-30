@@ -8,7 +8,7 @@ const { openDb } = require('../server/db');
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 let n = 0; const ok = (name) => console.log('ok ' + (++n) + ' ' + name);
 
-const sent = [], graphCalls = []; let sendError = '', noEchoField = false, onSend = null, mid = 0, follows = true, followError = false;
+const sent = [], graphCalls = [], igComments = [], publicReplies = []; let sendError = '', noEchoField = false, onSend = null, mid = 0, follows = true, followError = false;
 const realFetch = globalThis.fetch;
 const reply = (body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, o) => {
@@ -19,11 +19,14 @@ globalThis.fetch = async (url, o) => {
   if (u.pathname.endsWith('/me/subscribed_apps')) return noEchoField && /echoes/.test(u.search) ? reply({ error: { message: 'bad field' } }, 400) : reply({ success: true });
   if (u.pathname.endsWith('/me/messages')) {
     if (sendError) return reply({ error: { message: sendError, code: 10 } }, 400);
-    const b = JSON.parse(o.body), id = 'out' + (++mid); sent.push({ to: b.recipient.id, text: b.message.text, id, buttons: (b.message.quick_replies || []).map(x => x.payload) });
+    const b = JSON.parse(o.body), id = 'out' + (++mid); if (b.recipient.comment_id) b.recipient.id = 'u-' + b.recipient.comment_id; sent.push({ to: b.recipient.id, text: b.message.text, id, buttons: (b.message.quick_replies || []).map(x => x.payload) });
     if (onSend) await onSend(b.recipient.id, b.message.text, id);
     return reply({ recipient_id: b.recipient.id, message_id: id });
   }
   if (/is_user_follow/.test(u.search)) return followError ? reply({ error: { message: 'no consent' } }, 400) : reply({ is_user_follow_business: follows });
+  if (u.pathname.endsWith('/me/media')) return reply({ data: [{ id: 'post1', permalink: 'https://www.instagram.com/p/x/', comments_count: igComments.length }] });
+  if (u.pathname.endsWith('/post1/comments')) return reply({ data: igComments });
+  if (u.pathname.endsWith('/replies')) { publicReplies.push([u.pathname.split('/')[2], JSON.parse(o.body).message]); return reply({ id: 'r' }); }
   await wait(20); return reply({ username: 'ali', name: 'Ali' }); // profile
 };
 
@@ -31,7 +34,7 @@ globalThis.fetch = async (url, o) => {
   const db = await openDb(), st = db.store; let role = 'teacher', aiOut = { reply: 'Salom!', handoff: false, lead: {} }, aiCalls = [], aiWait = 0;
   const ai = Object.assign(async (sys, prompt) => { aiCalls.push({ sys, prompt }); const out = aiOut; await wait(aiWait); if (out instanceof Error) throw out; return out; }, { enabled: true });
   const app = express(); app.use(express.json({ verify: (req, res, buf) => { if (req.url.startsWith('/webhooks/')) req.rawBody = buf; } }));
-  require('../server/instagram').mountInstagram(app, { db, ai, transcribe: async () => 'narxi qancha', userFromReq: () => role ? { role } : null, debounceMs: 60 });
+  const bot = require('../server/instagram').mountInstagram(app, { db, ai, transcribe: async () => 'narxi qancha', userFromReq: () => role ? { role } : null, debounceMs: 60 });
   const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); }), base = 'http://127.0.0.1:' + srv.address().port;
   const hook = async (events, secret) => { const body = JSON.stringify({ object: 'instagram', entry: [{ id: 'school', messaging: events }] });
     return (await realFetch(base + '/webhooks/instagram', { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', secret || 'sec').update(body).digest('hex') } })).status; };
@@ -91,5 +94,15 @@ globalThis.fetch = async (url, o) => {
   await hook([from('o', 'Darslar qachon boshlanadi?')]); await settle(); assert.equal(to('o')[0].text, 'Salom!'); await hook([from('o', 'Raqamim +998 90 123-45-67')]); await settle(); assert.equal(th('o').lead.phone, '+998 90 123-45-67'); assert.equal(th('o').lead.name, 'Ali'); ok('questions go to AI; a phone number in the chat is saved');
   ai.enabled = false; aiOut = new Error('AI is off'); await hook([from('p', 'Kurs narxi qancha?')]); await settle(); assert.equal(to('p')[0].buttons.length, 2); assert.equal(th('p').needsHuman, true);
   await hook([from('p', 'Havolani yuboring', { quick_reply: { payload: 'JP_LINK' } })]); await settle(); assert.equal(to('p').length, 2); assert.equal(th('p').needsHuman, true); await hook([from('p', 'Rahmat, qayerdasiz?')]); await settle(); assert.equal(to('p').length, 2); assert(th('p').needsHuman); ok('without AI: everyone gets the link once, a question waits for the teacher');
+
+  const comment = (id, username, text, ageMs) => igComments.push({ id, username, text, timestamp: new Date(Date.now() - (ageMs || 0)).toISOString() });
+  await api('settings', { enabled: false }); comment('c0', 'eski', 'dars', 36e5); let was = sent.length; await bot.checkComments(); assert.equal(st.all('ig_comments').length, 0);
+  await api('settings', { enabled: true }); await bot.checkComments(); assert.equal(sent.length, was); assert.equal(st.all('ig_comments').length, 0); ok('comments: nothing while the bot is off, old comments are not answered');
+  await wait(5); comment('c1', 'malika', 'Narxi qancha?'); comment('c2', 'vali', 'Zo‘r video!'); comment('c3', 'ali', 'dars'); onSend = async (id, text, m) => { await hook([echo(id, text, m)]); await wait(20); };
+  await bot.checkComments(); onSend = null; await settle(); assert.deepEqual(sent.slice(was).map(x => x.to), ['u-c1']); assert.equal(th('u-c1').flow, 'offered'); assert.equal(th('u-c1').pausedUntil, null); assert.deepEqual(publicReplies.map(x => x[0]), ['c1']); // 'ali' is the school's own account in this test
+  comment('c4', 'malika', 'bepul'); await bot.checkComments(); await bot.checkComments(); assert.equal(sent.length, was + 1); assert.equal(st.get('ig_comments', 'c4').status, 'again'); ok('comment keyword → one invitation in Direct and a public answer; own comments and repeats are skipped');
+  await hook([from('u-c1', 'Havolani yuboring', { quick_reply: { payload: 'JP_LINK' } })]); await settle(); assert(/\/bepul/.test(to('u-c1')[1].text)); ok('the person taps the button and gets the link');
+  let cs = (await api('state')).data; assert.equal(cs.commentsWaiting, 1); await api('comment_reply', { id: 'c2', text: 'Rahmat!' }); assert.deepEqual(publicReplies.at(-1), ['c2', 'Rahmat!']); assert.equal((await api('state')).data.commentsWaiting, 0);
+  sendError = 'not allowed'; comment('c5', 'olim', 'dars'); await bot.checkComments(); sendError = ''; assert.equal(st.get('ig_comments', 'c5').status, 'waiting'); assert.equal(st.get('ig_comments', 'c5').error, 'Instagram: not allowed'); role = 'student'; assert.equal((await api('comments')).s, 403); role = 'teacher'; ok('other comments and failures wait for the teacher; page is closed to students');
   console.log('All ' + n + ' Instagram checks passed'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
