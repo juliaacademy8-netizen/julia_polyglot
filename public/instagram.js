@@ -42,7 +42,8 @@
     if (!d.threads.length) { box.innerHTML = notice + App.empty(t('No messages yet'), t('When someone writes to your Instagram, the chat appears here.')); return; }
     box.innerHTML = notice + '<div class="tbl-wrap"><table class="tbl"><tbody>' + d.threads.map(th =>
       '<tr class="click" data-th="' + esc(th.id) + '"><td><b>' + esc(who(th)) + '</b>' + (th.unread ? ' <span class="badge">' + th.unread + '</span>' : '') +
-      '<div class="tiny muted">' + esc(th.last ? th.last.text.slice(0, 90) : '') + '</div>' + (leadLine(th.lead) ? '<div class="tiny">' + esc(leadLine(th.lead)) + '</div>' : '') + '</td>' +
+      '<div class="tiny muted">' + esc(th.last ? th.last.text.slice(0, 90) : '') + '</div>' + (leadLine(th.lead) ? '<div class="tiny">' + esc(leadLine(th.lead)) + '</div>' : '') +
+      (th.flow ? '<div class="tiny muted">' + esc([th.follows === true ? t('follows you') : '', th.flow === 'sent' ? t('got the free lesson link') : t('invited to follow')].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>' +
       '<td class="n">' + statePill(th) + '<div class="tiny muted">' + esc(UI.fmtDateTime(th.updatedAt)) + '</div></td></tr>').join('') + '</tbody></table></div>';
     $$('[data-th]', box).forEach(r => r.onclick = () => openThread(r.dataset.th));
   }
@@ -86,13 +87,20 @@
     const s = d.settings;
     box.innerHTML = '<div class="card stack">' +
       '<label class="row" style="gap:8px"><input type="checkbox" id="en"' + (s.enabled ? ' checked' : '') + '> <b>' + esc(t('The bot answers new Instagram messages')) + '</b></label>' +
-      (!d.aiEnabled ? '<p class="small" style="color:var(--bad)">' + esc(t('AI is off. Add the free GROQ_API_KEY on the server to switch it on.')) + '</p>' : '') +
+      (!d.aiEnabled ? '<p class="small" style="color:var(--bad)">' + esc(t('AI is off: only the free lesson chat works, questions wait for you. Add the free GROQ_API_KEY on the server for AI answers.')) + '</p>' : '') +
+      '<h2>' + esc(t('Free lesson chat (works without AI)')) + '</h2>' +
+      '<label class="row" style="gap:8px"><input type="checkbox" id="lf"' + (s.leadFlow ? ' checked' : '') + '> ' + esc(t('When someone writes the keyword, invite them to follow, then send the free lesson link and the Telegram channel')) + '</label>' +
+      '<label class="f">' + esc(t('Keywords, separated by commas')) + '<input class="i" id="kw" value="' + esc(s.keywords) + '"></label>' +
+      '<label class="f">' + esc(t('First message (two buttons are added under it)')) + '<textarea class="i" id="ot" rows="6">' + esc(s.offerText) + '</textarea></label>' +
+      '<label class="f">' + esc(t('Second message with the links')) + '<textarea class="i" id="lt" rows="6">' + esc(s.linkText) + '</textarea></label>' +
+      '<h2>' + esc(t('AI answers to questions')) + '</h2>' +
       '<label class="f">' + esc(t('School facts: courses, prices, schedule, address, contacts, how to sign up. The bot uses only this.')) + '<textarea class="i" id="info" rows="14">' + esc(s.schoolInfo) + '</textarea></label>' +
       '<label class="f">' + esc(t('Your rules for the bot (tone, what to offer, what never to say)')) + '<textarea class="i" id="rules" rows="4">' + esc(s.rules) + '</textarea></label>' +
       '<label class="f">' + esc(t('Fixed message when the bot hands the chat to you (empty: the AI writes it)')) + '<textarea class="i" id="ho" rows="2" placeholder="' + esc(t('Thank you! A teacher will answer you here soon.')) + '">' + esc(s.handoffText) + '</textarea></label>' +
       '<div><button class="btn primary" id="sv">' + esc(t('Save')) + '</button></div></div>';
     $('#sv').onclick = (e) => UI.busy(e.currentTarget, async () => {
-      await ig('settings', { enabled: $('#en').checked, schoolInfo: $('#info').value, rules: $('#rules').value, handoffText: $('#ho').value });
+      await ig('settings', { enabled: $('#en').checked, schoolInfo: $('#info').value, rules: $('#rules').value, handoffText: $('#ho').value,
+        leadFlow: $('#lf').checked, keywords: $('#kw').value, offerText: $('#ot').value, linkText: $('#lt').value });
       UI.toast(t('Saved')); App.render();
     });
   }

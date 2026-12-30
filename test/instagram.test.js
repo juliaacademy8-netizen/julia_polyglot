@@ -8,7 +8,7 @@ const { openDb } = require('../server/db');
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 let n = 0; const ok = (name) => console.log('ok ' + (++n) + ' ' + name);
 
-const sent = [], graphCalls = []; let sendError = '', noEchoField = false, onSend = null, mid = 0;
+const sent = [], graphCalls = []; let sendError = '', noEchoField = false, onSend = null, mid = 0, follows = true, followError = false;
 const realFetch = globalThis.fetch;
 const reply = (body, status) => new Response(JSON.stringify(body), { status: status || 200, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, o) => {
@@ -19,10 +19,11 @@ globalThis.fetch = async (url, o) => {
   if (u.pathname.endsWith('/me/subscribed_apps')) return noEchoField && /echoes/.test(u.search) ? reply({ error: { message: 'bad field' } }, 400) : reply({ success: true });
   if (u.pathname.endsWith('/me/messages')) {
     if (sendError) return reply({ error: { message: sendError, code: 10 } }, 400);
-    const b = JSON.parse(o.body), id = 'out' + (++mid); sent.push({ to: b.recipient.id, text: b.message.text, id });
+    const b = JSON.parse(o.body), id = 'out' + (++mid); sent.push({ to: b.recipient.id, text: b.message.text, id, buttons: (b.message.quick_replies || []).map(x => x.payload) });
     if (onSend) await onSend(b.recipient.id, b.message.text, id);
     return reply({ recipient_id: b.recipient.id, message_id: id });
   }
+  if (/is_user_follow/.test(u.search)) return followError ? reply({ error: { message: 'no consent' } }, 400) : reply({ is_user_follow_business: follows });
   await wait(20); return reply({ username: 'ali', name: 'Ali' }); // profile
 };
 
@@ -48,7 +49,7 @@ globalThis.fetch = async (url, o) => {
 
   assert.equal(await hook([from('a', 'Salom')]), 200); await settle(); assert.equal(sent.length, 0); assert.equal(aiCalls.length, 0); assert.equal(th('a').unread, 1); assert.equal(th('a').username, 'ali'); ok('bot is off by default: the message is saved, nothing is sent');
   const def = (await api('state')).data.settings; assert.equal(def.enabled, false); assert(!/IELTS|\(write/.test(def.schoolInfo)); ok('starting facts have no made-up courses or blanks');
-  await api('settings', { enabled: true, schoolInfo: 'FAKT-1', rules: 'QOIDA-1' });
+  await api('settings', { enabled: true, schoolInfo: 'FAKT-1', rules: 'QOIDA-1', leadFlow: false });
 
   aiOut = { reply: 'Bepul darslar saytda.', handoff: false, lead: { name: 'Ali', phone: '901112233', level: { a: 1 } } };
   await hook([from('b', 'Salom'), from('b', 'men Ali'), from('b', '901112233')]); await settle();
@@ -82,5 +83,13 @@ globalThis.fetch = async (url, o) => {
   let c = await api('subscribe'); assert.deepEqual(c.data, { account: 'ali', echoes: true }); noEchoField = true; c = await api('subscribe'); assert.equal(c.data.echoes, false); assert(graphCalls.at(-1).endsWith('subscribed_fields=messages')); ok('connect button subscribes the account');
   const before = sent.length; assert.equal((await api('test', { messages: [{ from: 'user', text: 'Salom' }] })).data.reply, 'Salom!'); assert.equal((await api('draft', { id: 'h' })).data.reply, 'Salom!'); assert.equal(sent.length, before); ok('trying the bot sends nothing');
   await hook([from('j', 'Salom')]); await wait(20); await api('remove', { id: 'j' }); await settle(); assert.equal(th('j'), null); assert.equal(to('j').length, 0); ok('deleted chat stays deleted');
+
+  await api('settings', { enabled: true, schoolInfo: 'F', leadFlow: true }); let calls = aiCalls.length;
+  await hook([from('k', 'Dars!')]); await settle(); assert.deepEqual(to('k')[0].buttons, ['JP_FOLLOWED', 'JP_LINK']); assert(/avtomatik/.test(to('k')[0].text) && !/https/.test(to('k')[0].text));
+  await hook([from('k', '✅ Obuna bo‘ldim', { quick_reply: { payload: 'JP_FOLLOWED' } })]); await settle(); assert(/\/bepul\?src=instagram-dm/.test(to('k')[1].text) && /t\.me\/julia_polyglot5/.test(to('k')[1].text) && !/unutmang/.test(to('k')[1].text)); assert.equal(th('k').follows, true); assert.equal(aiCalls.length, calls); ok('keyword → invitation to follow → link, without AI');
+  follows = false; await hook([from('l', 'Assalomu alaykum')]); await settle(); await hook([from('l', 'havola')]); await settle(); assert.equal(to('l').length, 2); assert(/bepul/.test(to('l')[1].text) && /unutmang/.test(to('l')[1].text)); followError = true; await hook([from('m', 'bepul')]); await settle(); await hook([from('m', 'obuna bo‘ldim')]); await settle(); assert.equal(to('m').length, 2); ok('the link is never locked: not a follower or unknown → still sent');
+  await hook([from('o', 'Darslar qachon boshlanadi?')]); await settle(); assert.equal(to('o')[0].text, 'Salom!'); await hook([from('o', 'Raqamim +998 90 123-45-67')]); await settle(); assert.equal(th('o').lead.phone, '+998 90 123-45-67'); assert.equal(th('o').lead.name, 'Ali'); ok('questions go to AI; a phone number in the chat is saved');
+  ai.enabled = false; aiOut = new Error('AI is off'); await hook([from('p', 'Kurs narxi qancha?')]); await settle(); assert.equal(to('p')[0].buttons.length, 2); assert.equal(th('p').needsHuman, true);
+  await hook([from('p', 'Havolani yuboring', { quick_reply: { payload: 'JP_LINK' } })]); await settle(); assert.equal(to('p').length, 2); assert.equal(th('p').needsHuman, true); await hook([from('p', 'Rahmat, qayerdasiz?')]); await settle(); assert.equal(to('p').length, 2); assert(th('p').needsHuman); ok('without AI: everyone gets the link once, a question waits for the teacher');
   console.log('All ' + n + ' Instagram checks passed'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
