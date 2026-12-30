@@ -11,7 +11,11 @@ function mountComments({ store, graph, settings, words, sendPrivate, route }) {
   const iso = () => new Date().toISOString();
   const state = () => store.get('sysmeta', 'ig_comments') || { id: 'ig_comments', since: '', counts: {} };
   const on = () => settings().enabled && settings().commentsOn;
-  const isKey = (text) => { const keys = settings().commentKeywords.split(',').map(words).filter(Boolean); return words(text).replace(/\?/g, ' ').split(' ').some(w => keys.includes(w)); };
+  // A short comment or a question with a keyword. Longer praise such as "Darslar juda zo‘r ekan, rahmat!" waits for the teacher.
+  const isKey = (text) => {
+    const keys = settings().commentKeywords.split(',').map(words).filter(Boolean), said = words(text).replace(/\?/g, ' ').split(' ').filter(Boolean);
+    return (said.length <= 4 || String(text).includes('?')) && said.some(w => keys.includes(w));
+  };
   const invited = (username) => store.all('ig_comments').some(c => c.username === username && c.status === 'sent' && Date.now() - Date.parse(c.doneAt) < AGAIN_MS);
 
   async function handle(c, media) {
