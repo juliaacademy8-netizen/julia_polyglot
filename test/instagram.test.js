@@ -6,7 +6,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jp-ig-')); delete 
 Object.assign(process.env, { IG_ACCESS_TOKEN: 'tok', IG_APP_SECRET: 'sec', IG_VERIFY_TOKEN: 'word' }); delete process.env.IG_GRAPH_HOST;
 const { openDb } = require('../server/db');
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
-let n = 0; const ok = (name) => console.log('ok ' + (++n) + ' ' + name);
+let n = 0, coursePage = false; const ok = (name) => console.log('ok ' + (++n) + ' ' + name);
 
 const sent = [], graphCalls = [], igComments = [], publicReplies = []; let sendError = '', noEchoField = false, onSend = null, mid = 0, follows = true, followError = false;
 const realFetch = globalThis.fetch;
@@ -34,7 +34,7 @@ globalThis.fetch = async (url, o) => {
   const db = await openDb(), st = db.store; let role = 'teacher', aiOut = { reply: 'Salom!', handoff: false, lead: {} }, aiCalls = [], aiWait = 0;
   const ai = Object.assign(async (sys, prompt) => { aiCalls.push({ sys, prompt }); const out = aiOut; await wait(aiWait); if (out instanceof Error) throw out; return out; }, { enabled: true });
   const app = express(); app.use(express.json({ verify: (req, res, buf) => { if (req.url.startsWith('/webhooks/')) req.rawBody = buf; } }));
-  const bot = require('../server/instagram').mountInstagram(app, { db, ai, transcribe: async () => 'narxi qancha', userFromReq: () => role ? { role } : null, debounceMs: 60 });
+  const bot = require('../server/instagram').mountInstagram(app, { db, ai, transcribe: async () => 'narxi qancha', userFromReq: () => role ? { role } : null, debounceMs: 60, coursePage: () => coursePage });
   const srv = await new Promise(r => { const s = app.listen(0, '127.0.0.1', () => r(s)); }), base = 'http://127.0.0.1:' + srv.address().port;
   const hook = async (events, secret) => { const body = JSON.stringify({ object: 'instagram', entry: [{ id: 'school', messaging: events }] });
     return (await realFetch(base + '/webhooks/instagram', { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-hub-signature-256': 'sha256=' + crypto.createHmac('sha256', secret || 'sec').update(body).digest('hex') } })).status; };
@@ -104,5 +104,9 @@ globalThis.fetch = async (url, o) => {
   await hook([from('u-c1', 'Havolani yuboring', { quick_reply: { payload: 'JP_LINK' } })]); await settle(); assert(/\/bepul/.test(to('u-c1')[1].text)); ok('the person taps the button and gets the link');
   let cs = (await api('state')).data; assert.equal(cs.commentsWaiting, 1); await api('comment_reply', { id: 'c2', text: 'Rahmat!' }); assert.deepEqual(publicReplies.at(-1), ['c2', 'Rahmat!']); assert.equal((await api('state')).data.commentsWaiting, 0);
   sendError = 'not allowed'; comment('c5', 'olim', 'dars'); await bot.checkComments(); sendError = ''; assert.equal(st.get('ig_comments', 'c5').status, 'waiting'); assert.equal(st.get('ig_comments', 'c5').error, 'Instagram: not allowed'); role = 'student'; assert.equal((await api('comments')).s, 403); role = 'teacher'; ok('other comments and failures wait for the teacher; page is closed to students');
+
+  await hook([from('q', 'KURS')]); await settle(); assert(!/\/kurs/.test(to('q')[0].text)); coursePage = true;
+  await hook([from('r', 'KURS')]); await settle(); assert.equal(to('r').length, 1); assert(/\/kurs\?src=instagram-dm-kurs/.test(to('r')[0].text) && !/\d{3}|so‘m|narx/i.test(to('r')[0].text)); assert(th('r').needsHuman && th('r').mode === 'paused');
+  await hook([from('r', 'Qachon boshlanadi?')]); await settle(); assert.equal(to('r').length, 1); comment('c6', 'nodir', 'Kurs'); await bot.checkComments(); assert(/\/kurs\?/.test(to('u-c6')[0].text)); assert(th('u-c6').needsHuman); ok('KURS → course page without a price, then a person; not before the page exists');
   console.log('All ' + n + ' Instagram checks passed'); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -23,7 +23,7 @@ function mountComments({ store, graph, settings, words, sendPrivate, route }) {
     if (!isKey(rec.text)) return store.put('ig_comments', rec);
     if (invited(rec.username)) return store.put('ig_comments', Object.assign(rec, { status: 'again' }));
     await store.put('ig_comments', Object.assign(rec, { status: 'sending' })); // saved first: a restart can never send it twice
-    try { await sendPrivate(rec.id, rec.username); }
+    try { await sendPrivate(rec.id, rec.username, rec.text); }
     catch (e) { return store.put('ig_comments', Object.assign(rec, { status: 'waiting', error: e.message })); }
     let error = '';
     if (settings().commentReply) try { await graph('POST', '/' + encodeURIComponent(rec.id) + '/replies', { message: settings().commentReply }); } catch (e) { error = e.message; }

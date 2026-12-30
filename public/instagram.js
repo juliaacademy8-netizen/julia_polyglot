@@ -112,6 +112,9 @@
       '<label class="f">' + esc(t('Keywords, separated by commas')) + '<input class="i" id="kw" value="' + esc(s.keywords) + '"></label>' +
       '<label class="f">' + esc(t('First message (two buttons are added under it)')) + '<textarea class="i" id="ot" rows="6">' + esc(s.offerText) + '</textarea></label>' +
       '<label class="f">' + esc(t('Second message with the links')) + '<textarea class="i" id="lt" rows="6">' + esc(s.linkText) + '</textarea></label>' +
+      '<h2>' + esc(t('Paid course')) + '</h2>' +
+      '<label class="f">' + esc(t('Words that ask about the course, separated by commas')) + '<input class="i" id="cw" value="' + esc(s.courseKeywords) + '"></label>' +
+      '<label class="f">' + esc(t('Answer with the course page; after it the chat waits for you')) + '<textarea class="i" id="ct" rows="5">' + esc(s.courseText) + '</textarea></label>' +
       '<h2>' + esc(t('Comments')) + '</h2>' +
       '<label class="row" style="gap:8px"><input type="checkbox" id="co"' + (s.commentsOn ? ' checked' : '') + '> ' + esc(t('When a comment has one of these words, send the first message to Direct')) + '</label>' +
       '<label class="f">' + esc(t('Words in comments, separated by commas')) + '<input class="i" id="ck" value="' + esc(s.commentKeywords) + '"></label>' +
@@ -124,7 +127,7 @@
     $('#sv').onclick = (e) => UI.busy(e.currentTarget, async () => {
       await ig('settings', { enabled: $('#en').checked, schoolInfo: $('#info').value, rules: $('#rules').value, handoffText: $('#ho').value,
         leadFlow: $('#lf').checked, keywords: $('#kw').value, offerText: $('#ot').value, linkText: $('#lt').value,
-        commentsOn: $('#co').checked, commentKeywords: $('#ck').value, commentReply: $('#cr').value });
+        commentsOn: $('#co').checked, commentKeywords: $('#ck').value, commentReply: $('#cr').value, courseKeywords: $('#cw').value, courseText: $('#ct').value });
       UI.toast(t('Saved')); App.render();
     });
   }
