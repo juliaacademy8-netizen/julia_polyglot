@@ -91,6 +91,8 @@ async function main() {
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
 
+  require('./course-page').mount(app, { db, uid: core.uid, root: ROOT }); // /kurs: about the paid course
+
   // Autopilot: CRM (/crm), placement test (/test), Telegram bot, payments with approval, reminders, daily report.
   const autopilot = require('./autopilot').mount(app, { db, core, ai, ctxFor, userFromReq, root: ROOT, tgBase: process.env.TG_API_BASE });
   setInterval(autopilot.tick, 60e3).unref();

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ingliz tili A1: onlayn kurs · Julia Academy</title>
+<meta name="description" content="20 ta video dars, 400 ta so‘z, har darsda o‘yinlar va gapirish mashqi. 15-yanvarda boshlanadi.">
+<meta property="og:title" content="Ingliz tilida gapirishni boshlang: A1 onlayn kurs">
+<meta property="og:description" content="20 ta video dars, har darsda gapirish mashqi. 15-yanvarda boshlanadi.">
+<meta property="og:image" content="https://julia-polyglot.onrender.com/kurs/julia.jpg">
+<link rel="icon" href="/logo.svg">
+<meta name="theme-color" content="#2E1A14">
+<link rel="preload" as="font" type="font/woff2" href="/kurs/fonts/bodoni-moda-latin-wght-normal.woff2" crossorigin>
+<style>
+@font-face{font-family:Bodoni;src:url(/kurs/fonts/bodoni-moda-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1EFF}
+@font-face{font-family:Bodoni;src:url(/kurs/fonts/bodoni-moda-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}
+@font-face{font-family:Bodoni;font-style:italic;src:url(/kurs/fonts/bodoni-moda-latin-wght-italic.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}
+@font-face{font-family:Golos;src:url(/kurs/fonts/golos-text-latin-ext-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+1E00-1EFF}
+@font-face{font-family:Golos;src:url(/kurs/fonts/golos-text-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+02BB-02BC,U+2000-206F}
+:root{--burg:#6B1528;--burg2:#5A1122;--choc:#2E1A14;--ivory:#F8F2EC;--latte:#EADBCD;--gold:#C9A574;--ink:#2E1A14;--soft:#6E5044;--display:Bodoni,Georgia,serif;--gap:clamp(64px,9vw,120px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:17px/1.6 Golos,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--ivory)}
+.w{max-width:1120px;margin:0 auto;padding:0 22px}
+section{padding:var(--gap) 0}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,52px);max-width:17em}
+h2+p{margin:16px 0 0;max-width:36em;color:var(--soft);font-size:18px}
+a{color:var(--burg)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:12px 28px;border:0;border-radius:4px;background:var(--gold);color:var(--choc);font:600 17px/1.2 Golos,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .15s}
+.btn:hover{background:#DBBC90}.btn:disabled{opacity:.65}
+.line{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.line:hover{background:rgba(255,255,255,.08)}
+
+/* first screen */
+.hero{background:var(--choc);color:var(--ivory);padding:0;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:20px;padding:18px 0;position:relative;z-index:2}
+.top img{height:46px;width:auto;display:block}.top a{color:var(--ivory);text-decoration:none;font-weight:500;padding:10px 0}.top a:nth-child(2){margin-left:auto}
+.hero .in{display:grid;grid-template-columns:1.08fr .92fr;gap:40px;align-items:center;min-height:min(640px,calc(100vh - 82px))}
+.hero .txt{padding:36px 0 72px;position:relative;z-index:2}
+h1{font-size:clamp(39px,6vw,70px);line-height:1.06}
+h1 em{color:#E3C49A}
+.hero p{font-size:19px;max-width:30em;margin:22px 0 30px;color:#EBDCCF}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.pic{align-self:stretch;position:relative;margin-right:calc(-1*max(22px,(100vw - 1120px)/2 + 22px));margin-top:-82px}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.pic::after{content:"";position:absolute;inset:0 0 0 -2px;background:linear-gradient(90deg,var(--choc),rgba(46,26,20,0) 34%)}
+
+.nums{background:var(--burg);color:var(--ivory);padding:30px 0}
+.nums dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:24px;margin:0 auto}
+.nums div{display:flex;flex-direction:column-reverse}.nums dt{color:#EBD3C5}.nums dd{margin:0;font:600 clamp(38px,5vw,56px)/1 var(--display)}
+
+/* what is inside one lesson */
+.lesson{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(28px,6vw,80px);align-items:start}
+.lesson figure{margin:34px 0 0}.lesson figure img{width:100%;height:auto;display:block;border-radius:4px}
+.led{margin:0;padding:0;list-style:none}
+.led li{display:grid;grid-template-columns:76px 1fr;gap:18px;align-items:baseline;padding:18px 0;border-bottom:1px solid #DCC9B9}
+.led li:first-child{padding-top:0}.led b{font:600 40px/1 var(--display);color:var(--burg);text-align:right;font-variant-numeric:lining-nums}
+.led strong{display:block;font-size:18.5px;font-weight:600}.led span{color:var(--soft)}
+
+/* try it */
+.try{background:var(--latte)}
+.try .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,6vw,80px);align-items:center}
+.game{background:#fff;border-radius:6px;padding:clamp(22px,4vw,36px);min-height:330px;display:flex;flex-direction:column}
+.game .q{font:600 clamp(25px,3.4vw,33px)/1.25 var(--display);margin:0 0 4px}.game .uz{margin:0 0 20px;color:var(--soft)}
+.game .o{display:grid;gap:10px}
+.game .o button{font:500 18px/1.3 Golos,system-ui,sans-serif;text-align:left;color:var(--ink);background:var(--ivory);border:1.5px solid var(--latte);border-radius:4px;padding:13px 16px;min-height:50px;cursor:pointer}
+.game .o button:hover:enabled{border-color:var(--burg)}
+.game .o .ok{background:#E4EEDF;border-color:#4C7A3F;color:#24451B}.game .o .no{background:#F6E0DE;border-color:#A8372E;color:#7A1F18}
+.game .fb{margin:16px 0 0;min-height:52px}.game .btn{align-self:flex-start;margin-top:auto}
+
+/* programme */
+.prog{list-style:none;margin:44px 0 0;padding:0;columns:2;column-gap:clamp(28px,6vw,72px)}
+.prog li{break-inside:avoid;display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid #DCC9B9}
+.prog i{font:500 italic 22px/1.3 var(--display);color:#8A5F2C;font-variant-numeric:lining-nums}
+.prog b{display:block;font-weight:600}.prog span{color:var(--soft);font-size:16px}
+.prog .ex{background:var(--burg);color:var(--ivory);border:0;padding:14px 16px;grid-template-columns:1fr;border-radius:4px;margin:10px 0}.prog .ex span{color:#EBD3C5}
+
+/* app */
+.app{background:var(--choc);color:var(--ivory)}.app h2+p{color:#DCC7B8}
+.app ul{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:34px 40px}
+.app li{border-top:1px solid var(--gold);padding-top:16px;color:#DCC7B8}.app h3{font-size:25px;color:var(--ivory);margin:0 0 6px}
+
+/* offer and form */
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px}
+.plan{padding:clamp(24px,4vw,46px);background:#fff;border-radius:6px;display:flex;flex-direction:column}.plan h3{font-size:34px}.plan>p{margin:8px 0 0;color:var(--soft)}
+.plan ul{list-style:none;margin:24px 0;padding:0}.plan li{padding:8px 0 8px 30px;position:relative}
+.plan li::before{content:"";position:absolute;left:3px;top:15px;width:13px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.price{margin-top:auto;border-top:1px solid var(--latte);padding:20px 0}.price b{display:block;font:600 clamp(23px,2.6vw,29px)/1.2 var(--display);font-variant-numeric:lining-nums}
+.plan .line{color:var(--burg)}.plan .line:hover{background:var(--ivory)}
+.plan.main{background:var(--choc);color:var(--ivory)}.plan.main>p{color:#DCC7B8}.plan.main li::before{color:var(--gold)}.plan.main .price{border-color:#5D4338}
+.sign{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;border-radius:6px;overflow:hidden;background:var(--latte)}
+.note{padding:clamp(24px,4vw,46px)}.note h3{font-size:31px}.note h4{font:600 18px/1.4 Golos,system-ui,sans-serif;margin:34px 0 0;padding-top:22px;border-top:1px solid #CDB5A2}.note p{margin:14px 0 0;font-size:18px;max-width:26em}
+.form fieldset{border:0;margin:0 0 18px;padding:0}.form legend{font-weight:500;padding:0}.form fieldset label{display:flex;align-items:center;gap:10px;margin:0;padding:8px 0;font-weight:400}.form input[type=radio]{width:20px;height:20px;margin:0;accent-color:var(--gold);flex:none}
+.form{background:var(--burg);color:var(--ivory);padding:clamp(24px,4.4vw,52px)}
+.form h3{font-size:31px;margin-bottom:22px}
+.form label{display:block;font-weight:500;margin-bottom:16px}
+.form input{display:block;width:100%;margin-top:7px;font:inherit;font-size:18px;padding:13px 14px;color:var(--ink);background:#fff;border:0;border-radius:4px}
+.form input::placeholder{color:#8D776B}
+.form .btn{width:100%}.form .small{font-size:14.5px;line-height:1.5;color:#EBD3C5;margin:14px 0 0}.form a:not(.btn){color:#F1D9B6}
+.err{margin:0 0 12px;min-height:0;font-weight:500;color:#FFD9CF}.err:empty{display:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.done p{margin:0 0 20px}.done .btn+.btn{margin-top:12px}
+[hidden]{display:none!important}
+
+/* teacher and questions */
+.who{display:grid;grid-template-columns:.75fr 1.25fr;gap:clamp(28px,6vw,80px);align-items:center}
+.who img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;border-radius:4px;display:block}
+.who p{color:var(--soft);max-width:34em;margin:18px 0 0;font-size:18px}
+.faq{padding-top:0}.faq div.q{margin-top:32px;border-top:1px solid #DCC9B9}
+details{border-bottom:1px solid #DCC9B9}summary{cursor:pointer;list-style:none;padding:20px 40px 20px 0;font-weight:600;font-size:19px;position:relative}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:6px;top:12px;font:400 32px/1.2 var(--display);color:var(--burg)}details[open] summary::after{content:"–"}
+details p{margin:0;padding:0 40px 22px 0;max-width:42em;color:var(--soft)}
+footer{background:var(--choc);color:#DCC7B8;padding:34px 0 40px;font-size:15.5px}footer .w{display:flex;flex-wrap:wrap;gap:8px 24px}footer a{color:#F1D9B6}
+.bar{display:none}
+
+@media(max-width:860px){
+  .hero .in{display:flex;flex-direction:column-reverse;align-items:stretch;gap:0;min-height:0}
+  .pic{margin:-82px -22px 0;height:min(104vw,560px)}.pic::after{background:linear-gradient(0deg,var(--choc) 2%,rgba(46,26,20,0) 42%)}
+  .hero .txt{padding:0 0 44px;margin-top:-54px}.hero p{font-size:18px;margin:16px 0 24px}
+  .top a:nth-child(3){display:none}
+  .nums dl{grid-template-columns:1fr 1fr}
+  .lesson,.try .w,.plans,.sign,.who{grid-template-columns:1fr}
+  .prog{columns:1}.app ul{grid-template-columns:1fr;gap:24px}
+  .led li{grid-template-columns:56px 1fr;gap:16px}.led b{font-size:34px}
+  .who img{aspect-ratio:1}
+  .bar{display:block;position:fixed;z-index:9;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--choc);transform:translateY(110%);transition:transform .2s}.bar.on{transform:none}.bar .btn{width:100%}
+  footer{padding-bottom:104px}
+}
+@media(max-width:420px){.acts .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="w">
+  <nav class="top"><img src="/kurs/logo.svg" alt="Julia Academy"><a href="#dastur">Dastur</a><a href="#ilova">Ilova</a><a href="#tarif">Tariflar</a></nav>
+  <div class="in">
+    <div class="txt">
+      <h1>So‘zlarni bilasiz. Endi <em>gapirasiz.</em></h1>
+      <p>Boshlovchilar uchun A1 onlayn kurs: 20 ta video dars va har darsda gapirish mashqi. 15-yanvarda boshlanadi, telefonning o‘zi yetadi.</p>
+      <div class="acts"><a class="btn" href="#yozilish">Kursga yozilish</a><a class="btn line" data-free href="/bepul">Avval bepul darsni ko‘raman</a></div>
+    </div>
+    <div class="pic"><img src="/kurs/julia.jpg" width="1080" height="1130" alt="Julia ustoz qora shlyapa va qo‘lqopda, doska oldida" fetchpriority="high"></div>
+  </div>
+</div></header>
+
+<div class="nums"><dl class="w">
+  <div><dt>video dars</dt><dd>20</dd></div>
+  <div><dt>yangi so‘z</dt><dd>400</dd></div>
+  <div><dt>o‘yin</dt><dd>140</dd></div>
+  <div><dt>imtihon</dt><dd>2</dd></div>
+</dl></div>
+
+<main>
+<section><div class="w lesson">
+  <div>
+    <h2>Bitta darsda nima qilasiz</h2>
+    <p>Dars video bilan boshlanadi va o‘zingiz bir daqiqa inglizcha gapirishingiz bilan tugaydi.</p>
+    <figure><img src="/kurs/doska.jpg" width="900" height="908" loading="lazy" alt="Julia ustoz doskada “to be” mavzusini ko‘rsatyapti"></figure>
+  </div>
+  <ul class="led">
+    <li><b>1</b><div><strong>Video dars</strong><span>Julia ustoz mavzuni o‘zbekcha, sodda qilib tushuntiradi.</span></div></li>
+    <li><b>20</b><div><strong>Yangi so‘z</strong><span>Tarjimasi, misoli va talaffuzi bilan.</span></div></li>
+    <li><b>8</b><div><strong>Tayyor ibora</strong><span>Kafeda, do‘konda, ishda shundayligicha aytasiz.</span></div></li>
+    <li><b>7</b><div><strong>O‘yin</strong><span>Kartochkalar, juftini topish, so‘z yomg‘iri, “ha yoki yo‘q”, eshitib yozish, gap yig‘ish, tezkor grammatika.</span></div></li>
+    <li><b>12</b><div><strong>Test savoli</strong><span>So‘z, grammatika va gap tuzish. Natija darhol chiqadi, qayta ishlash mumkin.</span></div></li>
+    <li><b>2</b><div><strong>Matn: biri tinglash, biri o‘qish uchun</strong><span>Har biridan keyin tushunganingizni savollar bilan tekshirasiz.</span></div></li>
+    <li><b>1</b><div><strong>Daftar vazifasi</strong><span>O‘z hayotingiz haqida bir necha gap yozasiz.</span></div></li>
+    <li><b>1</b><div><strong>Daqiqa inglizcha nutq</strong><span>Mavzu bo‘yicha o‘zingiz gapirasiz va ovozingizni yozib yuborasiz.</span></div></li>
+  </ul>
+</div></section>
+
+<section class="try"><div class="w">
+  <div><h2>Hozir sinab ko‘ring</h2><p style="margin:16px 0 0;font-size:18px">Uchta savol, yarim daqiqa. Kursdagi testlar ham shunday: javobni tanlaysiz, sababi darhol chiqadi.</p></div>
+  <div class="game" id="game" aria-live="polite"></div>
+</div></section>
+
+<section id="dastur"><div class="w">
+  <h2>20 ta mavzu, hammasi hayotdan</h2>
+  <p>Haftasiga uchta dars ochiladi: dushanba, chorshanba va juma. Kursga taxminan ikki oy ketadi.</p>
+  <ol class="prog" id="prog"></ol>
+</div></section>
+
+<section class="app" id="ilova"><div class="w">
+  <h2>Hamma narsa bitta ilovada</h2>
+  <p>Ilova sayt orqali ishlaydi va telefon ekraniga o‘rnatiladi. App Store yoki Play Market kerak emas.</p>
+  <ul>
+    <li><h3>Darslar yo‘li</h3>Darslar navbati bilan ochiladi. Bugun nima qilishni o‘ylab o‘tirmaysiz.</li>
+    <li><h3>Ball va mukofotlar</h3>Har vazifa uchun ball olasiz, ketma-ket kunlaringiz hisoblanadi.</li>
+    <li><h3>Battle</h3>Kursdoshingizni o‘yinga chaqirasiz: kim ko‘proq topadi?</li>
+    <li><h3>Ovozli so‘zlar</h3>So‘zni bosib, talaffuzini istagancha tinglaysiz.</li>
+    <li><h3>Darhol tekshiruv</h3>Testlar o‘zi tekshiriladi, qayerda xato qilganingiz ko‘rinadi.</li>
+    <li><h3>Sertifikat yo‘li</h3>Umumiy balingiz doim ko‘rinib turadi. Ikkala imtihonni topshirib, 100 balldan 70 ball yig‘sangiz, sertifikat olasiz.</li>
+    <li data-practice hidden><h3>Har kungi mashq</h3>So‘zlar unutilmasidan oldin qaytib keladi: 1, 2, 4, 8, 16 va 30 kundan keyin.</li>
+    <li data-practice hidden><h3>Gapirish xonasi</h3>Julia ustoz savollari, ikki kishilik dialog, tez o‘qish va tez aytish.</li>
+    <li data-practice hidden><h3>Jonli o‘yin</h3>Kechqurun hamma bir vaqtda o‘ynaydi, reyting shu zahoti chiqadi.</li>
+  </ul>
+</div></section>
+
+<section id="tarif"><div class="w">
+  <h2>Ikki tarif, darslar bir xil</h2>
+  <p>“Julia bilan” tarifida bunga har haftalik jonli dars qo‘shiladi: ustoz bilan o‘zingiz gaplashasiz.</p>
+  <div class="plans">
+    <div class="plan">
+      <h3>Mustaqil</h3>
+      <p>O‘z vaqtida, o‘zi shug‘ullanadiganlarga.</p>
+      <ul>
+        <li>20 ta video dars</li>
+        <li>140 ta o‘yin, har darsda testlar va vazifalar</li>
+        <li>Ilova: ball, mukofot va battle</li>
+        <li>Ikkita imtihon, 70 balldan sertifikat</li>
+      </ul>
+      <div class="price" data-price="priceSelf"><b>Narxi 10-yanvarda aytiladi</b></div>
+      <a class="btn line" href="#yozilish" data-plan="self">Mustaqil tarifga yozilish</a>
+    </div>
+    <div class="plan main">
+      <h3>Julia bilan</h3>
+      <p>Gapirishga uyaladiganlarga, jonli mashq kerak bo‘lganlarga.</p>
+      <ul>
+        <li>“Mustaqil” tarifidagi hamma narsa</li>
+        <li>Har hafta Julia ustoz bilan bitta jonli gapirish darsi</li>
+        <li>Birinchi 3 darsdan keyin yoqmasa, pulingiz to‘liq qaytariladi</li>
+      </ul>
+      <div class="price" data-price="price"><b>Narxi 10-yanvarda aytiladi</b></div>
+      <a class="btn" href="#yozilish" data-plan="julia">Julia bilan o‘qiyman</a>
+    </div>
+  </div>
+  <div class="sign">
+    <div class="note"><div id="note"><h3>Narxlar jonli efirda aytiladi</h3><p>10-yanvar, soat 20:00, Instagram’da <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a> sahifasida. Hozir raqamingizni qoldiring, to‘lov keyin.</p></div>
+      <h4>Kursgacha nima qilsa bo‘ladi</h4>
+      <p><a data-free href="/bepul">Bepul darslarni</a> boshlang: usulim sizga yoqadimi, ko‘rasiz.</p>
+      <p><a href="/test" data-src>Daraja testini</a> yeching: kurs sizga mosmi, bilib olasiz.</p></div>
+    <div class="form" id="yozilish">
+      <form id="f" novalidate>
+        <h3>Kursga yozilish</h3>
+        <label>Ismingiz<input name="name" autocomplete="name" placeholder="Malika" maxlength="60" required></label>
+        <label>Telefon raqamingiz<input name="contact" type="tel" autocomplete="tel" inputmode="tel" placeholder="+998 90 123 45 67" maxlength="60" required></label>
+        <fieldset><legend>Tarif</legend>
+          <label><input type="radio" name="plan" value="julia">Julia bilan</label>
+          <label><input type="radio" name="plan" value="self">Mustaqil</label>
+          <label><input type="radio" name="plan" value="" checked>Hali bilmayman</label></fieldset>
+        <div class="hp" aria-hidden="true"><label>Bo‘sh qoldiring<input name="jp_extra" tabindex="-1" autocomplete="off"></label></div>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" id="go">Yozilish</button>
+        <p class="small">Hozir to‘lov yo‘q. Tugmani bossangiz, kurs haqida siz bilan bog‘lanishimizga rozi bo‘lasiz. <a href="/maxfiylik">Maxfiylik siyosati</a>.</p>
+      </form>
+      <div class="done" id="done" tabindex="-1" hidden>
+        <h3>Yozildingiz, <span id="who"></span>!</h3>
+        <p>Raqamingiz saqlandi, kurs bo‘yicha siz bilan bog‘lanamiz. Kurs boshlanguncha bepul darslardan boshlab turing.</p>
+        <a class="btn" data-free href="/bepul">Bepul darslarga o‘tish</a>
+        <a class="btn line" href="https://t.me/julia_polyglot5" target="_blank" rel="noopener">Telegram kanalga qo‘shilish</a>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="w who">
+  <img src="/author/julia.jpg" loading="lazy" alt="Zulayho Ashurova, Julia ustoz">
+  <div><h2>Julia ustoz</h2>
+    <p>Zulayho Ashurova 18 yildan beri ingliz tilidan dars beradi. 2009–2020 yillarda Xitoyda o‘qitgan, hozir Toshkentda, Xalqaro ijtimoiy innovatsiyalar universitetida ishlaydi.</p>
+    <p>Webster University magistri, PhD tadqiqotchi. <a href="/muallif">Batafsil</a></p></div>
+</div></section>
+
+<section class="faq"><div class="w">
+  <h2>Ko‘p so‘raladigan savollar</h2>
+  <div class="q">
+    <details><summary>Bu kurs menga mosmi?</summary><p>Inglizcha harflarni o‘qiy olsangiz va oddiy so‘zlarni bilsangiz, lekin gap tuzishga qiynalsangiz, mos. Alifboni o‘rgatishdan boshlamaymiz. Ikkilansangiz, <a href="/test" data-src>bepul daraja testini</a> yeching.</p></details>
+    <details><summary>Kuniga qancha vaqt ketadi?</summary><p>Dars kuni taxminan 45 daqiqa, boshqa kunlari 25–30 daqiqa. Darsni o‘zingizga qulay paytda o‘tasiz.</p></details>
+    <details><summary>Kompyuter kerakmi?</summary><p>Yo‘q, telefon va internet yetadi. Kompyuterda ham ishlaydi.</p></details>
+    <details><summary>Kurs oxirida nimani uddalayman?</summary><p>O‘zingiz, oilangiz, ishingiz, kecha nima qilganingiz va rejalaringiz haqida sodda gaplar bilan gapira olasiz, kafeda va do‘konda o‘zingizni tushuntirasiz. Natija mashqingizga bog‘liq: darsni ko‘rib, gapirmagan odam gapirib ketmaydi.</p></details>
+    <details><summary>Yoqmasa-chi?</summary><p>“Julia bilan” tarifida birinchi 3 darsdan keyin yoqmasa, pulingizni to‘liq qaytaramiz. Undan oldin bepul darslarni ko‘rib, o‘zingizga mosligini bilib olishingiz mumkin.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="w"><span>© Julia Academy</span><a href="https://instagram.com/julia_polyglot">Instagram</a><a href="https://t.me/julia_polyglot5">Telegram</a><a href="/kurslar">Bepul kurslar</a><a href="/maxfiylik">Maxfiylik</a></div></footer>
+<div class="bar" id="bar"><a class="btn" href="#yozilish">Kursga yozilish</a></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, all = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; }
+  var q = new URLSearchParams(location.search), src = (q.get('src') || q.get('from') || q.get('utm_source') || (document.referrer.indexOf('instagram') >= 0 ? 'instagram' : '') || 'kurs-sahifasi').slice(0, 40);
+  all('[data-free]').forEach(function (a) { a.href = '/bepul?src=' + encodeURIComponent(src); });
+  all('[data-src]').forEach(function (a) { a.href += '?src=' + encodeURIComponent(src); });
+
+  var P = [['First impressions', 'O‘zingizni tanishtirasiz'], ['Can I take your details?', 'Anketa to‘ldirasiz, raqamingizni aytasiz'], ['Lost property', 'Yo‘qolgan narsangizni tasvirlaysiz'], ['My family and friends', 'Oilangiz haqida gapirasiz'], ['A new home', 'Uyingizni tasvirlaysiz, ijaraga uy so‘raysiz'],
+    ['My day', 'Kun tartibingizni aytasiz'], ['Working life', 'Ish va kasb haqida gapirasiz'], ['Are you free?', 'Uchrashuv kelishasiz'], ['At the café', 'Kafeda buyurtma berasiz'], ['At the shop', 'Kiyim tanlaysiz, narxini so‘raysiz'], null,
+    ['What can you do?', 'Nimalarni uddalashingizni aytasiz'], ['Free time', 'Qiziqishlaringiz haqida suhbatlashasiz'], ['What’s happening now?', 'Hozir nima bo‘layotganini aytasiz'], ['Find the way', 'Yo‘l so‘raysiz va tushuntirasiz'], ['Travel and weather', 'Sayohatga tayyorlanasiz, maslahat berasiz'],
+    ['Where were you yesterday?', 'Kecha qayerda bo‘lganingizni aytasiz'], ['My weekend', 'Dam olish kuningizni hikoya qilasiz'], ['A funny story', 'Boshingizdan o‘tgan voqeani aytib berasiz'], ['My plans', 'Kelajak rejalaringizni aytasiz'], ['Which is better?', 'Ikki narsani solishtirasiz'], null], n = 0;
+  P.forEach(function (p, i) {
+    var li = el('li'), d = el('div');
+    if (p) li.appendChild(el('i', String(++n))); else li.className = 'ex';
+    d.appendChild(el('b', p ? p[0] : i < 12 ? 'Oraliq imtihon' : 'Yakuniy imtihon')); d.appendChild(el('span', p ? p[1] : i < 12 ? '1–10-darslar bo‘yicha, 10-dars bilan birga' : 'Butun kurs bo‘yicha, 20-dars bilan birga')); li.appendChild(d); $('prog').appendChild(li);
+  });
+
+  // three sample questions
+  var Q = [
+    { q: 'My sister ___ a doctor.', uz: 'Opam shifokor.', o: ['is', 'are', 'gap shundoq ham to‘g‘ri'], a: 0, why: 'O‘zbekchada “Opam shifokor” deymiz, inglizchada esa orada “is” turishi shart.' },
+    { q: '___ a coffee, please.', uz: 'Menga bitta qahva, iltimos.', o: ['Give me', 'I’d like', 'I’m like'], a: 1, why: '“I’d like” kafeda eng muloyim va eng ko‘p ishlatiladigan ibora.' },
+    { q: 'I ___ coffee every morning.', uz: 'Har kuni ertalab qahva ichaman.', o: ['am drink', 'drinking', 'drink'], a: 2, why: 'Har kungi odat uchun fe’lning o‘zi yetadi: I drink.' }
+  ], at = 0, right = 0, G = $('game');
+  function ask() {
+    var x = Q[at], box = el('div', '', 'o'), fb = el('p', '', 'fb'), next = el('button', at < 2 ? 'Keyingisi' : 'Natijam', 'btn'); G.textContent = ''; next.type = 'button'; next.style.visibility = 'hidden';
+    G.appendChild(el('p', x.q, 'q')); G.appendChild(el('p', x.uz, 'uz'));
+    x.o.forEach(function (t, i) { var b = el('button', t); b.type = 'button'; b.onclick = function () {
+      var bs = box.querySelectorAll('button'); bs.forEach(function (k) { k.disabled = true; }); bs[x.a].className = 'ok'; if (i === x.a) right++; else b.className = 'no';
+      fb.textContent = (i === x.a ? 'To‘g‘ri. ' : 'Unchalik emas. ') + x.why; next.style.visibility = '';
+    }; box.appendChild(b); });
+    next.onclick = function () { at++; if (at < Q.length) ask(); else end(); };
+    G.appendChild(box); G.appendChild(fb); G.appendChild(next);
+  }
+  function end() {
+    G.textContent = ''; G.appendChild(el('p', '3 tadan ' + right + ' ta to‘g‘ri', 'q'));
+    G.appendChild(el('p', right === 3 ? 'Qoidani bilasiz. Endi shu gaplarni ikkilanmasdan ayta olish qoldi, kursda aynan shuni mashq qilamiz.' : 'Bu xatolar deyarli hammada bo‘ladi. Kursda har birini gapirib mashq qilamiz.', 'fb'));
+    var a = el('a', 'Kursga yozilish', 'btn'); a.href = '#yozilish'; G.appendChild(a);
+  }
+  ask();
+
+  // the price and the app parts come from the server, so nothing is shown before its time
+  fetch('/api/kurs').then(function (r) { return r.json(); }).then(function (k) {
+    if (k.practice) all('[data-practice]').forEach(function (x) { x.hidden = false; });
+    if (k.live) return;
+    all('[data-price]').forEach(function (p) { var v = k[p.dataset.price]; p.firstChild.textContent = v ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m' : 'Narxini bilish uchun yoziling'; });
+    $('note').textContent = ''; $('note').appendChild(el('h3', 'Yozilish uchun raqam yetadi')); $('note').appendChild(el('p', 'Raqamingizni qoldiring, to‘lov va kursga kirish bo‘yicha siz bilan bog‘lanamiz.'));
+  }).catch(function () { });
+
+  // phones: the sign-up button stays at hand, but not over the form
+  if ('IntersectionObserver' in window) {
+    var seen = {}, io = new IntersectionObserver(function (es) { es.forEach(function (e) { seen[e.target.id || 'hero'] = e.isIntersecting; }); $('bar').classList.toggle('on', !seen.hero && !seen.yozilish); });
+    io.observe(document.querySelector('.hero')); io.observe($('yozilish'));
+  }
+
+  all('[data-plan]').forEach(function (a) { a.addEventListener('click', function () { f.elements.plan.value = a.dataset.plan; }); });
+  var f = $('f'), err = $('err'), go = $('go');
+  var E = { name: 'Ismingizni yozing', contact: 'Raqamni to‘liq yozing, masalan +998 90 123 45 67', busy: 'Juda ko‘p urinish. Birozdan keyin qayta bosing.', fail: 'Saqlanmadi. Bir daqiqadan keyin qayta bosing.' };
+  f.onsubmit = function (e) {
+    e.preventDefault(); err.textContent = '';
+    var d = { name: f.elements.name.value.trim(), contact: f.elements.contact.value.trim(), jp_extra: f.elements.jp_extra.value, source: src, plan: f.elements.plan.value };
+    if (d.name.length < 2) { err.textContent = E.name; f.elements.name.focus(); return; }
+    if (d.contact.replace(/\D/g, '').length < 9) { err.textContent = E.contact; f.elements.contact.focus(); return; }
+    go.disabled = true; go.textContent = 'Kuting…';
+    fetch('/api/kurs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.ok ? null : r.json().catch(function () { return {}; }).then(function (j) { throw { code: j.code || 'fail' }; }); })
+      .then(function () { $('who').textContent = d.name.split(' ')[0]; f.hidden = true; $('done').hidden = false; $('done').focus(); })
+      .catch(function (x) { err.textContent = x && x.code ? E[x.code] || E.fail : 'Internet bilan bog‘lanib bo‘lmadi. Qayta bosing.'; })
+      .then(function () { go.disabled = false; go.textContent = 'Yozilish'; });
+  };
+})();
+</script>
+</body>
+</html>
