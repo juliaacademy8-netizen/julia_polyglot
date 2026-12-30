@@ -81,13 +81,14 @@ Course videos can live on Bunny Stream instead of YouTube, so they play only on 
 Bepul va pullik yo‘l kurslarida ishlaydi (`group.free` yoki `group.path`). Telefonda bosh ekranga o‘rnatiladi.
 
 - **Mashq**: har kuni o‘quvchiga moslab tuziladigan so‘z o‘yini; so‘zlar 1, 2, 4, 8, 16, 30 kundan keyin qaytadi (`shared/practice.js`, `public/practice.js`).
-- **Gapirish**: Mrs Julia savollari, ikki rangli dialog (qizil: Julia, ko‘k: o‘quvchi) 3 bosqichda, tez o‘qish, tez aytish, 60-45-30 soniyali nutq va ovoz kundaligi (`public/talk.js`).
+- **Gapirish**: Mrs Julia savollari, ikki rangli dialog (bordo: Julia, oq: o‘quvchi) 3 bosqichda, tez o‘qish, tez aytish, 60-45-30 soniyali nutq va ovoz kundaligi (`public/talk.js`).
 - **Battle** mavzu bo‘yicha ham, aralash ham (`shared/free-battle.js`).
 - **Jonli o‘yin**: har kuni 21:00 da (Toshkent) hamma bir vaqtda o‘ynaydi; vaqti «Ilova» sahifasida o‘zgaradi (`shared/live-arena.js`, `public/live.js`).
 - **Reyting**: umumiy reyting, haftalik liga, 20 ta mukofot. Boshqa o‘quvchilarga faqat ism va familiyaning birinchi harfi ko‘rinadi.
 - **Tovush va musiqa** brauzerda yasaladi, fayl yo‘q (`public/sound.js`).
 - **Mrs Julia AI** ixtiyoriy: `GROQ_API_KEY` bo‘lsa suhbat yoqiladi; `ELEVENLABS_API_KEY` va `JULIA_VOICE_ID` bo‘lsa Julia ovozida gapiradi. Kunlik cheklovlar: `JULIA_TURNS_PAID` (30), `JULIA_TURNS_FREE` (6), `JULIA_TURNS_ALL` (1500).
+- **Ko‘rinish**: bordo, shokolad, oltin; emoji o‘rniga ingichka ikonkalar (`public/look.css`, `public/look.js`, `public/picons.svg`: Phosphor Icons, MIT). Shu fayllar olib tashlansa, eski ko‘k-sariq ko‘rinish qaytadi.
 
-Pullik kurs matnlari bu ochiq repozitoriyga qo‘yilmaydi: ular «Kurslar» sahifasida fayl qilib yuklanadi. Haftaning qo‘shimcha maydonlari: `talk`, `ask`, `model`, `fast`, `twist`, `phrases`.
+Pullik kurs matnlari bu ochiq repozitoriyga qo‘yilmaydi: ular «Kurslar» sahifasida fayl qilib yuklanadi. Haftaning qo‘shimcha maydonlari: `talk`, `ask`, `model`, `fast`, `twist`, `phrases`. Slaydlar (`files`) va kompyuter ovozlari (`sounds`) ham shu fayl ichida keladi.
 
 Sinov: `node test/practice.test.js`.

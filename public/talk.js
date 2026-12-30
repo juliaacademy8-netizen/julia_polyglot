@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const { esc, icon, $, $$ } = UI;
-  const V = App.views, FACE = '/author/julia-round.png';
+  const V = App.views, FACE = '/author/julia-hat.jpg';
   const FEEL = ['😰', '😟', '😐', '🙂', '😎'], FEEL_T = ['Juda qo‘rqaman', 'Hayajondaman', 'O‘rtacha', 'Yaxshi', 'Bemalol gapiraman'];
   const speakTime = (s) => 900 + String(s).length * 75;
   const min = (sec) => sec < 60 ? sec + ' soniya' : Math.floor(sec / 60) + ' daqiqa';
@@ -37,7 +37,7 @@
   const hide = (s, round) => round === 1 ? s : s.split(' ').map((w, i) => round === 2 ? (i % 2 ? w.replace(/[A-Za-z’']+/, m => m.length > 1 ? m[0] + '_'.repeat(Math.min(6, m.length - 1)) : m) : w) : (i === 0 ? w : '')).join(' ').trim() + (round === 3 && s.includes(' ') ? ' …' : '');
   async function dialogue(l) {
     await need(); const round = Math.min(3, l.round + 1), p = App.player(() => App.render()), T = l.talk, lines = T.lines; let i = 0, said = 0, sec = 0, mine = lines.filter(x => x.who === T.you).length;
-    p.bar(0); p.mid.innerHTML = '<div class="play-end"><span class="play-e" aria-hidden="true">🎭</span><h1>' + round + '-bosqich: ' + ['o‘qib ayting', 'yarmi yashirin', 'yoddan ayting'][round - 1] + '</h1><p>' + esc(T.intro) + '</p><p class="who"><b class="red">Qizil</b> gaplarni Mrs Julia aytadi, <b class="blue">ko‘k</b> gaplarni siz aytasiz.</p></div>'; p.next('Boshladik', start);
+    p.bar(0); p.mid.innerHTML = '<div class="play-end"><span class="play-e" aria-hidden="true">🎭</span><h1>' + round + '-bosqich: ' + ['o‘qib ayting', 'yarmi yashirin', 'yoddan ayting'][round - 1] + '</h1><p>' + esc(T.intro) + '</p><p class="who"><b class="hers">Bordo</b> gaplarni Mrs Julia o‘qiydi, <b class="his">oq</b> gaplarni siz.</p></div>'; p.next('Boshladik', start);
     function start() { p.noFoot(); p.mid.innerHTML = '<div class="dlg" aria-live="polite"></div>'; step(); }
     function bubble(x, txt, me) { const b = document.createElement('div'); b.className = 'bub two' + (me ? ' me' : ''); b.innerHTML = '<small>' + (me ? 'Siz' : 'Mrs Julia') + (/^(julia|siz)$/i.test(x.who) ? '' : ' · ' + esc(x.who)) + '</small><p>' + esc(txt) + '</p>'; $('.dlg', p.mid).appendChild(b); b.scrollIntoView({ block: 'end', behavior: 'smooth' }); return b; }
     function step() {

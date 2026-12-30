@@ -1,0 +1,22 @@
+/* The look of the student app (path courses, free and paid): burgundy, chocolate, ivory and gold, as on the lesson slides.
+ * It works only while <html> has data-look="jp" (set in look.js). Delete the two look files and the app is navy and yellow again. */
+html[data-look="jp"] {
+  --deep: #6B1528; --deep-2: #4A0E1C; --deep-line: #C9A574; --pop: #C9A574; --pop-glow: #C9A57455; --pop-soft: #EADBCD; --on-pop: #2E1A14;
+  --brand: #6B1528; --brand-2: #8A2238; --brand-soft: #F3E7DD; --brand-ink: #FFFFFF; --bg: #FBF7F3; --surface: #F6EDE5; --card: #FFFFFF; --line: #E8DACE; --line-2: #D3BDAC;
+  --fg: #2E1A14; --muted: #7A5A4A; --faint: #8F7364; --info-soft: #F3E7DD; --display: Georgia, "Gelasio", "Noto Serif", "Times New Roman", serif;
+  --shadow: 0 1px 2px rgba(58, 33, 25, .06), 0 4px 16px rgba(58, 33, 25, .07);
+}
+html[data-look="jp"][data-dark="1"] {
+  --brand: #E5AAB4; --brand-2: #F0C3CB; --brand-soft: #3D1C22; --brand-ink: #2A0A12; --bg: #1D110E; --surface: #281915; --card: #2C1C17; --line: #45302A; --line-2: #604439;
+  --fg: #F6EDE5; --muted: #C9B2A4; --faint: #A38A7C; --info-soft: #3D1C22; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+}
+html[data-look="jp"] h1, html[data-look="jp"] h2 { letter-spacing: 0; font-family: var(--display); }
+html[data-look="jp"] .c0 { background: #6B1528; } html[data-look="jp"] .c1 { background: #3A2119; } html[data-look="jp"] .c2 { background: #8A5A1E; } html[data-look="jp"] .c3 { background: #4F5B3A; }
+html[data-look="jp"] .play-o.four .g-opt { color: #fff; }
+.brand-mark .hat { width: 100%; height: 100%; display: block; }
+/* line icons in place of emoji */
+.pi { width: 1.12em; height: 1.12em; fill: currentColor; vertical-align: -.2em; flex: none; display: inline-block; }
+html[data-look="jp"] .play-e .pi, html[data-look="jp"] .fc-f i .pi, html[data-look="jp"] .celebrate-emoji .pi { width: 1.5em; height: 1.5em; color: var(--brand); }
+html[data-look="jp"] .quest > span .pi, html[data-look="jp"] .tiles2 span .pi, html[data-look="jp"] .tl-g span .pi, html[data-look="jp"] .feel span .pi { color: var(--brand); }
+.pi.gold { color: #B08945; } .pi.silver { color: #8D8782; } .pi.bronze { color: #9A5A34; } .pi.good { color: var(--good) !important; } .pi.bad { color: var(--bad) !important; }
+.deep-gold .pi, html[data-look="jp"] .path-top .pi, html[data-look="jp"] .lg-top .pi, html[data-look="jp"] .arena .pi, html[data-look="jp"] .vs .pi, html[data-look="jp"] .fly .pi { color: #C9A574; }

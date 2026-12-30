@@ -179,7 +179,7 @@
     if (!nav.some(n => n[0] === route) && !V[route]) route = nav[0][0];
     if (App.me.role === 'student' && !nav.some(n => n[0] === route) && !['dotask', 'play', 'week'].includes(route)) route = 'home';
     if (App.me.role === 'teacher' && FREE_NAV.some(n => n[0] === route) && !TEACHER_NAV.some(n => n[0] === route)) route = 'dashboard';
-    App.route = route;
+    App.route = route; if (App.look) App.look(App.isFree()); // burgundy student look
     UI.clearCharts();
     UI.hush();
     let badge = 0;

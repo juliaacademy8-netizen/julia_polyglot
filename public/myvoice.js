@@ -6,7 +6,7 @@
     await UI.loadVoices();
     const all = await App.call('voiceTexts');
     const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-    const mine = all.filter(x => has(UI.clips, x.key)), words = all.filter(x => !has(UI.clips, x.key) && has(UI.words, x.key)), todo = all.filter(x => !has(UI.clips, x.key) && !has(UI.words, x.key));
+    const own = k => has(UI.clips, k) && !/-pc\.mp3$/.test(UI.clips[k]), mine = all.filter(x => own(x.key)), words = all.filter(x => !own(x.key) && has(UI.words, x.key)), todo = all.filter(x => !own(x.key) && !has(UI.words, x.key)); // -pc = computer voice from a course file
     const row = (x, done) => '<div class="card voice-row" data-k="' + esc(x.key) + '"><div class="grow"><p class="voice-t">' + esc(x.text) + '</p><p class="tiny muted">' + esc(x.where) + '</p><audio controls hidden></audio></div><div class="row">' +
       (done ? '<button class="btn sm" data-a="play">' + icon('sound') + esc(t('Listen')) + '</button>' : '') + '<button class="btn sm ' + (done ? '' : 'primary') + '" data-a="rec">' + esc(done ? t('Record again') : t('Record')) + '</button><button class="btn sm primary" data-a="save" hidden>' + esc(t('Save')) + '</button></div></div>';
     const block = (title, list, done, open) => '<details class="voice-b" ' + (open ? 'open' : '') + '><summary><h2>' + esc(title) + ' (' + list.length + ')</h2></summary><div class="stack-sm">' + list.map(x => row(x, done)).join('') + '</div></details>';

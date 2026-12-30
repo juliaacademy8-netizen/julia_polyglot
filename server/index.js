@@ -238,7 +238,12 @@ load();setInterval(()=>{},1000);
     if (user.role === 'student' && f.owner !== 'teacher' && f.owner !== user.studentId) return res.status(403).send('Forbidden');
     res.setHeader('Content-Type', f.type || 'application/octet-stream');
     res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(f.name) + '"');
-    res.send(f.data);
+    // iPhones play sound and video only from servers that answer "Range" requests.
+    const d = f.data, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); res.setHeader('Accept-Ranges', 'bytes');
+    if (!m || (!m[1] && !m[2])) return res.send(d);
+    const a = m[1] ? Number(m[1]) : Math.max(0, d.length - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), d.length - 1) : d.length - 1;
+    if (a > b) { res.setHeader('Content-Range', 'bytes */' + d.length); return res.status(416).end(); }
+    res.status(206).setHeader('Content-Range', 'bytes ' + a + '-' + b + '/' + d.length); res.end(d.subarray(a, b + 1));
   });
 
   // Our own pages and scripts: the browser always asks for the newest version (no old menu after an update).

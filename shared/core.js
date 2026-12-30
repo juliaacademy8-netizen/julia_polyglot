@@ -247,7 +247,7 @@
 
   /* Real voices: recordings the teacher makes herself (page "My voice"). key = the text in lower case without the final mark. */
   const voiceKey = (s) => String(s || '').replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?…]+$/, '').trim();
-  api.voiceClips = async (ctx) => { authed(ctx); const o = {}; ctx.store.all('voice').forEach(v => { o[v.key] = v.url; }); return o; };
+  api.voiceClips = async (ctx) => { authed(ctx); const o = {}; ctx.store.all('voice').forEach(v => { const c = v.courseId && ctx.store.get('courses', v.courseId); if (!v.courseId || (c && courseVisible(ctx, c))) o[v.key] = v.url; }); return o; }; // sounds of a course file only for its students
   api.voiceTexts = async (ctx) => {
     teacher(ctx); const out = new Map(); const st = ctx.store;
     const add = (text, where) => { const k = voiceKey(text); if (k && /[a-z]/.test(k) && !out.has(k)) out.set(k, { key: k, text: String(text).trim(), where }); };
@@ -268,6 +268,10 @@
     teacher(ctx); const key = voiceKey(a.text); if (!key || !/^\/files\/[\w-]+\//.test(String(a.url || ''))) throw err('Recording is missing');
     const cur = ctx.store.all('voice').find(v => v.key === key);
     return ctx.store.put('voice', { id: cur ? cur.id : uid('v'), key, url: a.url, at: ctx.now() });
+  };
+  const courseVoice = (ctx, courseId, x) => { // a computer voice from a course file; it never replaces the teacher's own recording
+    const key = voiceKey(x.text), cur = ctx.store.all('voice').find(v => v.key === key); if (!key || !/^\/files\/[\w-]+\/[\w-]+-pc\.mp3$/.test(String(x.url || '')) || (cur && !cur.courseId)) return null;
+    return ctx.store.put('voice', { id: cur ? cur.id : uid('v'), key, url: x.url, courseId, at: ctx.now() });
   };
   api.removeVoice = async (ctx, a) => { teacher(ctx); const v = ctx.store.all('voice').find(x => x.key === voiceKey(a.text)); if (v) await ctx.store.del('voice', v.id); return true; };
 
@@ -1275,7 +1279,7 @@
     };
   };
 
-  const exportsObj = { api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter, battleSide, usePractice };
+  const exportsObj = { courseVoice, api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter, battleSide, usePractice };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObj;
   else root.IRMMCore = exportsObj;
 })(typeof window !== 'undefined' ? window : globalThis);
