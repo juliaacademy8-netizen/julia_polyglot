@@ -13,6 +13,7 @@ const multer = require('multer');
 const core = require('../shared/core.js');
 const { openDb } = require('./db');
 const { makeAi, transcribe } = require('./ai');
+const { mountInstagram } = require('./instagram');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.join(__dirname, '..');
@@ -27,7 +28,7 @@ async function main() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(require('compression')()); // gzip: pages and scripts load about 4x faster on phones
-  app.use(express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '5mb', verify: (req, res, buf) => { if (req.url.startsWith('/webhooks/')) req.rawBody = buf; } }));
   app.use(cookieParser());
 
   const loginAttempts = new Map();
@@ -98,7 +99,7 @@ async function main() {
   setInterval(autopilot.tick, 60e3).unref();
 
   app.get('/api/status', (req, res) => {
-    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, permanentStorage: db.permanent, user: userFromReq(req) ? true : false });
+    res.json({ setup: !!db.store.get('auth', 'teacher'), ai: ai.enabled, aiProvider: ai.provider, instagram: true, permanentStorage: db.permanent, user: userFromReq(req) ? true : false });
   });
 
   app.post('/api/setup', async (req, res) => {
@@ -220,6 +221,8 @@ load();setInterval(()=>{},1000);
     res.setHeader('Content-Type', 'image/svg+xml'); res.setHeader('Cache-Control', 'no-store');
     res.send(await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }));
   });
+
+  mountInstagram(app, { db, ai, transcribe, userFromReq }); // Instagram Direct auto-reply (webhook + teacher page)
 
   const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: (Number(process.env.MAX_UPLOAD_MB) || 50) * 1024 * 1024 } });
   app.post('/api/upload', upload.single('file'), async (req, res) => {

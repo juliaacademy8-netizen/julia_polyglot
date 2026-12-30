@@ -8,7 +8,7 @@
   const JULIA = { 1: '', 2: '', 3: '', 4: '' };
   const TITLES = { 1: 'Getting to know people', 2: 'Time, numbers and my day', 3: 'My family', 4: 'Kafeda buyurtma' };
   const EXTRA = {
-    1: [['WR9_nsLyaEY', 'Welcome!', 'VOA Learning English', '3:51', 'Anna o‘zini qanday tanishtiradi? Eshitgan salomlashish so‘zlarini daftarga yozing.'], ['1-U7o9xjWQc', 'Hello, I’m Anna!', 'VOA Learning English', '4:00', '«Nice to meet you» necha marta aytildi? Sanab ko‘ring.']],
+    1: [],
     2: [['s4OpGYSLsws', 'Numbers 0–20', 'ESL and Popular Culture', '0:53', 'Birinchi marta eshiting, ikkinchi marta videodan oldin ayting.'], ['YuXFxvTbviI', '1–100 Learn Basic English Numbers', 'Shaw English Online', '5:06', '13 va 30, 14 va 40 farqiga quloq soling.']],
     3: [['FPC_LBp8ifM', 'Family and relatives', 'Test-English', '2:22', 'Siz uchun yangi 3 ta so‘zni yozib oling.'], ['cyRaZA9ZD08', 'Meet My Family', 'VOA Learning English', '5:01', 'Anna oilasidagi kimlarni aytdi? Ro‘yxat qiling.']],
     4: [['bgfdqVmVjfk', 'At the Restaurant Conversation', 'Easy English', '4:49', 'Buyurtma berishda aytilgan 2 ta gapni yozib oling.'], ['2VeQTuSSiI0', 'English Conversation at a Café', 'English Panda', '4:08', 'O‘zingizga yoqqan bitta gapni yodlang.']]

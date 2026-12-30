@@ -47,6 +47,8 @@
   // Path courses (free and paid): the student app sections right after Home. "My points" is replaced by the league.
   const FREE_NAV = [STUDENT_NAV[0], ['practice', 'spark', 'Word practice'], ['talk', 'mic', 'Speaking'], ['battle', 'swords', 'Battle'], ['live', 'game', 'Live game'], ['league', 'cup', 'League & awards']].concat(STUDENT_NAV.slice(1).filter(n => n[0] !== 'points'));
   App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : App.isFree && App.isFree() ? FREE_NAV : STUDENT_NAV;
+  // The Instagram assistant needs the hosted server (it receives Meta webhooks).
+  if (window.Platform && Platform.mode === 'server') TEACHER_NAV.splice(TEACHER_NAV.findIndex(n => n[0] === 'assistant'), 0, ['instagram', 'insta', 'Instagram']);
 
   App.go = function (route, params) {
     App.params = params || {};
