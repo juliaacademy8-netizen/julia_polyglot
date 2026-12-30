@@ -19,6 +19,7 @@
     if (part === 'learn') h = goals;
     const vArr = Array.isArray(w.vocabulary) ? w.vocabulary : [];
     h += blk(t('Vocabulary') + (vArr.length > 10 ? ' (' + vArr.length + ')' : ''), vArr.length > 10 ? '<div class="vocab-grid">' + vArr.map(x => { const p = String(x).split(' — '); return '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(p[0]) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(p[0]) + '</b>' + (p[1] ? '<span class="muted"> — ' + esc(p[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>' : (vocab ? '<p>' + esc(vocab) + '</p>' : ''));
+    if (w.phrases && w.phrases.length) h += blk('Real hayot iboralari', '<div class="vocab-grid">' + w.phrases.map(x => '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(x.en) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(x.en) + '</b><span class="muted"> — ' + esc(x.uz) + '</span></div>').join('') + '</div>');
     if (w.grammarNotes) h += blk(t('Grammar') + (w.grammar ? ': ' + w.grammar : ''), '<div class="prose-box">' + esc(w.grammarNotes) + '</div>');
     if (w.mnemo && w.mnemo.length) h += blk('Mnemonika: so‘zni rasm bilan eslang', '<div class="stack-sm">' + w.mnemo.map(m => '<div class="prose-box small"><b>' + esc(m[0]) + '</b> ≈ ' + esc(m[1]) + '. ' + esc(m[2]) + '</div>').join('') + '</div>');
     if (w.chain) h += blk('Zanjir hikoya', '<div class="prose-box">' + esc(w.chain).replace(/\*(.+?)\*/g, '<b>$1</b>') + '</div>');

@@ -19,7 +19,8 @@
       App.renderWeek(w, { part: 'learn', teacher: o.teacher })) +
       (ex.length ? st(++n, 'Mashq qilamiz', 'Mavzuni tushundingizmi? Tekshirib ko‘ring.', '<div class="steps">' + ex.map(task).join('') + '</div>') : '') +
       (games.length || cards.length ? st(++n, 'O‘yinlar bilan mustahkamlaymiz', 'So‘z va qoidalar esda qolsin.', '<div class="steps">' + games.map(g => btn('data-play', g, 'game', false)).join('') + cards.map(f => '<a class="step" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('down') + '<span>' + esc(f.title) + '</span></a>').join('') + '</div>') : '') +
-      st(++n, 'Uy vazifasi', 'Mashq, daftarga yozish va ovozli xabar. Gapirish, gapirish va gapirish!', App.renderWeek(w, { part: 'home', teacher: o.teacher }) + (talk.length ? '<div class="steps">' + talk.map(task).join('') + '</div>' : ''));
+      st(++n, 'Uy vazifasi', 'Mashq, daftarga yozish va ovozli xabar. Gapirish, gapirish va gapirish!', App.renderWeek(w, { part: 'home', teacher: o.teacher }) + (talk.length ? '<div class="steps">' + talk.map(task).join('') + '</div>' : '')) +
+      (o.teacher ? '' : st(++n, 'Gapiring va bellashing', 'Dialog, tez o‘qish, tez aytish. Keyin quiz va boshqa o‘quvchilar bilan battle!', '<div class="steps"><button class="step" data-sayl="' + w.n + '">' + icon('mic') + '<span>Dialog, tez o‘qish, tez aytish</span></button><button class="step" data-quiz="' + w.n + '">' + icon('spark') + '<span>Mavzu quizi</span></button><button class="step" data-duel="' + w.n + '">' + icon('swords') + '<span>Mavzu battle’i</span></button></div>'));
   };
 
   let lib = null;

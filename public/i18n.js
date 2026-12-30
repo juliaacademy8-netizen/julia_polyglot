@@ -625,6 +625,7 @@ window.I18N = (function () {
     'Something went wrong': ['Xatolik yuz berdi', 'Что-то пошло не так'],
     'Speak for one minute on the card.': ['Karta bo‘yicha bir daqiqa gapiring.', 'Говорите одну минуту по карточке.'],
     'Speaking': ['Gapirish', 'Говорение'],
+    'Word practice': ['So‘z mashqi', 'Тренировка слов'], 'Practice': ['Mashq', 'Практика'], 'Live game': ['Jonli o‘yin', 'Живая игра'], 'League & awards': ['Reyting va mukofotlar', 'Рейтинг и награды'], 'Student app': ['Ilova', 'Приложение'],
     'Speaking (teacher grades)': ['Gapirish (o‘qituvchi baholaydi)', 'Говорение (оценивает преподаватель)'],
     'Speaking Challenge': ['Gapirish sinovi', 'Разговорный вызов'],
     'Speaking prompts (one per line)': ['Gapirish topshiriqlari (har biri alohida qatorda)', 'Темы для говорения (по одной в строке)'],

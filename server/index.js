@@ -61,7 +61,7 @@ async function main() {
   const freeVideos = require('./free-video-page').mount(app, { db, userFromReq, root: ROOT, videoUrl }); // teacher page /videolar
   const freeLessonVideo = (n) => freeVideos.link(n); // lesson videos: YouTube id or a signed Bunny Stream link
   function ctxFor(user) {
-    return { user, store: db.store, ai, transcribeFile, videoUrl, freeLessonVideo, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+    return { user, store: db.store, ai, transcribeFile, hear: transcribe, fileOwner: db.fileOwner, delFile: db.delFile, videoUrl, freeLessonVideo, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
   }
 
   // Unit games (6 per unit, Units 1–13) are added to the A1 course automatically, so students can play at once.
@@ -86,6 +86,9 @@ async function main() {
   } catch (e) { console.error('Free course seed failed:', e.message); }
   let voice = {}; try { voice = require('../public/voice/en/index.json'); } catch (e) { /* no recordings */ }
   require('../shared/free-battle.js').install(core, voice); // battles between students of one path course
+  const practice = require('../shared/practice.js'); core.usePractice(practice.summary); // daily practice, speaking, league, Mrs Julia
+  require('../shared/live-arena.js').install(core); // live games at a fixed hour, students sign up before
+  practice.install(core, { voice: require('./julia-voice').makeJuliaVoice(process.env) });
   require('../shared/path-course.js').install(core); // loading a paid path course from the teacher's file
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });

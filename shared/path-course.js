@@ -16,7 +16,7 @@ function install(core) {
     const gid = 'g_' + f.key;
     if (!st.get('groups', gid)) await st.put('groups', { id: gid, name: f.course.name, faculty: 'Pullik onlayn kurs', path: true, createdAt: ctx.now() });
     const c = { name: f.course.name, level: f.course.level, weeks: f.course.lessons || f.lessons.length, description: f.course.description };
-    let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id } : { groupIds: [gid], status: 'draft' }));
+    let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id } : Object.assign({ groupIds: [gid], status: 'draft' }, /^\d{4}-\d\d-\d\d$/.test(String(f.course.startDate || '')) ? { startDate: f.course.startDate } : {})));
     if (!course.path) { course = Object.assign({}, course, { key: f.key, path: true }); await st.put('courses', course); }
     const n = { lessons: 0, tasks: 0, games: 0 };
     for (const l of f.lessons) {

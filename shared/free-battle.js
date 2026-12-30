@@ -46,6 +46,9 @@ function install(core, voice) {
     rival: b.a && b.a.sid !== sid ? { name: short(ctx, b.a.sid), marks: b.a.marks, score: b.a.score } : null });
   const replay = (ctx, from, sid) => ({ id: core.uid('bt'), course: from.course, set: from.set, lesson: from.lesson, qs: from.qs, owner: from.a.sid, a: from.a, b: null, hold: { sid, at: ctx.now() }, rec: true, at: ctx.now() });
 
+  // Live games (shared/live-arena.js) ask the same kind of questions.
+  core.battleKit = { me, short, questions };
+
   api.battleStart = async (ctx, a) => {
     const { sid, max, cid, lessons } = await me(ctx), st = ctx.store, own = ofCourse(ctx, cid), all = st.all('battles').filter(own);
     const active = (b) => { const s = b.a && st.get('students', b.a.sid); return !!s && s.active !== false; };
@@ -61,13 +64,14 @@ function install(core, voice) {
     for (const d of all.filter(b => b.rec && !b.b && b.hold && b.hold.sid === sid)) await st.del('battles', d.id);
     const played = new Set(all.filter(b => (b.a && b.a.sid === sid && !b.rec) || (b.b && b.b.sid === sid)).map(b => b.set));
     const fits = (b) => b.a && b.a.sid !== sid && !b.rec && b.lesson <= max && !played.has(b.set) && active(b);
-    const open = all.filter(b => fits(b) && !b.b && !busy(b, sid)).sort((x, y) => String(x.at).localeCompare(String(y.at)))[0];
+    const only = Number(a && a.lesson) && lessons.some(w => w.n === Number(a.lesson) && w.n <= max) ? Number(a.lesson) : 0, topic = (b) => !only || b.lesson === only; // a battle on one topic
+    const open = all.filter(b => fits(b) && topic(b) && !b.b && !busy(b, sid)).sort((x, y) => String(x.at).localeCompare(String(y.at)))[0];
     if (open) { const x = Object.assign({}, open, { hold: { sid, at: ctx.now() } }); await st.put('battles', x); return view(ctx, x, sid); }
-    const old = shuffle(all.filter(b => fits(b) && b.b))[0];
+    const old = shuffle(all.filter(b => fits(b) && topic(b) && b.b))[0];
     if (old) { const x = replay(ctx, old, sid); await st.put('battles', x); return view(ctx, x, sid); }
     if (all.filter(b => b.owner === sid && b.a && !b.b && !b.rec).length >= MAX_OPEN) throw fail('Sizda ' + MAX_OPEN + ' ta javobsiz chaqiruv bor. Havolani do‘stingizga yuboring yoki raqib javobini kuting.');
-    const open1 = lessons.filter(w => w.n <= max).map(w => w.n), lesson = open1[Math.floor(Math.random() * open1.length)] || 1, id = core.uid('bt');
-    const b = { id, course: cid, set: id, lesson, qs: questions(lessons, lesson), owner: sid, a: null, b: null, hold: null, rec: false, at: ctx.now() };
+    const open1 = lessons.filter(w => w.n <= max).map(w => w.n), lesson = only || open1[Math.floor(Math.random() * open1.length)] || 1, id = core.uid('bt');
+    const b = { id, course: cid, set: id, lesson, qs: questions(only ? lessons.filter(w => w.n === only) : lessons, lesson), owner: sid, a: null, b: null, hold: null, rec: false, at: ctx.now() };
     await st.put('battles', b); return view(ctx, b, sid);
   };
 
@@ -104,4 +108,4 @@ function install(core, voice) {
     return true;
   };
 }
-module.exports = { install, N };
+module.exports = { install, N, shuffle };

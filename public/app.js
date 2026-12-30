@@ -26,6 +26,7 @@
     ['livetest', 'task', 'Live test in class'],
     ['livegame', 'game', 'Live games in class'],
     ['videos', 'play', 'Videos'],
+    ['appstats', 'mic', 'Student app'],
     ['voice', 'sound', 'My voice'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],
@@ -43,7 +44,8 @@
     ['tutor', 'spark', 'AI tutor'],
     ['profile', 'user', 'Profile']
   ];
-  const FREE_NAV = [STUDENT_NAV[0], ['battle', 'swords', 'Battle']].concat(STUDENT_NAV.slice(1)); // free course: battles right after Home
+  // Path courses (free and paid): the student app sections right after Home. "My points" is replaced by the league.
+  const FREE_NAV = [STUDENT_NAV[0], ['practice', 'spark', 'Word practice'], ['talk', 'mic', 'Speaking'], ['battle', 'swords', 'Battle'], ['live', 'game', 'Live game'], ['league', 'cup', 'League & awards']].concat(STUDENT_NAV.slice(1).filter(n => n[0] !== 'points'));
   App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : App.isFree && App.isFree() ? FREE_NAV : STUDENT_NAV;
 
   App.go = function (route, params) {
@@ -203,9 +205,9 @@
 
   /* Phone / tablet: app-style tab bar at the bottom with the 4 most used sections + Menu (all sections). */
   const TABS = { teacher: ['dashboard', 'attendance', 'grading', 'groups'], student: ['home', 'mytasks', 'games', 'points'] };
-  const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks' };
+  const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks', 'Word practice': 'Practice' };
   function tabBar(nav, active) {
-    const keys = App.isFree && App.isFree() ? ['home', 'battle', 'games', 'points'] : TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
+    const keys = App.isFree && App.isFree() ? ['home', 'practice', 'talk', 'battle'] : TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
     const items = keys.map(k => nav.find(n => n[0] === k)).filter(Boolean);
     const lbl = (n) => t(TAB_LABEL[n[2]] || n[2]);
     return '<nav class="tabbar" aria-label="' + esc(t('Main')) + '">' + items.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(lbl(n)) + '</span></a>').join('') +
