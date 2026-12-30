@@ -1,13 +1,13 @@
 /* /kurs: the public page about the paid A1 course, with a short sign-up (name and phone only).
  * The price is never in this repository. It comes from /crm → Sozlamalar and is shown only when sales are open there
- * AND the live broadcast has started (10 January 2027, 20:00 Tashkent), so it cannot leak earlier by mistake.
+ * AND the price has been announced in the live broadcast (10 January 2027, from 19:40 Tashkent), so it cannot leak earlier by mistake.
  * A person who signs up here becomes "wants the full course" in /crm. */
 'use strict';
 const path = require('path');
 const fs = require('fs');
 const { contactKey } = require('./free-signup');
 
-const LIVE_AT = Date.UTC(2027, 0, 10, 15); // 20:00 in Tashkent
+const PRICE_AT = Date.UTC(2027, 0, 10, 14, 40); // 19:40 in Tashkent: the broadcast starts at 19:00 and the price is said about 35 minutes in
 const PLANS = { julia: '«Julia bilan»', self: '«Mustaqil»' };
 
 function mount(app, { db, uid, root, now = () => Date.now() }) {
@@ -24,7 +24,7 @@ function mount(app, { db, uid, root, now = () => Date.now() }) {
   app.get('/kurs', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/kurs.html')); });
 
   app.get('/api/kurs', (req, res) => {
-    const c = db.store.get('sysmeta', 'autopilot') || {}, started = now() >= LIVE_AT, shown = (p) => started && c.salesOpen && Number(p) > 0 ? Number(p) : null;
+    const c = db.store.get('sysmeta', 'autopilot') || {}, started = now() >= PRICE_AT, shown = (p) => started && c.salesOpen && Number(p) > 0 ? Number(p) : null;
     res.setHeader('Cache-Control', 'no-store');
     res.json({ live: !started, price: shown(c.price), priceSelf: shown(c.priceSelf), practice });
   });

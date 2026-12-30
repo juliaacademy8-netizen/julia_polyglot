@@ -40,7 +40,7 @@ On phones a bottom tab bar shows the 4 main sections + Menu. When `sw.js` cachin
 ## Who sees what
 - `/` for visitors: the two open courses (`public/kurslar.html`). Login: `/kirish`. Logged-in people get their own pages at `/`.
 - Ads lead to `/bepul?src=meta-reklama` (name, phone, password, then the first free lesson). `src` is shown in `/crm` as the source; `?lang=ru` or `en` changes the language. The note about the 10 January 2027 broadcast hides itself afterwards.
-- `/kurs?src=...` is the page about the paid A1 course (`public/kurs.html`, `server/course-page.js`): name and phone only, saved in `/crm` as a person who wants the full course. The prices of the two plans are taken from `/crm` → Sozlamalar and show only when sales are open there and the 10 January 2027 broadcast has started; never write them in the page.
+- `/kurs?src=...` is the page about the paid A1 course (`public/kurs.html`, `server/course-page.js`): name and phone only, saved in `/crm` as a person who wants the full course. The prices of the two plans are taken from `/crm` → Sozlamalar and show only when sales are open there and it is past 19:40 Tashkent on 10 January 2027 (the broadcast starts at 19:00); never write them in the page.
 - `/api/status` → `permanentStorage: true` means sign-ups are in Postgres and survive a restart.
 - Open to everyone: `/hsk1` (Chinese) and `/bepul` (English). `/speaking` is closed and redirects to `/kurslar`; its sign-up list stays at `/speaking/leads` (teacher only).
 - The IUSI course is visible only to students of the groups ticked in the course. Course and exam files in `shared/` are not served (allow-list `OPEN_SHARED` in `server/index.js`).
