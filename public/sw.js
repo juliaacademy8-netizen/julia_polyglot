@@ -4,7 +4,7 @@
  * Libraries, icons and fonts: from the cache (they rarely change), so the app opens faster.
  * API calls, uploaded files and QR pages are never cached. */
 'use strict';
-const VERSION = 'jp-v3'; // v3: new portrait icons with the hat
+const VERSION = 'jp-v4'; // v4: lesson covers, quick games and the stage
 const SHELL = VERSION + '-shell';
 const LIBS = VERSION + '-libs';
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/icons/favicon-32.png', '/logo.svg', '/manifest.webmanifest'];

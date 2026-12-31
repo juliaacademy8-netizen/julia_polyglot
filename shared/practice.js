@@ -1,6 +1,7 @@
 /* The student app's daily practice for path courses (free and paid):
  *  - words: spaced repetition, 7 boxes; a word comes back after 1, 2, 4, 8, 16, 30 days (api.practiceStart / practiceFinish)
  *  - speaking: a lesson dialogue in 3 rounds (read, half hidden, by heart) and the "60-45-30" talk with a voice diary
+ *  - the stage: a speech for every lesson, and two quick games (letter wheel, tug of war)
  *  - daily quests with a chest, weekly league rooms of 20 students
  *  - Mrs Julia AI: a spoken role play (api.juliaTurn); works only when the server has an AI key
  * One record per student: collection 'practice' = { id: sid, words: { en: { b, d } }, days: { <day>: { xp, s, r, t, sec, m, chest, paid } }, talks: { n: round }, voices: [], cur }.
@@ -205,6 +206,58 @@ function install(core, opts) {
     else { if (!(sec >= 1)) throw fail('Qayta urinib ko‘ring.'); val = Math.round(sec * 10) / 10; better = !old || val < old; }
     if (better) r.drills[id] = val; t.t++; t.sec += Math.min(180, sec); t.paid = t.paid || []; let xp = 0; if (!t.paid.includes(id)) { t.paid.push(id); xp = 10; } if (better && old) xp += 5; t.xp += xp;
     await st.put('practice', r); return { val, best: r.drills[id], better: better && !!old, xp, chest: await chest(ctx, sid, d) };
+  };
+
+  /* ---------- the stage: a speech for every lesson, learned in 3 levels (text, half hidden, by heart), filmed on the student's phone ---------- */
+  // Paid lessons bring their speech in the course file; free lessons use their model talk. [Words in brackets] are the student's own to change.
+  const stageOf = (w) => {
+    const s = w.speech; if (s && Array.isArray(s.p) && s.p.length) return { en: String(s.en || w.title), uz: s.uz || '', tip: s.tip || '', sec: Number(s.sec) || 60, p: s.p.map(String) };
+    if (!w.model) return null; const p = ['Hello, everyone!'].concat(String(w.model).split(/(?<=[.!?])\s+/), 'Thank you, everyone, for your attention!');
+    return { en: w.title, uz: '', tip: 'Har gapdan keyin bir nafas oling va kameraga qarang.', sec: Math.max(20, Math.round(p.join(' ').split(/\s+/).length / 110 * 60)), p };
+  };
+  api.stage = async (ctx) => {
+    const { st, sid, weeks } = await me(ctx), r = rec(st, sid), sp = r.stage || {};
+    return { lessons: weeks.map(w => ({ n: w.n, title: w.title, speech: stageOf(w), round: (sp[w.n] || {}).round || 0, link: (sp[w.n] || {}).link || '' })).filter(x => x.speech) };
+  };
+  api.stageDone = async (ctx, a) => {
+    const { st, sid, weeks, d } = await me(ctx), w = weeks.find(x => x.n === Number(a.n)), s = w && stageOf(w), round = Math.round(Number(a.round)); if (!s || !(round >= 1 && round <= 3)) throw fail('Bu nutq topilmadi');
+    const sec = Number(a.sec) || 0; if (sec < s.sec * 0.4) throw fail('Juda qisqa bo‘ldi. Nutqni oxirigacha ayting.');
+    const r = rec(st, sid), t = today(r, d), key = 's' + w.n + '.' + round; r.stage = r.stage || {}; const g = r.stage[w.n] = r.stage[w.n] || {}; g.round = Math.max(g.round || 0, round); t.t++; t.sec += Math.min(300, sec); t.paid = t.paid || []; let xp = 0;
+    if (!t.paid.includes(key) && t.paid.length < XP.talks + 2) { t.paid.push(key); xp = XP.talk[round]; t.xp += xp; }
+    await st.put('practice', r); return { xp, round: g.round, chest: await chest(ctx, sid, d) };
+  };
+  const VIDEO = /^https:\/\/((www|m|vm|vt)\.)?(instagram\.com|t\.me|youtube\.com|youtu\.be|tiktok\.com|facebook\.com|fb\.watch)\/[^\s"'<>]{2,300}$/i;
+  api.stageLink = async (ctx, a) => {
+    const { st, sid, weeks, d } = await me(ctx), w = weeks.find(x => x.n === Number(a.n)), link = String(a.link || '').trim(); if (!w || !stageOf(w)) throw fail('Bu nutq topilmadi');
+    if (!VIDEO.test(link)) throw fail('Instagram, Telegram, YouTube yoki TikTok havolasini to‘liq qo‘ying.');
+    const r = rec(st, sid), t = today(r, d); r.stage = r.stage || {}; const g = r.stage[w.n] = r.stage[w.n] || {}, first = !g.link; if (Object.keys(r.stage).some(k => Number(k) !== w.n && r.stage[k].link === link)) throw fail('Bu havola boshqa nutq uchun yuborilgan.');
+    g.link = link; g.at = ctx.now(); if (first) { t.xp += XP.voice; t.t++; } await st.put('practice', r); return { xp: first ? XP.voice : 0, chest: await chest(ctx, sid, d) };
+  };
+  api.stageLinks = async (ctx) => {
+    teacherOnly(ctx); const st = ctx.store, out = [];
+    st.all('practice').forEach(r => Object.keys(r.stage || {}).forEach(n => { const g = r.stage[n], s = st.get('students', r.id); if (g.link && s) out.push({ name: s.name, n: Number(n), link: g.link, at: g.at }); }));
+    return out.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 200);
+  };
+
+  /* ---------- two quick games: "wheel" (join the letters) and "duel" (tug of war with a bot); counted here, the first 3 a day give points ---------- */
+  api.arcadeStart = async (ctx, a) => {
+    const { st, sid, weeks } = await me(ctx), all = wordsOf(st, weeks), n = Number(a && a.lesson) || 0, last = weeks.length ? weeks[weeks.length - 1].n : 0, kind = a && a.kind === 'duel' ? 'duel' : 'wheel'; let items;
+    const near = (x) => (n ? Math.abs(x.n - n) : last - x.n) * 2 + Math.random() * 3; // this lesson first, then its neighbours
+    if (kind === 'wheel') {
+      const w = all.filter(x => !x.ph && /^[a-z]{3,9}$/.test(x.en)).map(x => [near(x) + (x.en.length > 7 ? 6 : 0), x]).sort((x, y) => x[0] - y[0]).slice(0, 5).map(x => x[1]).sort((x, y) => x.en.length - y.en.length);
+      if (w.length < 3) throw fail('O‘yin uchun so‘zlar hali ochilmagan.'); items = w.map(x => ({ q: x.uz, a: x.en, e: x.e }));
+    } else {
+      const g = shuffle(st.all('games').filter(x => x.courseId === (weeks[0] || {}).courseId && x.type === 'grammar' && x.published && weeks.some(w => w.n === Number(x.week)) && (!n || Number(x.week) === n)).flatMap(x => x.items || []).filter(x => Array.isArray(x.options) && x.options.length >= 2 && x.options.includes(x.a) && String(x.q).length < 90)).slice(0, 10).map(x => ({ q: x.q, a: x.a, o: shuffle(x.options).slice(0, 4) })).filter(x => x.o.includes(x.a));
+      const w = all.filter(x => x.en.length < 34 && x.uz.length < 40).map(x => [near(x), x]).sort((x, y) => x[0] - y[0]).slice(0, 24 - g.length).map((x, i) => { const e = exercise(x[1], i % 2 ? 'uz' : 'en', all); return { q: i % 2 ? x[1].uz : x[1].en, a: e.a, o: e.o }; }).filter(x => x.o.length > 1);
+      items = shuffle(g.concat(w)); if (items.length < 8) throw fail('O‘yin uchun so‘zlar hali ochilmagan.');
+    }
+    const r = rec(st, sid), cur = { id: core.uid('ar'), kind, items }; r.arc = cur; await st.put('practice', r); return cur;
+  };
+  api.arcadeFinish = async (ctx, a) => {
+    const { st, sid, d } = await me(ctx), r = rec(st, sid), cur = r.arc; if (!cur || cur.id !== String(a && a.id)) throw fail('Bu o‘yin tugagan. Yangisini boshlang.');
+    const picks = Array.isArray(a.picks) ? a.picks.slice(0, cur.items.length) : []; let ok = 0; picks.forEach((p, i) => { if (norm(p) === norm(cur.items[i].a)) ok++; });
+    const wrong = picks.length - ok, win = cur.kind === 'wheel' ? ok === cur.items.length : !!a.win && (ok - wrong >= 4 || (picks.length === cur.items.length && ok > wrong)), t = today(r, d), k = 'g_' + cur.kind; t[k] = (t[k] || 0) + 1;
+    const xp = t[k] <= 3 ? ok * 2 + (win ? 15 : 0) : 0; if (ok) t.s = Math.max(1, t.s); t.r += ok; t.xp += xp; r.arc = null; await st.put('practice', r); return { ok, of: cur.items.length, win, xp, chest: await chest(ctx, sid, d) };
   };
 
   /* ---------- Mrs Julia asks (free, no AI): her own short videos or voice, the student answers aloud ---------- */
