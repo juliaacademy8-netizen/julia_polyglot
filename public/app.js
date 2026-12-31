@@ -220,8 +220,8 @@
   App.openCourses = function () {
     const tile = (cls, href, img, name, sub, group) => '<div class="oc ' + cls + '"><img src="' + img + '" alt="" loading="lazy"><div class="oc-b"><h3>' + esc(name) + '</h3><p>' + esc(sub) + '</p><div class="row"><a class="btn sm" href="' + href + '" target="_blank" rel="noopener">' + esc(t('Open the page')) + '</a>' + group + '</div></div></div>';
     return '<section style="margin-bottom:22px"><div class="row between" style="margin-bottom:10px"><h2>' + esc(t('Free courses open to everyone')) + '</h2><a class="small" href="/kurslar" target="_blank" rel="noopener">' + esc(t('What visitors see')) + '</a></div><div class="oc-grid">' +
-      tile('zh', '/hsk1', '/author/julia-hsk1.jpg', t('Chinese'), t('HSK 1 · 3 free lessons'), '<a class="btn sm" href="/speaking/leads" target="_blank" rel="noopener">' + esc(t('Who signed up')) + '</a>') +
-      tile('en', '/bepul', '/author/julia-a1.jpg', t('English'), t('A1 from zero · 5 free lessons'), '<a class="btn sm" href="/bepul/royxat.csv">' + esc(t('Who signed up')) + '</a>') + '</div></section>';
+      tile('zh', '/hsk1', '/author/julia-xitoy.jpg', t('Chinese'), t('HSK 1 · 3 free lessons'), '<a class="btn sm" href="/speaking/leads" target="_blank" rel="noopener">' + esc(t('Who signed up')) + '</a>') +
+      tile('en', '/bepul', '/author/julia-ingliz.jpg', t('English'), t('A1 from zero · 5 free lessons'), '<a class="btn sm" href="/bepul/royxat.csv">' + esc(t('Who signed up')) + '</a>') + '</div></section>';
   };
 
   App.head = function (title, sub, actions) {

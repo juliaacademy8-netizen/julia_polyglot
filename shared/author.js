@@ -1,7 +1,7 @@
 /* "Muallif haqida" (About the author) — data for the public page /muallif.
  * Only real facts from Julia go here. Empty lists/strings are simply not shown on the page.
  * `ready: false` keeps the page out of every menu until Julia's photo and biography are in.
- * Photo: put the file in public/author/ and write its path in `photo` (e.g. '/author/julia.jpg').
+ * Photo: put the file in public/author/ and write its path in `photo` (e.g. '/author/julia-portret.jpg').
  */
 (function (root) {
   const Author = {
@@ -9,8 +9,8 @@
     name: 'Zulayho Ashurova',
     known: 'Julia ustoz',
     role: "Ingliz tili o'qituvchisi",
-    photo: '/author/julia.jpg',
-    photoRound: '/author/julia-round.png',
+    photo: '/author/julia-portret.jpg',
+    photoRound: '/author/julia-doira.png',
     tagline: '',
     // Short facts shown as big numbers / badges under the name.
     highlights: [
