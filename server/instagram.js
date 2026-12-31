@@ -14,6 +14,9 @@
  */
 'use strict';
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { mountComments } = require('./ig-comments');
 
 const HOST = process.env.IG_GRAPH_HOST || 'graph.instagram.com';
 const VER = process.env.IG_API_VERSION || 'v23.0';
@@ -40,6 +43,14 @@ const DEFAULT_SETTINGS = {
   // follow, so the bot asks people to follow but sends the link to everyone.
   leadFlow: true,
   keywords: 'dars, bepul',
+  // «KURS»: the page about the paid course, then a person takes over. The page itself keeps the price hidden until the broadcast.
+  courseKeywords: 'kurs',
+  courseText: 'Rahmat! Yangi onlayn kurs haqida hammasi shu yerda:\n' + SITE + '/kurs?src=instagram-dm-kurs\n\n' +
+    'Joy olish uchun sahifada ismingiz va telefoningizni qoldiring. Savolingizni shu yerga yozing, Julia ustoz jamoasi o‘zi javob beradi.',
+  // Comments (server/ig-comments.js): a comment with one of these words gets the invitation in Direct and the short answer below it.
+  commentsOn: true,
+  commentKeywords: 'dars, darslar, bepul, kurs, narx, narxi, qancha, havola, link, +',
+  commentReply: 'Direct’ga yozdim, qarang 😊',
   offerText: 'Assalomu alaykum! Men Julia Polyglotning avtomatik yordamchisiman 🤖\n\n' +
     'Bepul ingliz tili darslari havolasini hozir yuboraman. Sahifamizga obuna bo‘ling: yangi darslar va jonli efirlar haqida birinchi bo‘lib bilasiz.\n\nPastdagi tugmani bosing yoki «havola» deb yozing 👇',
   linkText: 'Mana bepul darslar:\n' + SITE + '/bepul?src=instagram-dm\nIsmingiz va telefon raqamingizni yozsangiz, birinchi dars darhol ochiladi.\n\n' +
@@ -51,7 +62,7 @@ const GREETING = /^(assalomu?|salom|салом|ассалому?|hi|hello|при
 const PHONE = /(?:\+?998[\s(-]*)?\b\d{2}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}\b/;
 const words = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}+‘’'?]+/gu, ' ').trim();
 
-function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 4000 /* wait for the customer to finish typing several short messages */ }) {
+function mountInstagram(app, { coursePage = () => fs.existsSync(path.join(__dirname, '../public/kurs.html')), db, ai, transcribe, userFromReq, debounceMs = 4000 /* wait for the customer to finish typing several short messages */ }) {
   const store = db.store;
   const settings = () => Object.assign({}, DEFAULT_SETTINGS, store.get('settings', 'instagram') || {});
   const envToken = process.env.IG_ACCESS_TOKEN || '';
@@ -97,6 +108,20 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
       if (d.message_id) remember(ourMids, d.message_id, 2000);
       th.messages.push({ from, text: part, at: new Date().toISOString(), mid: d.message_id });
     }
+  }
+  const privateTexts = new Set(); // first messages to commenters: their chat id is known only after Meta answers, so the echo is recognised by text
+  async function sendPrivate(commentId, username, said) {
+    const course = isCourse(said), text = course ? settings().courseText : settings().offerText, post = (message) => graph('POST', '/me/messages', { recipient: { comment_id: commentId }, message });
+    privateTexts.add(text); setTimeout(() => privateTexts.delete(text), 60e3).unref();
+    const quick = BUTTONS.map(b => ({ content_type: 'text', title: b[0], payload: b[1] }));
+    const d = course ? await post({ text }) : await post({ text, quick_replies: quick }).catch(() => post({ text }));
+    if (d.message_id) remember(ourMids, d.message_id, 2000);
+    if (d.recipient_id) await locked(String(d.recipient_id), async () => {
+      const th = thread(String(d.recipient_id));
+      th.username = th.username || username; if (course) toTeacher(th); else th.flow = 'offered';
+      th.messages.push({ from: 'bot', text, at: new Date().toISOString(), mid: d.message_id });
+      await save(th);
+    });
   }
   async function lookupProfile(th) {
     if (th.username || th.profileTried) return;
@@ -203,6 +228,7 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
       const th = thread(igsid);
       if (ourMids.has(msg.mid) || th.messages.some(m => m.mid === msg.mid)) return; // our own answer, or Meta repeats it (it retries for 36 hours)
       const at = new Date(ev.timestamp || Date.now()).toISOString();
+      if (msg.is_echo && privateTexts.has(String(msg.text || '').trim())) return;
       if (msg.is_echo) { // the teacher wrote from the Instagram app: keep the chat and let the person lead it
         th.messages.push({ from: 'teacher', text: msg.text || '[attachment]', at, mid: msg.mid });
         teacherLeads(th);
@@ -222,10 +248,16 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
   }
 
   const waiting = (th) => settings().enabled && botActive(th) && th.messages.length > 0 && th.messages[th.messages.length - 1].from === 'user';
-  // The free-lesson chat. Returns 'offer', 'link' or '' (then the AI or the teacher answers).
+  const isCourse = (text) => { // only while /kurs is on the site
+    const keys = settings().courseKeywords.split(',').map(words).filter(Boolean), x = words(text).split(' ');
+    return coursePage() && x.length <= 3 && x.some(w => keys.includes(w));
+  };
+  function toTeacher(th) { th.needsHuman = true; th.mode = 'paused'; th.handedOff = true; }
+  // The free-lesson chat. Returns 'course' or 'offer', 'link' or '' (then the AI or the teacher answers).
   function flowStep(th, s) {
     if (!s.leadFlow) return '';
     const fresh = []; for (let i = th.messages.length - 1; i >= 0 && th.messages[i].from === 'user'; i--) fresh.unshift(th.messages[i]);
+    if (fresh.some(m => isCourse(m.text))) return 'course';
     if (fresh.some(m => /^JP_/.test(m.button || ''))) return 'link';
     const keys = s.keywords.split(',').map(words).filter(Boolean);
     const said = fresh.map(m => words(m.text));
@@ -239,6 +271,7 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
   async function runFlow(th, s, step) {
     const fresh = []; for (let i = th.messages.length - 1; i >= 0 && th.messages[i].from === 'user'; i--) fresh.push(th.messages[i]);
     const question = !ai.enabled && fresh.some(m => m.text.includes('?'));
+    if (step === 'course') { await sendText(th, s.courseText, 'bot'); th.lastError = null; return toTeacher(th); }
     if (step === 'offer') { await sendText(th, s.offerText, 'bot', BUTTONS); th.flow = 'offered'; }
     else {
       try { const p = await graph('GET', '/' + encodeURIComponent(th.id) + '?fields=is_user_follow_business'); if (typeof p.is_user_follow_business === 'boolean') th.follows = p.is_user_follow_business; } catch (e) { /* unknown: the link goes out anyway */ }
@@ -275,7 +308,7 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
         if (reply) try { await sendText(th, reply, 'bot'); } catch (e) { return fail(e.message); }
         for (const k of ['name', 'phone', 'level', 'interest']) if (['string', 'number'].includes(typeof d.lead[k]) && d.lead[k]) th.lead[k] = String(d.lead[k]).slice(0, 200);
         if (th.lastError) { th.lastError = null; th.needsHuman = false; }
-        if (d.handoff) { th.needsHuman = true; th.mode = 'paused'; th.handedOff = true; }
+        if (d.handoff) toTeacher(th);
         await save(th);
       });
     }).catch(e => console.error('Instagram:', e)).finally(() => { if (busy.get(igsid) === next) busy.delete(igsid); });
@@ -320,8 +353,9 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
     last: th.messages.length ? th.messages[th.messages.length - 1] : null
   });
 
+  const comments = mountComments({ store, graph, settings, words, sendPrivate, route });
   route('state', async (a, req) => ({
-    configured: configured(), aiEnabled: ai.enabled, settings: settings(),
+    configured: configured(), commentsWaiting: comments.waiting(), aiEnabled: ai.enabled, settings: settings(),
     webhookUrl: req.protocol + '://' + req.get('host') + '/webhooks/instagram',
     threads: store.all('ig_threads').sort((x, y) => String(y.updatedAt).localeCompare(String(x.updatedAt))).map(summary)
   }));
@@ -332,8 +366,9 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
       rules: String(a.rules || '').slice(0, 3000),
       handoffText: String(a.handoffText || '').slice(0, 900)
     });
-    if (a.leadFlow !== undefined) next.leadFlow = !!a.leadFlow;
-    for (const [k, n] of [['keywords', 200], ['offerText', 900], ['linkText', 900]]) if (String(a[k] || '').trim()) next[k] = String(a[k]).trim().slice(0, n);
+    for (const k of ['leadFlow', 'commentsOn']) if (a[k] !== undefined) next[k] = !!a[k];
+    if (a.commentReply !== undefined) next.commentReply = String(a.commentReply).trim().slice(0, 300);
+    for (const [k, n] of [['keywords', 200], ['courseKeywords', 200], ['courseText', 900], ['commentKeywords', 300], ['offerText', 900], ['linkText', 900]]) if (String(a[k] || '').trim()) next[k] = String(a[k]).trim().slice(0, n);
     await store.put('settings', next); return next;
   });
   const chat = (a, fn) => locked(String(a.id), async () => {
@@ -380,7 +415,7 @@ function mountInstagram(app, { db, ai, transcribe, userFromReq, debounceMs = 400
   });
   route('remove', (a) => chat(a, async (th) => { clearTimeout(timers.get(th.id)); timers.delete(th.id); await store.del('ig_threads', th.id); return true; }));
 
-  return { enabled: () => settings().enabled, configured };
+  return { checkComments: comments.check, enabled: () => settings().enabled, configured };
 }
 
 module.exports = { mountInstagram };
