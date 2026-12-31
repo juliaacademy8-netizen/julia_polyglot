@@ -269,7 +269,7 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
 
   const T = (fn) => async (req, res) => { const u = userFromReq(req); if (!u || u.role !== 'teacher') return res.status(403).json({ error: 'Faqat o‘qituvchi uchun' }); try { res.setHeader('Cache-Control', 'no-store'); res.json(await fn(req.body || {}, req) || { ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } };
   const view = async () => { const list = await people(), c = conf(), b = bot(), g = paidGroup();
-    return { people: list.map(p => Object.assign({}, p, { tg: !!p.tg && !p.tgStop })), stats: await stats(list), conf: { remindersOn: c.remindersOn, salesOpen: c.salesOpen, digestOn: c.digestOn, digestHour: c.digestHour, price: c.price, courseFacts: c.courseFacts, payInfo: c.payInfo, channel: c.channel || '', owner: !!c.ownerChat },
+    return { people: list.map(p => Object.assign({}, p, { tg: !!p.tg && !p.tgStop })), stats: await stats(list), conf: { remindersOn: c.remindersOn, salesOpen: c.salesOpen, digestOn: c.digestOn, digestHour: c.digestHour, price: c.price, priceSelf: c.priceSelf || 0, courseFacts: c.courseFacts, payInfo: c.payInfo, channel: c.channel || '', owner: !!c.ownerChat },
       bot: b ? { name: b.botName } : null, ai: !!(ai && ai.enabled), site: siteUrl(), paidGroup: g ? g.name : '', payments: st.all('payments').sort((a, b2) => String(b2.at).localeCompare(a.at)).slice(0, 100).map(p => ({ id: p.id, name: p.name, amount: p.amount, status: p.status, at: p.at })),
       posts: st.all('tgposts').sort((a, b2) => String(b2.at).localeCompare(a.at)).slice(0, 60), questions: st.all('botlog').filter(x => x.human && !x.closed).slice(-40).reverse().map(x => { const o = owner(x.chat); return { id: x.id, q: x.q, at: x.at, name: o ? o.rec.name : '—', contact: o ? o.rec.phone || o.rec.username : '' }; }) }; };
   app.get('/api/crm', T(view));
@@ -287,6 +287,7 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
   app.post('/api/crm/settings', T(async (b) => {
     const n = {}; ['remindersOn', 'salesOpen', 'digestOn'].forEach(k => { if (typeof b[k] === 'boolean') n[k] = b[k]; });
     if (b.price !== undefined && b.price !== '') { if (!(Number(b.price) > 0)) throw new Error('Narx noto‘g‘ri'); n.price = Number(b.price); }
+    if (b.priceSelf !== undefined && b.priceSelf !== '') { if (!(Number(b.priceSelf) > 0)) throw new Error('Narx noto‘g‘ri'); n.priceSelf = Number(b.priceSelf); } // «Mustaqil» plan, shown on /kurs
     if (b.digestHour !== undefined) n.digestHour = Math.max(8, Math.min(22, Number(b.digestHour) || 20));
     if (b.courseFacts !== undefined) n.courseFacts = clean(b.courseFacts, 3000); if (b.payInfo !== undefined) n.payInfo = clean(b.payInfo, 500);
     if (b.channel !== undefined) { const ch = String(b.channel).trim().replace(/^(https?:\/\/)?t\.me\//, '@').replace(/^@*/, '@'); n.channel = ch === '@' ? '' : ch;

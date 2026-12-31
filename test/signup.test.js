@@ -47,6 +47,20 @@ const get = async (u, cookie) => { const r = await fetch(base + u, { headers: { 
   assert.equal((await post('/api/login', { username: person.contact, password: person.password })).s, 200); const shown = (await post('/api/call/freePath', {}, made.cookie)).j.data.lessons; assert.equal(shown[0].video, 'dQw4w9WgXcQ'); assert.equal(shown[1].video, require('../server/free-lesson-videos')[2].slice(-11)); assert(!shown[3].video); // other lessons keep the video from the file
   ok('after a sudden restart the leads are still there and the person can log in');
 
+  const bio = JSON.parse((await get('/api/julia')).t); assert((await get('/julia')).t.includes('id="player"')); assert.deepEqual(bio.lessons.map(l => l.n), [1, 2, 3]); assert.equal(bio.lessons[0].video, 'dQw4w9WgXcQ');
+  assert(!/so‘m/.test((await get('/julia')).t)); ok('the Instagram page plays the three free lessons without a login and names no price');
+
+  // /kurs: the paid course page
+  assert((await get('/kurs')).t.includes('id="yozilish"')); const info = JSON.parse((await get('/api/kurs')).t);
+  await post('/api/crm/settings', { price: '111000', priceSelf: '99000' }, teacher); if (info.live) { const early = JSON.parse((await get('/api/kurs')).t); assert.equal(early.price, null); assert.equal(early.priceSelf, null); }
+  assert(!/\d[\d ]{2,}\s*(000)?\s*so‘m/.test((await get('/kurs')).t)); ok('the course page has no price before the broadcast');
+  assert.equal((await post('/api/kurs', { name: 'A', contact: person.contact })).j.code, 'name'); assert.equal((await post('/api/kurs', { name: 'Sinov', contact: '12' })).j.code, 'contact');
+  const known = await post('/api/kurs', { name: 'Sinov', contact: '90 000 00 01', plan: 'self' }), fresh = await post('/api/kurs', { name: 'Yangi Odam', contact: '+998 90 000 00 03', plan: 'julia', source: 'story' }); assert.deepEqual(known.j, fresh.j);
+  await post('/api/kurs', { name: 'Yangi Odam', contact: '900000003', plan: 'self' });
+  const list = JSON.parse((await get('/api/crm', teacher)).t).people, by = (c) => list.filter(p => p.key === c);
+  assert.equal(by('998900000003').length, 1); assert.equal(by('998900000003')[0].stage, 'hot'); assert.equal(by('998900000003')[0].source, 'story'); assert.equal(by('998900000003')[0].note, 'Tarif: «Mustaqil»');
+  assert(by('998900000001')[0].wants); assert.equal(by('998900000001')[0].name, person.name); ok('course sign-ups reach the teacher once, with the plan, and known numbers look the same to visitors');
+
   let last = 0; for (let i = 0; i < 160 && last !== 429; i++) last = (await post('/api/signup', { name: '' })).s; assert.equal(last, 429); ok('too many attempts are stopped');
   await stop(); fs.rmSync(dir, { recursive: true, force: true }); console.log('\nAll ' + n + ' sign-up checks passed'); process.exit(0);
 })().catch(e => { console.error('FAILED', e); if (child) child.kill('SIGKILL'); process.exit(1); });
