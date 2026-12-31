@@ -72,6 +72,7 @@
         App.renderWeek(w, { materials: mats.filter(m => Number(m.week) === w.n) });
       wEl.appendChild(body); App.bindSay(body); App.bindMaterials(body, mats); App.bindDecks(body);
       App.bindFreeVideos(body);
+      App.bindTopic(body);
       $$('[data-task]', body).forEach(b => b.onclick = () => App.go('dotask', { id: b.dataset.task }));
       $$('[data-play]', body).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play }));
     });

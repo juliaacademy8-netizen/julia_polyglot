@@ -26,6 +26,7 @@
     ['livetest', 'task', 'Live test in class'],
     ['livegame', 'game', 'Live games in class'],
     ['videos', 'play', 'Videos'],
+    ['appstats', 'mic', 'Student app'],
     ['voice', 'sound', 'My voice'],
     ['analytics', 'chart', 'Analytics'],
     ['assistant', 'spark', 'AI assistant'],
@@ -43,7 +44,8 @@
     ['tutor', 'spark', 'AI tutor'],
     ['profile', 'user', 'Profile']
   ];
-  const FREE_NAV = [STUDENT_NAV[0], ['battle', 'swords', 'Battle']].concat(STUDENT_NAV.slice(1)); // free course: battles right after Home
+  // Path courses (free and paid): the student app sections right after Home. "My points" is replaced by the league.
+  const FREE_NAV = [STUDENT_NAV[0], ['practice', 'spark', 'Word practice'], ['talk', 'mic', 'Speaking'], ['battle', 'swords', 'Battle'], ['live', 'game', 'Live game'], ['league', 'cup', 'League & awards']].concat(STUDENT_NAV.slice(1).filter(n => n[0] !== 'points'));
   App.nav = () => App.me && App.me.role === 'teacher' ? TEACHER_NAV : App.isFree && App.isFree() ? FREE_NAV : STUDENT_NAV;
   // The Instagram assistant needs the hosted server (it receives Meta webhooks).
   if (window.Platform && Platform.mode === 'server') TEACHER_NAV.splice(TEACHER_NAV.findIndex(n => n[0] === 'assistant'), 0, ['instagram', 'insta', 'Instagram']);
@@ -177,7 +179,7 @@
     if (!nav.some(n => n[0] === route) && !V[route]) route = nav[0][0];
     if (App.me.role === 'student' && !nav.some(n => n[0] === route) && !['dotask', 'play', 'week'].includes(route)) route = 'home';
     if (App.me.role === 'teacher' && FREE_NAV.some(n => n[0] === route) && !TEACHER_NAV.some(n => n[0] === route)) route = 'dashboard';
-    App.route = route;
+    App.route = route; if (App.look) App.look(App.isFree()); // burgundy student look
     UI.clearCharts();
     UI.hush();
     let badge = 0;
@@ -205,9 +207,9 @@
 
   /* Phone / tablet: app-style tab bar at the bottom with the 4 most used sections + Menu (all sections). */
   const TABS = { teacher: ['dashboard', 'attendance', 'grading', 'groups'], student: ['home', 'mytasks', 'games', 'points'] };
-  const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks' };
+  const TAB_LABEL = { 'Groups & students': 'Groups', 'Points & participation': 'Points', 'My points': 'Points', 'My tasks': 'Tasks', 'Word practice': 'Practice' };
   function tabBar(nav, active) {
-    const keys = App.isFree && App.isFree() ? ['home', 'battle', 'games', 'points'] : TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
+    const keys = App.isFree && App.isFree() ? ['home', 'practice', 'talk', 'battle'] : TABS[App.me.role === 'teacher' ? 'teacher' : 'student'];
     const items = keys.map(k => nav.find(n => n[0] === k)).filter(Boolean);
     const lbl = (n) => t(TAB_LABEL[n[2]] || n[2]);
     return '<nav class="tabbar" aria-label="' + esc(t('Main')) + '">' + items.map(n => '<a href="#' + n[0] + '" class="' + (n === active ? 'on' : '') + '">' + icon(n[1]) + '<span>' + esc(lbl(n)) + '</span></a>').join('') +
@@ -218,8 +220,8 @@
   App.openCourses = function () {
     const tile = (cls, href, img, name, sub, group) => '<div class="oc ' + cls + '"><img src="' + img + '" alt="" loading="lazy"><div class="oc-b"><h3>' + esc(name) + '</h3><p>' + esc(sub) + '</p><div class="row"><a class="btn sm" href="' + href + '" target="_blank" rel="noopener">' + esc(t('Open the page')) + '</a>' + group + '</div></div></div>';
     return '<section style="margin-bottom:22px"><div class="row between" style="margin-bottom:10px"><h2>' + esc(t('Free courses open to everyone')) + '</h2><a class="small" href="/kurslar" target="_blank" rel="noopener">' + esc(t('What visitors see')) + '</a></div><div class="oc-grid">' +
-      tile('zh', '/hsk1', '/author/julia-hsk1.jpg', t('Chinese'), t('HSK 1 · 3 free lessons'), '<a class="btn sm" href="/speaking/leads" target="_blank" rel="noopener">' + esc(t('Who signed up')) + '</a>') +
-      tile('en', '/bepul', '/author/julia-a1.jpg', t('English'), t('A1 from zero · 5 free lessons'), '<a class="btn sm" href="/bepul/royxat.csv">' + esc(t('Who signed up')) + '</a>') + '</div></section>';
+      tile('zh', '/hsk1', '/author/julia-xitoy.jpg', t('Chinese'), t('HSK 1 · 3 free lessons'), '<a class="btn sm" href="/speaking/leads" target="_blank" rel="noopener">' + esc(t('Who signed up')) + '</a>') +
+      tile('en', '/bepul', '/author/julia-ingliz.jpg', t('English'), t('A1 from zero · 5 free lessons'), '<a class="btn sm" href="/bepul/royxat.csv">' + esc(t('Who signed up')) + '</a>') + '</div></section>';
   };
 
   App.head = function (title, sub, actions) {

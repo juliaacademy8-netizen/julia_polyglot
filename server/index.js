@@ -62,7 +62,7 @@ async function main() {
   const freeVideos = require('./free-video-page').mount(app, { db, userFromReq, root: ROOT, videoUrl }); // teacher page /videolar
   const freeLessonVideo = (n) => freeVideos.link(n); // lesson videos: YouTube id or a signed Bunny Stream link
   function ctxFor(user) {
-    return { user, store: db.store, ai, transcribeFile, videoUrl, freeLessonVideo, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
+    return { user, store: db.store, ai, transcribeFile, hear: transcribe, fileOwner: db.fileOwner, delFile: db.delFile, videoUrl, freeLessonVideo, hash: (pw) => bcrypt.hash(String(pw), 10), now: () => new Date().toISOString() };
   }
 
   // Unit games (6 per unit, Units 1–13) are added to the A1 course automatically, so students can play at once.
@@ -87,6 +87,9 @@ async function main() {
   } catch (e) { console.error('Free course seed failed:', e.message); }
   let voice = {}; try { voice = require('../public/voice/en/index.json'); } catch (e) { /* no recordings */ }
   require('../shared/free-battle.js').install(core, voice); // battles between students of one path course
+  const practice = require('../shared/practice.js'); core.usePractice(practice.summary); // daily practice, speaking, league, Mrs Julia
+  require('../shared/live-arena.js').install(core); // live games at a fixed hour, students sign up before
+  practice.install(core, { voice: require('./julia-voice').makeJuliaVoice(process.env) });
   require('../shared/path-course.js').install(core); // loading a paid path course from the teacher's file
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
@@ -237,7 +240,12 @@ load();setInterval(()=>{},1000);
     if (user.role === 'student' && f.owner !== 'teacher' && f.owner !== user.studentId) return res.status(403).send('Forbidden');
     res.setHeader('Content-Type', f.type || 'application/octet-stream');
     res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(f.name) + '"');
-    res.send(f.data);
+    // iPhones play sound and video only from servers that answer "Range" requests.
+    const d = f.data, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); res.setHeader('Accept-Ranges', 'bytes');
+    if (!m || (!m[1] && !m[2])) return res.send(d);
+    const a = m[1] ? Number(m[1]) : Math.max(0, d.length - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), d.length - 1) : d.length - 1;
+    if (a > b) { res.setHeader('Content-Range', 'bytes */' + d.length); return res.status(416).end(); }
+    res.status(206).setHeader('Content-Range', 'bytes ' + a + '-' + b + '/' + d.length); res.end(d.subarray(a, b + 1));
   });
 
   // Our own pages and scripts: the browser always asks for the newest version (no old menu after an update).

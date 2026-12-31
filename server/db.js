@@ -42,6 +42,8 @@ async function openDb() {
   return {
     store, permanent: !!process.env.DATABASE_URL, // false = a local folder, which a free Render server loses at every restart
     saveFile: (f) => q('INSERT INTO files (id,name,type,owner,size,data) VALUES ($1,$2,$3,$4,$5,$6)', [f.id, f.name, f.type, f.owner, f.data.length, f.data]),
+    fileOwner: async (id) => { const r = await q('SELECT owner FROM files WHERE id=$1', [id]); return r[0] ? r[0].owner : null; },
+    delFile: (id) => q('DELETE FROM files WHERE id=$1', [id]),
     getFile: async (id) => { const r = await q('SELECT * FROM files WHERE id=$1', [id]); if (!r[0]) return null; const d = r[0].data; return Object.assign(r[0], { data: Buffer.isBuffer(d) ? d : Buffer.from(d) }); }
   };
 }

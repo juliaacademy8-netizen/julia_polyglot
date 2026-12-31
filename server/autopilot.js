@@ -117,7 +117,8 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
   }
 
   /* ---------- payments: receipt → teacher confirms → access opens ---------- */
-  const paidGroup = () => { const g = st.all('groups').filter(x => x.path); return g.find(x => x.id === conf().paidGroupId) || g[0] || null; };
+  const paidGroup = () => { const g = st.all('groups').filter(x => x.path); const on = (x) => st.all('courses').some(c => c.path && c.status === 'active' && (c.groupIds || []).includes(x.id)); // the newest course that is switched on
+    return g.find(x => x.id === conf().paidGroupId) || g.filter(on).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] || g[0] || null; };
   async function enroll(person, amount, note, payId) {
     const g = paidGroup(); if (!g) throw new Error('Pullik kurs guruhi topilmadi. Avval kurs faylini saytga yuklang.');
     let s = person.sid ? st.get('students', person.sid) : null, password = '';

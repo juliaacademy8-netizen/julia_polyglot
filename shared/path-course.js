@@ -16,13 +16,14 @@ function install(core) {
     const gid = 'g_' + f.key;
     if (!st.get('groups', gid)) await st.put('groups', { id: gid, name: f.course.name, faculty: 'Pullik onlayn kurs', path: true, createdAt: ctx.now() });
     const c = { name: f.course.name, level: f.course.level, weeks: f.course.lessons || f.lessons.length, description: f.course.description };
-    let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id } : { groupIds: [gid], status: 'draft' }));
+    let course = await api.saveCourse(ctx, Object.assign(c, old ? { id: old.id } : Object.assign({ groupIds: [gid], status: 'draft' }, /^\d{4}-\d\d-\d\d$/.test(String(f.course.startDate || '')) ? { startDate: f.course.startDate } : {})));
     if (!course.path) { course = Object.assign({}, course, { key: f.key, path: true }); await st.put('courses', course); }
     const n = { lessons: 0, tasks: 0, games: 0 };
     for (const l of f.lessons) {
-      const w = Object.assign({}, l, { n: Number(l.n), courseId: course.id, published: true }); delete w.id; delete w.tasks; delete w.games;
+      const w = Object.assign({}, l, { n: Number(l.n), courseId: course.id, published: true }); delete w.id; delete w.tasks; delete w.games; delete w.sounds;
       const ow = st.all('weeks').find(x => x.courseId === course.id && x.n === w.n); if (ow) w.id = ow.id;
       await api.saveWeek(ctx, w); n.lessons++;
+      for (const x of l.sounds || []) await core.courseVoice(ctx, course.id, x);
       for (const t of l.tasks) {
         const key = f.key + '-' + w.n + '-' + t.key, cur = st.all('assignments').find(x => x.courseId === course.id && x.key === key) || st.all('assignments').find(x => x.courseId === course.id && !x.key && x.title === t.title);
         const qs = (t.questions || []).map((q, i) => Object.assign({ id: key + '-' + i }, q));

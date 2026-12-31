@@ -47,7 +47,7 @@
     };
     const api = {
       box, items: shuffle((game.items || []).filter(i => i.q)), all: game.items || [],
-      point(ok) { total++; if (ok) score++; setScore(); live(); },
+      point(ok) { if (App.sfx) App.sfx(ok ? 'ok' : 'no'); total++; if (ok) score++; setScore(); live(); },
       setTotal(n) { total = n; setScore(); }, add(n) { score += n; setScore(); },
       finish(extra) {
         UI.hush();
@@ -374,7 +374,7 @@
       (teacher ? '<h2 style="margin:22px 0 10px">' + esc(t('Game types')) + '</h2><div class="game-types">' + Object.keys(INFO).map(k => '<button class="gt" data-new="' + k + '"><b>' + esc(t(INFO[k][0])) + '</b><span>' + esc(t(INFO[k][1])) + '</span></button>').join('') + '</div>' : '');
     $$('[data-u]', el).forEach(b => b.onclick = () => App.go('games', b.dataset.u ? { unit: b.dataset.u } : {}));
     $$('[data-play]', el).forEach(b => b.onclick = () => App.go('play', { gameId: b.dataset.play, back: f }));
-    $('#gopts').onclick = () => App.go('points');
+    $('#gopts').onclick = () => App.go(App.isFree && App.isFree() ? 'league' : 'points');
     if (!teacher) return;
     $('#ugames').onclick = (e) => UI.busy(e.currentTarget, async () => { const r = await App.call('loadUnitGames', {}); UI.toast(t('Unit games ready: {a} added, {b} updated.', { a: r.added, b: r.updated })); App.render(); });
     const nw = (type) => gameEditor({ type: type || 'matching', items: [], courseId: App.cache.courseId }, courses);

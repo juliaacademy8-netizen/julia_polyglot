@@ -19,6 +19,7 @@
     if (part === 'learn') h = goals;
     const vArr = Array.isArray(w.vocabulary) ? w.vocabulary : [];
     h += blk(t('Vocabulary') + (vArr.length > 10 ? ' (' + vArr.length + ')' : ''), vArr.length > 10 ? '<div class="vocab-grid">' + vArr.map(x => { const p = String(x).split(' — '); return '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(p[0]) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(p[0]) + '</b>' + (p[1] ? '<span class="muted"> — ' + esc(p[1]) + '</span>' : '') + '</div>'; }).join('') + '</div>' : (vocab ? '<p>' + esc(vocab) + '</p>' : ''));
+    if (w.phrases && w.phrases.length) h += blk('Real hayot iboralari', '<div class="vocab-grid">' + w.phrases.map(x => '<div class="vocab-item"><button class="btn sm ghost" data-say="' + esc(x.en) + '" aria-label="' + esc(t('Read aloud')) + '">' + icon('sound') + '</button><b>' + esc(x.en) + '</b><span class="muted"> — ' + esc(x.uz) + '</span></div>').join('') + '</div>');
     if (w.grammarNotes) h += blk(t('Grammar') + (w.grammar ? ': ' + w.grammar : ''), '<div class="prose-box">' + esc(w.grammarNotes) + '</div>');
     if (w.mnemo && w.mnemo.length) h += blk('Mnemonika: so‘zni rasm bilan eslang', '<div class="stack-sm">' + w.mnemo.map(m => '<div class="prose-box small"><b>' + esc(m[0]) + '</b> ≈ ' + esc(m[1]) + '. ' + esc(m[2]) + '</div>').join('') + '</div>');
     if (w.chain) h += blk('Zanjir hikoya', '<div class="prose-box">' + esc(w.chain).replace(/\*(.+?)\*/g, '<b>$1</b>') + '</div>');
@@ -65,13 +66,21 @@
       try {
         let d; try { d = JSON.parse(await f.text()); } catch (x) { throw new Error('Bu kurs fayli emas'); }
         const old = all.find(c => c.key === d.key), had = old ? (await App.call('course', { id: old.id })).weeks : [];
+        const say = (a) => { const n = label.lastChild; if (n && n.nodeType === 3) n.nodeValue = a; else label.append(a); };
         for (const l of d.lessons || []) for (const p of l.files || []) { // PDFs travel inside the course file; unchanged ones are not uploaded again
-          const same = ((had.find(w => w.n === Number(l.n)) || {}).files || []).find(x => x.sig && x.sig === p.sig);
+          say(' · Slaydlar: ' + l.n + ' / ' + d.lessons.length); const same = ((had.find(w => w.n === Number(l.n)) || {}).files || []).find(x => x.sig && x.sig === p.sig);
           if (same) p.url = same.url; else { const bin = Uint8Array.from(atob(p.data), ch => ch.charCodeAt(0)); p.url = (await Platform.upload(new File([bin], p.name, { type: 'application/pdf' }))).url; }
           delete p.data;
         }
+        const clips = await App.call('voiceClips'), snd = (d.lessons || []).flatMap(l => l.sounds || []); let k = 0; // MP3s: the file name is its fingerprint
+        for (const s of snd) {
+          say(' · Ovozlar: ' + (++k) + ' / ' + snd.length);
+          const own = clips[UI.voiceKey(s.text)], same = Object.values(clips).find(u => u.endsWith('/' + s.name));
+          if (same) s.url = same; else if (!own || /-pc\.mp3$/.test(own)) s.url = (await Platform.upload(new File([Uint8Array.from(atob(s.data), ch => ch.charCodeAt(0))], s.name, { type: 'audio/mpeg' }))).url;
+          delete s.data;
+        }
         const r = await App.call('importCourse', { file: d });
-        UI.toast('Kurs yuklandi: ' + r.lessons + ' dars, ' + r.tasks + ' topshiriq, ' + r.games + ' o‘yin' + (r.status === 'draft' ? '. Hozir faqat siz ko‘rasiz.' : '')); App.go('courses', { courseId: r.courseId });
+        UI.loadVoices().catch(() => null); UI.toast('Kurs yuklandi: ' + r.lessons + ' dars, ' + r.tasks + ' topshiriq, ' + r.games + ' o‘yin' + (r.status === 'draft' ? '. Hozir faqat siz ko‘rasiz.' : '')); App.go('courses', { courseId: r.courseId });
       } catch (x) { UI.toast(x.message || String(x), 'bad'); label.style.opacity = 1; e.target.value = ''; }
     };
     if ($('#newc')) $('#newc').onclick = nc; if ($('#newc2')) $('#newc2').onclick = nc;

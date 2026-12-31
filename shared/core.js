@@ -247,13 +247,15 @@
 
   /* Real voices: recordings the teacher makes herself (page "My voice"). key = the text in lower case without the final mark. */
   const voiceKey = (s) => String(s || '').replace(/[’‘ʻʼ`]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/[.!?…]+$/, '').trim();
-  api.voiceClips = async (ctx) => { authed(ctx); const o = {}; ctx.store.all('voice').forEach(v => { o[v.key] = v.url; }); return o; };
+  api.voiceClips = async (ctx) => { authed(ctx); const o = {}; ctx.store.all('voice').forEach(v => { const c = v.courseId && ctx.store.get('courses', v.courseId); if (!v.courseId || (c && courseVisible(ctx, c))) o[v.key] = v.url; }); return o; }; // sounds of a course file only for its students
   api.voiceTexts = async (ctx) => {
     teacher(ctx); const out = new Map(); const st = ctx.store;
     const add = (text, where) => { const k = voiceKey(text); if (k && /[a-z]/.test(k) && !out.has(k)) out.set(k, { key: k, text: String(text).trim(), where }); };
     st.all('courses').filter(c => c.status !== 'archived').sort((a, b) => (b.free ? 1 : 0) - (a.free ? 1 : 0)).forEach(c => {
       st.all('weeks').filter(w => w.courseId === c.id).sort((a, b) => a.n - b.n).forEach(w => {
         const where = c.name + ' · ' + w.n; const voc = Array.isArray(w.vocabulary) ? w.vocabulary : [];
+        (w.ask || []).forEach(q => { add(q.q, where + ' · Mrs Julia savoli'); });
+        if (w.talk) (w.talk.lines || []).filter(l => l[0] !== w.talk.you).forEach(l => add(l[1], where + ' · Dialog, sizning gapingiz'));
         if (w.listening) add(w.listening.script, where);
         st.all('assignments').filter(x => x.courseId === c.id && Number(x.week) === w.n).forEach(x => add(x.passage, where));
         if (voc.length > 10) voc.forEach(v => add(String(v).split(' — ')[0], where));
@@ -266,6 +268,10 @@
     teacher(ctx); const key = voiceKey(a.text); if (!key || !/^\/files\/[\w-]+\//.test(String(a.url || ''))) throw err('Recording is missing');
     const cur = ctx.store.all('voice').find(v => v.key === key);
     return ctx.store.put('voice', { id: cur ? cur.id : uid('v'), key, url: a.url, at: ctx.now() });
+  };
+  const courseVoice = (ctx, courseId, x) => { // a computer voice from a course file; it never replaces the teacher's own recording
+    const key = voiceKey(x.text), cur = ctx.store.all('voice').find(v => v.key === key); if (!key || !/^\/files\/[\w-]+\/[\w-]+-pc\.mp3$/.test(String(x.url || '')) || (cur && !cur.courseId)) return null;
+    return ctx.store.put('voice', { id: cur ? cur.id : uid('v'), key, url: x.url, courseId, at: ctx.now() });
   };
   api.removeVoice = async (ctx, a) => { teacher(ctx); const v = ctx.store.all('voice').find(x => x.key === voiceKey(a.text)); if (v) await ctx.store.del('voice', v.id); return true; };
 
@@ -289,6 +295,9 @@
    * XP: 10 per correct point in a task, up to 20 for the best result in a game, 50 for a finished lesson.
    * Stars for a finished lesson: 3 = 90%+, 2 = 70%+, 1 = finished. */
   const XP = { point: 10, game: 20, lesson: 50 };
+  // Daily practice, speaking and Mrs Julia (shared/practice.js) add points, active days and awards. The server puts the function in.
+  let practice = () => ({ xp: 0, days: [], known: 0, talks: 0, byHeart: 0, voices: 0, chests: 0, medals: 0 });
+  const usePractice = (fn) => { practice = fn; };
   /* Battles (shared/free-battle.js): 10 for playing, +20 for a win, +10 for a draw; the first 5 battles of a day count. */
   const BATTLE = { played: 10, win: 20, draw: 10, perDay: 5 };
   function battleSide(b, sid) { // 'win' | 'lose' | 'draw' | 'open' for this student, null if the battle is not theirs
@@ -373,14 +382,19 @@
       if (c.path) { l.opensAt = opensAt; l.prevDone = prevDone; l.timed = true; l.files = l.open ? w.files || [] : []; l.video = lessonVideo(ctx, w, l.open); l.cheer = done ? w.cheer || '' : ''; }
       open = done; return l;
     });
+    const pr = practice(st, sid); xp += pr.xp;
     const day = (d) => Math.floor((Date.parse(d) + 5 * 3600e3) / 864e5); // days in Tashkent time
     const fights = st.all('battles').map(b => ({ r: battleSide(b, sid), at: b.a && b.a.sid === sid && !b.rec ? b.a.at : b.b && b.b.at })).filter(f => f.r).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     const perDay = {}; fights.forEach(f => { const k = day(f.at); perDay[k] = (perDay[k] || 0) + 1; if (perDay[k] <= BATTLE.perDay) xp += BATTLE.played + (BATTLE[f.r] || 0); });
-    const days = new Set(subs.map(s => day(s.submittedAt)).concat(res.map(r => day(r.at)), fights.map(f => day(f.at))).filter(Number.isFinite));
-    let d = day(ctx.now()); if (!days.has(d)) d--; let streak = 0; while (days.has(d)) { streak++; d--; }
+    const days = new Set(subs.map(s => day(s.submittedAt)).concat(res.map(r => day(r.at)), fights.map(f => day(f.at)), pr.days).filter(Number.isFinite));
+    // One missed day in 7 does not break the row of days (a rest day); the missed day itself is not counted.
+    let d = day(ctx.now()); if (!days.has(d)) d--; let streak = 0, rest = -9; while (days.has(d) || (streak && days.has(d - 1) && (rest < 0 || rest - d >= 7))) { if (days.has(d)) streak++; else rest = d; d--; }
     let run = 0, best = 0, prev = null; Array.from(days).sort((a, b) => a - b).forEach(x => { run = prev === x - 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; });
     const n = lessons.filter(l => l.done).length;
-    const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n >= 3], ['streak', best >= 3], ['fighter', fights.filter(f => f.r === 'win').length >= 3], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
+    const wins = fights.filter(f => f.r === 'win').length;
+    const badges = [['first', n >= 1], ['perfect', perfect], ['player', played.size >= 5], ['half', n > 0 && n >= Math.ceil(lessons.length / 2)], ['streak', best >= 3], ['week', Math.max(best, streak) >= 7], ['month', Math.max(best, streak) >= 30],
+      ['voice', pr.voices >= 1], ['partner', pr.talks >= 3], ['heart', pr.byHeart >= 1], ['brave', pr.voices >= 5], ['words50', pr.known >= 50], ['words200', pr.known >= 200], ['chest', pr.chests >= 7],
+      ['fighter', wins >= 3], ['gladiator', wins >= 15], ['league', pr.medals >= 1], ['arena', pr.live >= 1], ['star', pr.liveWins >= 1], ['champion', lessons.length > 0 && n === lessons.length]].map(b => ({ id: b[0], got: !!b[1] }));
     const battleNews = st.all('battles').filter(b => b.a && b.a.sid === sid && !b.rec && b.b && !b.seen).length; // answers to my challenges
     let score = null, top = null;
     if (c.path) { score = pathScore(st, c, sid); const tb = pathTable(st, c).filter(x => x.total > 0); score.place = tb.findIndex(x => x.id === sid) + 1; score.of = tb.length;
@@ -1265,7 +1279,7 @@
     };
   };
 
-  const exportsObj = { api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter, battleSide };
+  const exportsObj = { courseVoice, api, CATEGORIES, YAKUNIY, DEFAULT_WEIGHTS, LEVELS, GAME_TYPES, ATT, computeGrades, scoreSubmission, slug, uid, letter, battleSide, usePractice };
   if (typeof module !== 'undefined' && module.exports) module.exports = exportsObj;
   else root.IRMMCore = exportsObj;
 })(typeof window !== 'undefined' ? window : globalThis);
