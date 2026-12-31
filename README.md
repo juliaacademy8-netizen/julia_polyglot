@@ -58,6 +58,12 @@ Public page: `/hsk1` (`public/hsk1.html`, `public/hsk1.js`), content in `shared/
 Add a lesson video by putting a YouTube link into `video`. Audio: native speakers from Audio-CMN (CC BY-SA 4.0, 2015: Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez), in `public/hsk1/native/<id>.mp3`; only ids listed in `AUDIO` (shared/hsk1-course.js) get a play button.
 Stroke data: hanzi-writer-data (Arphic Public License). Instagram link: `/hsk1?from=instagram`.
 
+## Leads and stages
+Stages on `/crm`: new, contacted, interested, lessons, webinar, pending, paid, lost. The teacher sets them by hand (collection `crm`); until then the
+stage follows from what the person did. `paid` comes only from a confirmed payment. The list also shows leads from the Instagram assistant
+(collection `ig_threads`, chats where the customer gave a name, phone, level or goal), joined with the same person by phone number.
+"Excelga saqlash" saves the filtered list as .xlsx. Page texts are Uzbek in `public/crm.html`, English and Russian in `public/crm-i18n.js`.
+
 ## Autopilot: CRM, placement test, Telegram bot, sales, reminders
 `server/autopilot.js`, pages `/crm` (teacher only) and `/test` (public). Setup is on `/crm` → Sozlamalar: paste a @BotFather token, connect the
 owner's Telegram, then switch on what is needed. Reminders and sales are off by default. Messages go only to people who pressed START themselves;

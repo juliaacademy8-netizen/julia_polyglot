@@ -33,6 +33,12 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
   const first = (name) => String(name || '').trim().split(/\s+/)[0] || 'do‘stim';
   const siteUrl = () => (bot() || {}).baseUrl || process.env.RENDER_EXTERNAL_URL || 'https://julia-polyglot.onrender.com';
 
+  /* ---------- sales stages: the teacher sets one by hand; until then it follows from what the person did ---------- */
+  // 'paid' is never set by hand: it comes only from a confirmed payment, which also opens the course.
+  const STAGES = ['new', 'contacted', 'interested', 'lessons', 'webinar', 'pending', 'lost'];
+  // An Instagram chat without a phone number is kept under ig:<chat id>; its notes follow the person once a number is known.
+  const crmOf = (p) => Object.assign({}, ...p.igs.map(id => st.get('crm', 'ig:' + id) || {}), st.get('crm', p.key) || {}, { id: p.key });
+
   /* ---------- people: students of the free and paid groups + leads, one person = one contact ---------- */
   const group = (s) => st.get('groups', s.groupId) || {};
   const keyOf = (raw, fallback) => contactKey(raw) || contactKey('@' + String(raw || '').replace(/^@/, '')) || 'x:' + fallback;
@@ -57,10 +63,19 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
       if (cur) { cur.lid = l.id; cur.level = cur.level || l.level || ''; cur.wants = cur.wants || wants; cur.source = cur.source || l.source || ''; cur.tg = cur.tg || l.tgChatId || ''; cur.info = l.info || ''; if (l.created < cur.created) cur.created = l.created; if (zh && !cur.langs.includes('ZH')) cur.langs.push('ZH'); }
       else map.set(key, { key, lid: l.id, name: l.name, contact: l.phone, source: l.source || '', created: l.created, paid: false, tg: l.tgChatId || '', tgStop: !!l.tgStop, level: l.level || '', wants, tasks: steps, done: 0, total: 0, last: '', langs: [zh ? 'ZH' : 'EN'], info: l.info || '' });
     }
+    // Instagram Direct assistant (server/instagram.js): what the customer said about themselves in the chat
+    for (const th of st.all('ig_threads')) {
+      const l = th.lead || {}, phone = clean(l.phone, 60), level = clean(l.level, 40), goal = clean(l.interest, 200); if (!phone && !level && !goal && !clean(l.name, 60)) continue;
+      const known = contactKey(phone), num = known || contactKey(phone.replace(/[^\d+]/g, '')), key = num || 'ig:' + th.id, ig = clean(th.username, 60), created = th.createdAt || th.updatedAt || iso(), cur = map.get(key);
+      if (cur) { cur.igs = (cur.igs || []).concat(th.id); cur.ig = cur.ig || ig; cur.level = cur.level || level; cur.info = [cur.info, goal].filter(Boolean).join(' · '); if (created < cur.created) cur.created = created; }
+      else map.set(key, { key, igs: [th.id], ig, name: clean(l.name || th.name, 60) || (ig ? '@' + ig : 'Instagram'), contact: known || !num ? phone : '+' + num, source: 'instagram-direct', created, paid: false, tg: '', tgStop: false, level, wants: false, tasks: 0, done: 0, total: 0, last: '', langs: [], info: goal });
+    }
+    const receipts = st.all('payments').filter(x => x.status === 'pending');
     return Array.from(map.values()).map(p => {
-      const c = st.get('crm', p.key) || {};
-      p.note = c.note || ''; p.contactedAt = c.contactedAt || '';
-      p.stage = p.paid ? 'paid' : c.stage === 'lost' ? 'lost' : p.wants || (p.total > 0 && p.done >= p.total) ? 'hot' : c.stage === 'talking' ? 'talking' : p.tasks > 0 ? 'active' : 'new';
+      p.igs = p.igs || []; const c = crmOf(p), finished = p.total > 0 && p.done >= p.total;
+      p.note = c.note || ''; p.contactedAt = c.contactedAt || ''; p.manual = !p.paid && STAGES.includes(c.stage);
+      p.stage = p.paid ? 'paid' : p.manual ? c.stage : receipts.some(x => x.key === p.key || (p.tg && x.chat === p.tg)) ? 'pending' : finished ? 'lessons' : p.wants ? 'interested' : p.contactedAt || c.stage === 'talking' /* saved before the stages existed */ ? 'contacted' : 'new';
+      p.hot = !p.paid && p.stage !== 'lost' && (p.wants || finished);
       return p;
     }).sort((a, b) => String(b.created).localeCompare(String(a.created)));
   }
@@ -74,7 +89,7 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
       newSources: list.filter(p => is(p.created)).reduce((m, p) => { const k = p.source || 'noma’lum'; m[k] = (m[k] || 0) + 1; return m; }, {}),
       activeToday: list.filter(p => is(p.last)).length, bot: list.filter(p => p.tg && !p.tgStop).length,
       sales: pays.length, revenue: pays.reduce((m, p) => m + p.amount, 0), salesToday: pays.filter(p => is(p.confirmedAt)).length, revenueToday: pays.filter(p => is(p.confirmedAt)).reduce((m, p) => m + p.amount, 0),
-      pending: st.all('payments').filter(p => p.status === 'pending').length, hot: list.filter(p => p.stage === 'hot').map(p => p.name), quiet: quiet.map(p => p.name),
+      pending: st.all('payments').filter(p => p.status === 'pending').length, hot: list.filter(p => p.hot).map(p => p.name), quiet: quiet.map(p => p.name),
       questions: st.all('botlog').filter(x => x.human && !x.closed).length };
   }
 
@@ -132,6 +147,7 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
     }
     const cur = payId ? st.get('payments', payId) : null;
     const pay = await st.put('payments', Object.assign(cur || { id: uid('pay'), at: iso() }, { status: 'confirmed', amount, note: clean(note, 200), name: s.name, studentId: s.id, prevGroup: prev, confirmedAt: iso() }));
+    if (person.key) { const c = crmOf(person); if (c.stage) await st.put('crm', Object.assign(c, { stage: '' })); } // paid now; after a refund the stage is worked out again
     const welcome = '🎉 ' + first(s.name) + ', to‘lovingiz tasdiqlandi. Kursga xush kelibsiz!\n\n1. Saytga kiring: ' + siteUrl() + '/kirish\n2. Login: ' + s.username + '\n3. Parol: ' + (password || 'bepul darslarga kirgan parolingiz') + '\n\nDarslar jadval bo‘yicha ochiladi: dushanba, chorshanba va juma 08:00 da. Keyingi dars oldingi darsning vazifasi bajarilgach ochiladi.';
     if (s.tgChatId && bot()) await say(s.tgChatId, welcome, { reply_markup: menu() }).catch(() => {});
     return { pay, welcome, sent: !!(s.tgChatId && bot()) };
@@ -273,14 +289,23 @@ function mount(app, { db, core, ai, ctxFor, userFromReq, root, now = () => Date.
       bot: b ? { name: b.botName } : null, ai: !!(ai && ai.enabled), site: siteUrl(), paidGroup: g ? g.name : '', payments: st.all('payments').sort((a, b2) => String(b2.at).localeCompare(a.at)).slice(0, 100).map(p => ({ id: p.id, name: p.name, amount: p.amount, status: p.status, at: p.at })),
       posts: st.all('tgposts').sort((a, b2) => String(b2.at).localeCompare(a.at)).slice(0, 60), questions: st.all('botlog').filter(x => x.human && !x.closed).slice(-40).reverse().map(x => { const o = owner(x.chat); return { id: x.id, q: x.q, at: x.at, name: o ? o.rec.name : '—', contact: o ? o.rec.phone || o.rec.username : '' }; }) }; };
   app.get('/api/crm', T(view));
-  app.post('/api/crm/person', T(async (b) => { if (!(await people()).some(p => p.key === b.key)) throw new Error('Odam topilmadi'); const cur = st.get('crm', b.key) || { id: b.key }; const n = Object.assign({}, cur); if (b.note !== undefined) n.note = clean(b.note, 1000); if (b.stage !== undefined) n.stage = ['talking', 'lost'].includes(b.stage) ? b.stage : ''; if (b.contacted) { n.contactedAt = iso(); if (!n.stage) n.stage = 'talking'; } await st.put('crm', n); }));
-  app.post('/api/crm/forget', T(async (b) => { const p = (await people()).find(x => x.key === b.key); if (!p) throw new Error('Odam topilmadi'); if (p.sid) throw new Error('Bu odamning sayt hisobi bor. Uni «O‘quvchilar» sahifasida o‘chiring.'); await st.del('leads', p.lid); await st.del('crm', p.key); }));
+  app.post('/api/crm/person', T(async (b) => {
+    const p = (await people()).find(x => x.key === b.key); if (!p) throw new Error('Odam topilmadi'); const n = crmOf(p);
+    if (b.note !== undefined) n.note = clean(b.note, 1000);
+    if (b.stage !== undefined) { // '' = work it out automatically again
+      if (p.paid || b.stage === 'paid') throw new Error('«To‘lov qildi» bosqichi faqat tasdiqlangan to‘lovdan keyin qo‘yiladi');
+      if (b.stage !== '' && !STAGES.includes(b.stage)) throw new Error('Bunday bosqich yo‘q');
+      n.stage = b.stage; n.stageAt = iso();
+    }
+    if (b.contacted) { n.contactedAt = iso(); if (n.stage === 'new') n.stage = ''; }
+    await st.put('crm', n); }));
+  app.post('/api/crm/forget', T(async (b) => { const p = (await people()).find(x => x.key === b.key); if (!p) throw new Error('Odam topilmadi'); if (p.sid) throw new Error('Bu odamning sayt hisobi bor. Uni «O‘quvchilar» sahifasida o‘chiring.'); if (p.lid) await st.del('leads', p.lid); for (const id of p.igs) { await st.del('ig_threads', id); await st.del('crm', 'ig:' + id); } await st.del('crm', p.key); }));
   app.post('/api/crm/import', T(async (b) => {
     const rows = Array.isArray(b.rows) ? b.rows.slice(0, 3000) : []; const have = new Set((await people()).map(p => p.key)); let added = 0, skipped = 0;
     for (const r of rows) { const key = contactKey(r.phone), name = clean(r.name, 60); if (!key || have.has(key)) { skipped++; continue; } have.add(key); const at = Date.parse(r.created);
       await st.put('leads', { id: uid('lead'), created: Number.isFinite(at) && at < now() ? iso(at) : iso(), name: name || 'Ismsiz', phone: clean(r.phone, 40), source: 'meta-reklama', info: clean(r.info, 300), attempts: [], progress: {}, waitlist: false }); added++; }
     return { added, skipped }; }));
-  app.post('/api/crm/pay', T(async (b) => { const amount = Number(b.amount); if (!(amount > 0 && amount < 1e9)) throw new Error('Summani yozing'); const p = (await people()).find(x => x.key === b.key); if (!p) throw new Error('Odam topilmadi'); if (p.paid) throw new Error('Bu o‘quvchi allaqachon kursda'); return enroll(p, amount, b.note); }));
+  app.post('/api/crm/pay', T(async (b) => { const amount = Number(b.amount); if (!(amount > 0 && amount < 1e9)) throw new Error('Summani yozing'); const p = (await people()).find(x => x.key === b.key); if (!p) throw new Error('Odam topilmadi'); if (p.paid) throw new Error('Bu o‘quvchi allaqachon kursda'); if (p.key.startsWith('ig:')) throw new Error('Bu odamning telefon raqami yo‘q. Raqamini Instagram chatida yozsin yoki bepul darslarga yozilsin.'); return enroll(p, amount, b.note); }));
   app.post('/api/crm/decide', T((b) => decide(b.id, !!b.ok)));
   app.post('/api/crm/refund', T(async (b) => { const p = st.get('payments', b.id); if (!p || p.status !== 'confirmed') throw new Error('To‘lov topilmadi'); await st.put('payments', Object.assign({}, p, { status: 'refunded', refundedAt: iso() })); const s = st.get('students', p.studentId); if (s) await st.put('students', Object.assign({}, s, p.prevGroup ? { groupId: p.prevGroup, paidAt: '' } : { active: false, paidAt: '' })); }));
   app.post('/api/crm/question', T(async (b) => { const x = st.get('botlog', b.id); if (!x) throw new Error('Topilmadi'); const a = clean(b.answer, 1500); if (a) await say(x.chat, '👩‍🏫 Julia: ' + a); await st.put('botlog', Object.assign({}, x, { closed: true, reply: a })); }));

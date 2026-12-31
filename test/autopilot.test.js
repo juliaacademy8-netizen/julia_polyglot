@@ -70,5 +70,28 @@ let n = 0; const ok = (name) => console.log('ok ' + (++n) + ' ' + name);
   assert.equal((await post('/api/crm/posts', { text: '2026-12-29 12:01\nSalom\n---\n2026-12-29 20:00\nTest' })).j.added, 2); clock += 2 * 6e4; await A.tick(); await A.tick(); assert.equal(msgs('@julia_test').length, 1); ok('channel post goes out once, on time');
   clock = Date.parse('2026-12-29T15:05:00Z'); const d0 = msgs(1).length; await A.tick(); await A.tick(); assert.equal(msgs(1).filter(x => /Bugungi hisobot/.test(x.text)).length, 1); assert(msgs(1).length > d0); console.log('\n' + msgs(1).pop().text + '\n'); ok('daily report once a day');
   await stud('s4', 3, { tgChatId: '4' }); fail403 = '4'; clock = Date.parse('2026-12-30T07:00:00Z'); await A.reminders(); assert.equal(st.get('students', 's4').tgStop, true); ok('a person who blocked the bot is not messaged again');
+
+  /* sales stages and leads from Instagram Direct (invented people) */
+  const who = async (name) => (await A.people()).find(p => p.name === name), stage = (key, v) => post('/api/crm/person', { key, stage: v });
+  await st.put('ig_threads', { id: '111', username: 'test_nilu', name: 'Nilu', lead: { name: 'Nilufar Test', level: 'A1', interest: 'ish uchun' }, messages: [], createdAt: new Date(clock).toISOString() });
+  await st.put('ig_threads', { id: '222', username: 'test_empty', lead: {}, messages: [] }); await st.put('ig_threads', { id: '333', username: 'test_s4', lead: { phone: '90 000 00 04', interest: 'IELTS' }, messages: [] });
+  await stud('s90', 1, { phone: '+998 90 000 00 04', name: 'Bor Odam' }); const ig = await who('Nilufar Test');
+  assert.deepEqual([ig.key, ig.stage, ig.level, ig.info, ig.ig, ig.contact], ['ig:111', 'new', 'A1', 'ish uchun', 'test_nilu', '']); assert(!(await A.people()).some(p => p.ig === 'test_empty'));
+  const joined = (await A.people()).filter(p => p.ig === 'test_s4'); assert.equal(joined.length, 1); assert.equal(joined[0].name, 'Bor Odam'); assert.equal(joined[0].info, 'IELTS'); ok('Instagram chats with details become leads; a known phone number is not listed twice');
+  teacher = false; assert.equal((await stage(ig.key, 'webinar')).s, 403); teacher = true; assert.equal((await who('Nilufar Test')).stage, 'new'); ok('only the teacher can set a stage');
+  const sentBefore = out.length;
+  for (const v of ['new', 'contacted', 'interested', 'lessons', 'webinar', 'pending', 'lost']) { assert.equal((await stage(ig.key, v)).s, 200); assert.equal((await who('Nilufar Test')).stage, v); }
+  assert.equal((await stage(ig.key, 'paid')).s, 400); assert.equal((await stage(ig.key, 'xyz')).s, 400); await stage(ig.key, 'webinar'); assert.equal((await A.stats()).stages.webinar, 1); ok('all stages can be set; paid only by a confirmed payment');
+  assert.equal((await post('/api/crm/pay', { key: ig.key, amount: 1000 })).s, 400); await post('/api/crm/person', { key: ig.key, note: 'Kechqurun yozish' });
+  await st.put('ig_threads', { ...st.get('ig_threads', '111'), lead: { name: 'Nilufar Test', phone: '+998 93 555 00 11' } }); let nl = await who('Nilufar Test'); assert.deepEqual([nl.key, nl.stage, nl.note], ['998935550011', 'webinar', 'Kechqurun yozish']); ok('stage and note stay when the phone number becomes known');
+  await stage(nl.key, ''); assert.equal((await who('Nilufar Test')).stage, 'new'); await post('/api/crm/person', { key: nl.key, contacted: true }); assert.equal((await who('Nilufar Test')).stage, 'contacted');
+  await st.put('crm', { id: nl.key, stage: 'talking' }); assert.equal((await who('Nilufar Test')).stage, 'contacted'); ok('automatic stage; stages saved earlier still work');
+  await stage(nl.key, 'pending'); assert.equal((await post('/api/crm/pay', { key: nl.key, amount: 1000 })).s, 200); assert.equal((await who('Nilufar Test')).stage, 'paid'); assert.equal((await stage(nl.key, 'new')).s, 400);
+  await post('/api/crm/refund', { id: st.all('payments').find(p => p.name === 'Nilufar Test').id }); assert.equal((await A.people()).filter(p => p.contact.includes('93 555 00 11')).length, 1); ok('payment moves a lead to paid');
+  await st.put('ig_threads', { id: '444', username: 'test_del', lead: { name: 'Delete Me' }, messages: [] }); await stage('ig:444', 'lost'); await post('/api/crm/forget', { key: 'ig:444' }); assert(!st.get('ig_threads', '444') && !st.get('crm', 'ig:444')); assert.equal(out.length, sentBefore); ok('delete removes the chat too; none of this sends a message');
+
+  const page = fs.readFileSync(path.join(__dirname, '../public/crm.html'), 'utf8'), win = {}; new Function('window', fs.readFileSync(path.join(__dirname, '../public/crm-i18n.js'), 'utf8'))(win);
+  for (const m of page.matchAll(/\bL\('([^']+)'/g)) assert(win.CRM_I18N[m[1]], 'no translation: ' + m[1]);
+  Object.entries(win.CRM_I18N).forEach(([k, v]) => { assert(v.length === 2 && v[0] && v[1], k); (k.match(/\{\w+\}/g) || []).forEach(x => assert(v[0].includes(x) && v[1].includes(x), k)); }); ok('every text on /crm has English and Russian');
   console.log('\nAll ' + n + ' checks passed'); process.exit(0);
 })().catch(e => { console.error('FAILED', e); process.exit(1); });
