@@ -47,6 +47,9 @@ const get = async (u, cookie) => { const r = await fetch(base + u, { headers: { 
   assert.equal((await post('/api/login', { username: person.contact, password: person.password })).s, 200); const shown = (await post('/api/call/freePath', {}, made.cookie)).j.data.lessons; assert.equal(shown[0].video, 'dQw4w9WgXcQ'); assert.equal(shown[1].video, require('../server/free-lesson-videos')[2].slice(-11)); assert(!shown[3].video); // other lessons keep the video from the file
   ok('after a sudden restart the leads are still there and the person can log in');
 
+  const bio = JSON.parse((await get('/api/julia')).t); assert((await get('/julia')).t.includes('id="player"')); assert.deepEqual(bio.lessons.map(l => l.n), [1, 2, 3]); assert.equal(bio.lessons[0].video, 'dQw4w9WgXcQ');
+  assert(!/so‘m/.test((await get('/julia')).t)); ok('the Instagram page plays the three free lessons without a login and names no price');
+
   // /kurs: the paid course page
   assert((await get('/kurs')).t.includes('id="yozilish"')); const info = JSON.parse((await get('/api/kurs')).t);
   await post('/api/crm/settings', { price: '111000', priceSelf: '99000' }, teacher); if (info.live) { const early = JSON.parse((await get('/api/kurs')).t); assert.equal(early.price, null); assert.equal(early.priceSelf, null); }

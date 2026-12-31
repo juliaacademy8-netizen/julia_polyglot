@@ -1,4 +1,5 @@
 /* /kurs: the public page about the paid A1 course, with a short sign-up (name and phone only).
+ * /julia: the page for the link in the Instagram profile: who Julia is, the free lesson videos (no login), the broadcast, the app.
  * The price is never in this repository. It comes from /crm → Sozlamalar and is shown only when sales are open there
  * AND the price has been announced in the live broadcast (10 January 2027, from 19:40 Tashkent), so it cannot leak earlier by mistake.
  * A person who signs up here becomes "wants the full course" in /crm. */
@@ -10,7 +11,7 @@ const { contactKey } = require('./free-signup');
 const PRICE_AT = Date.UTC(2027, 0, 10, 14, 40); // 19:40 in Tashkent: the broadcast starts at 19:00 and the price is said about 35 minutes in
 const PLANS = { julia: '«Julia bilan»', self: '«Mustaqil»' };
 
-function mount(app, { db, uid, root, now = () => Date.now() }) {
+function mount(app, { db, uid, root, lessonVideo = () => '', now = () => Date.now() }) {
   const hits = new Map();
   function limited(key, max) {
     const t = now(), r = hits.get(key);
@@ -22,6 +23,13 @@ function mount(app, { db, uid, root, now = () => Date.now() }) {
   const practice = fs.existsSync(path.join(root, 'public/practice.js')) && fs.existsSync(path.join(root, 'public/live.js'));
 
   app.get('/kurs', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/kurs.html')); });
+
+  app.get('/julia', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/julia.html')); });
+  // The three open lessons: whatever the teacher pasted at /videolar, else server/free-lesson-videos.js. A lesson without a video is left out.
+  app.get('/api/julia', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ practice, lessons: [1, 2, 3].map(n => ({ n, video: lessonVideo(n) })).filter(l => l.video) });
+  });
 
   app.get('/api/kurs', (req, res) => {
     const c = db.store.get('sysmeta', 'autopilot') || {}, started = now() >= PRICE_AT, shown = (p) => started && c.salesOpen && Number(p) > 0 ? Number(p) : null;
