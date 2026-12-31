@@ -80,6 +80,8 @@ Course videos can live on Bunny Stream instead of YouTube, so they play only on 
 
 ## O‘quvchilar ilovasi (student app)
 
+**Yangi ko‘rinish (`public/fresh.js`, `public/fresh.css`):** bosh sahifada darslar jurnal muqovasi ko‘rinishida; «So‘z halqasi» va «Arqon jangi» o‘yinlari; «Sahna»: har dars nutqi 3 bosqichda, kamera bilan suratga olish, o‘quvchining o‘z muqovasi. Video telefonda qoladi, serverga faqat Instagram havolasi yuboriladi (o‘qituvchi: «Ilova» sahifasi). Pullik nutqlar kurs faylida keladi, bu repoda yo‘q.
+
 Bepul va pullik yo‘l kurslarida ishlaydi (`group.free` yoki `group.path`). Telefonda bosh ekranga o‘rnatiladi.
 
 - **Mashq**: har kuni o‘quvchiga moslab tuziladigan so‘z o‘yini; so‘zlar 1, 2, 4, 8, 16, 30 kundan keyin qaytadi (`shared/practice.js`, `public/practice.js`).

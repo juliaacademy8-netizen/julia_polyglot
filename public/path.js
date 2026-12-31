@@ -76,7 +76,7 @@
           stage('2. Mashq qiling', l.tasks.filter(x => !App.isTalk(x)).map(x => row(x, 'task', 'task')).join('')) +
           stage('3. O‘yinlar bilan mustahkamlang', l.games.map(x => row(x, 'play', 'game')).join('') + (App.isPaid() ? (l.files || []).filter(f => !/slayd/i.test(f.title)).map(f => '<a class="step" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + icon('down') + '<span>' + esc(f.title) + '</span></a>').join('') : l.n <= 3 ? '<a class="step" href="/flashcards/free-' + l.n + '.pdf" download="Flashcardlar ' + l.n + '-dars.pdf">' + icon('down') + '<span>Flashcardlar (PDF)</span></a>' : '')) +
           stage('4. Uy vazifasi', l.tasks.filter(App.isTalk).map(x => row(x, 'task', 'task')).join('') || '<button class="step" data-lesson="' + l.n + '">' + icon('task') + '<span>Yozish va gapirish vazifasi</span></button>') +
-          stage('Mavzu bo‘yicha gapiring va bellashing', '<button class="step" data-sayl="' + l.n + '">' + icon('mic') + '<span>Dialog, tez o‘qish, tez aytish</span></button><button class="step" data-quiz="' + l.n + '">' + icon('spark') + '<span>Mavzu quizi</span></button><button class="step" data-duel="' + l.n + '">' + icon('swords') + '<span>Mavzu battle’i</span></button>') +
+          stage('Mavzu bo‘yicha gapiring va bellashing', (App.freshGo ? '<button class="step" data-stage="' + l.n + '">' + icon('mic') + '<span>Sahna: nutq' + (l.cover ? ' «' + esc(l.cover.en) + '»' : '') + '</span></button>' : '') + '<button class="step" data-sayl="' + l.n + '">' + icon('mic') + '<span>Dialog, tez o‘qish, tez aytish</span></button><button class="step" data-quiz="' + l.n + '">' + icon('spark') + '<span>Mavzu quizi</span></button><button class="step" data-duel="' + l.n + '">' + icon('swords') + '<span>Mavzu battle’i</span></button>') +
           (l.done ? '' : '<p class="small muted">' + (l.timed ? 'Hamma vazifani bajaring (testlar kamida 50%, ovozli xabar, daftar surati): +50 ball' : 'Testlarni topshiring: +50 ball') + (last ? ' va 🏆 Chempion mukofoti' : ' va ' + (l.n + 1) + '-dars ochiladi') + '</p>')) + '</div></li>';
   }
 
@@ -93,11 +93,12 @@
     const s = nextStep(p), want = App.me.student && App.me.student.wantsFull, name = App.me.name.split(' ')[0];
     const finished = p.total > 0 && p.done === p.total, wait = p.lessons.find(l => !l.open && l.timed);
     const lastDone = p.lessons.filter(l => l.done).pop(), tg = lastDone ? tgLink(lastDone.n) : '';
-    el.innerHTML = '<section class="path-top"><div class="grow"><h1>' + esc(finished ? 'Barakalla, ' + name + '!' : p.xp ? 'Davom etamiz, ' + name + '!' : 'Salom, ' + name + '!') + '</h1>' +
+    const hi = finished ? 'Barakalla, ' + name + '!' : p.xp ? 'Davom etamiz, ' + name + '!' : 'Salom, ' + name + '!';
+    el.innerHTML = (App.magHome && p.lessons.length ? App.magHome(p, s, hi) : '<section class="path-top"><div class="grow"><h1>' + esc(hi) + '</h1>' +
       '<p>' + esc(finished ? (App.isPaid() ? 'Hamma darslarni tugatdingiz.' : 'Hamma bepul darslarni tugatdingiz.') : s ? s.l.n + '-dars: ' + s.l.title : wait ? wait.n + '-dars: ' + App.lockText(wait) : '') + '</p>' +
       '<div class="path-bar" role="img" aria-label="' + p.total + ' darsdan ' + p.done + ' tasi tugadi"><i style="width:' + (p.total ? p.done / p.total * 100 : 0) + '%"></i></div>' +
       '<div class="row"><button class="btn lg gold" id="freeGo">' + (finished || !s ? 'O‘yinlarni o‘ynash' : p.xp ? 'Davom ettirish' : '1-darsni boshlash') + '</button><button class="btn lg clear" id="freeTour">Yo‘riqnoma</button></div></div>' +
-      '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>' +
+      '<dl class="path-nums"><div><dt>Ball</dt><dd>' + p.xp + '</dd></div><div><dt>Darslar</dt><dd>' + p.done + '/' + p.total + '</dd></div><div><dt>Ketma-ket kun</dt><dd>' + p.streak + '</dd></div></dl></section>') +
       '<div id="phome"></div>' + (p.battleNews ? App.battleCard(p.battleNews) : '') +
       scoreCard(p) +
       '<div class="path-cols"><section><h2>Darslar yo‘li</h2><ol class="path">' + p.lessons.map((l, i) => lessonHtml(l, s && s.l === l, i === p.lessons.length - 1)).join('') + '</ol></section>' +
@@ -107,6 +108,7 @@
       (want ? '<span class="pill good">✓ So‘rov yuborildi</span>' : '<button class="btn primary" id="freeFull">To‘liq kursga yozilaman</button>') + '</section>') + '</aside></div>';
     runClock(el, p); App.practiceHome($('#phome')); $('#allBadges').onclick = () => App.go('league');
     $('#freeGo').onclick = () => finished ? App.go('games') : openStep(p, s);
+    if (App.magBind && $('.mag', el)) App.magBind(el, p, s, () => openStep(p, s));
     $('#freeTour').onclick = () => window.Tour && Tour.start();
     if ($('#freeFull')) $('#freeFull').onclick = (e) => UI.busy(e.currentTarget, async () => { await App.call('wantFullCourse'); App.me.student.wantsFull = true; UI.toast('Rahmat! Julia ustoz siz bilan bog‘lanadi.'); App.render(); });
     $$('[data-lesson]', el).forEach(b => b.onclick = () => App.go('mycourses', { courseId: p.courseId, week: Number(b.dataset.lesson) }));
@@ -118,7 +120,7 @@
     return true;
   };
 
-  App.bindTopic = (el) => { $$('[data-sayl]', el).forEach(b => b.onclick = () => App.go('talk', { lesson: Number(b.dataset.sayl) })); $$('[data-quiz]', el).forEach(b => b.onclick = () => App.practice(Number(b.dataset.quiz))); $$('[data-duel]', el).forEach(b => b.onclick = () => App.go('battle', { start: true, lesson: Number(b.dataset.duel) })); };
+  App.bindTopic = (el) => { $$('[data-stage]', el).forEach(b => b.onclick = () => App.freshGo('stage', Number(b.dataset.stage))); $$('[data-sayl]', el).forEach(b => b.onclick = () => App.go('talk', { lesson: Number(b.dataset.sayl) })); $$('[data-quiz]', el).forEach(b => b.onclick = () => App.practice(Number(b.dataset.quiz))); $$('[data-duel]', el).forEach(b => b.onclick = () => App.go('battle', { start: true, lesson: Number(b.dataset.duel) })); };
 
   // What changed since the last look: points, a finished lesson, new awards.
   App.freeGain = async function () {

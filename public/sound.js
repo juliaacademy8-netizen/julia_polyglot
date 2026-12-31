@@ -14,6 +14,8 @@
     tap: (t) => tone(84, t, .05, .06),
     tick: (t) => tone(79, t, .06, .08, 'square'),
     go: (t) => { tone(67, t, .12, .14, 'square'); tone(79, t + .12, .3, .14, 'square'); },
+    curtain: (t) => [55, 62, 67].forEach((n, i) => tone(n, t + i * .3, 1, .12)),
+    claps: (t) => { const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), s = ac.createBufferSource(), f = ac.createBiquadFilter(); for (let k = 0; k < 520; k++) { const p = Math.floor(Math.random() * (n - 900)), v = .35 * Math.random() * Math.sin(Math.PI * p / n); for (let i = 0; i < 700; i++) d[p + i] += (Math.random() * 2 - 1) * v * Math.exp(-i / 110); } f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .6; s.buffer = b; s.connect(f); f.connect(ac.destination); s.start(t); },
     win: (t) => { [67, 72, 76, 79, 84].forEach((n, i) => tone(n, t + i * .11, .35, .16, 'triangle')); [72, 76, 79].forEach(n => tone(n, t + .6, .8, .09, 'triangle')); }
   };
   App.sfx = (name) => { if (!on || !FX[name]) return; try { if (ctx()) FX[name](ac.currentTime + 0.01); } catch (e) { /* no sound */ } };

@@ -378,6 +378,7 @@
       if (c.path) open = open && !!opensAt && Date.parse(opensAt) <= Date.parse(ctx.now());
       const started = ts.some(x => x.sent); // work handed in before lessons were locked stays open
       const l = { id: w.id, n: w.n, title: w.title, tasks: ts, games: gs, done, stars: !done ? 0 : avg >= 0.9 ? 3 : avg >= 0.7 ? 2 : 1, open: open || started };
+      if (w.speech && w.speech.en) l.cover = { en: w.speech.en, uz: w.speech.uz || '' }; // the lesson as a magazine cover on Home
       if (!c.path) l.video = lessonVideo(ctx, w, true, true);
       if (c.path) { l.opensAt = opensAt; l.prevDone = prevDone; l.timed = true; l.files = l.open ? w.files || [] : []; l.video = lessonVideo(ctx, w, l.open); l.cheer = done ? w.cheer || '' : ''; }
       open = done; return l;
