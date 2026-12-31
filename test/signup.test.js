@@ -50,6 +50,13 @@ const get = async (u, cookie) => { const r = await fetch(base + u, { headers: { 
   const bio = JSON.parse((await get('/api/julia')).t); assert((await get('/julia')).t.includes('id="player"')); assert.deepEqual(bio.lessons.map(l => l.n), [1, 2, 3]); assert.equal(bio.lessons[0].video, 'dQw4w9WgXcQ');
   assert(!/so‘m/.test((await get('/julia')).t)); ok('the Instagram page plays the three free lessons without a login and names no price');
 
+  // the bare address in the Instagram profile
+  const front = async (h, q = '') => { const r = await fetch(base + '/' + q, { headers: h, redirect: 'manual' }); return r.status === 302 ? r.headers.get('location') : r.status; }, IG = { 'user-agent': 'Mozilla/5.0 (iPhone) Mobile Instagram 400.0' }, JULIA = '/julia?src=instagram-bio';
+  assert.equal(await front(IG), JULIA); assert.equal(await front(IG, '?utm_source=ig&utm_content=link_in_bio&fbclid=x'), JULIA); assert.equal(await front({ referer: 'https://l.instagram.com/' }), JULIA);
+  for (const h of [{}, { referer: 'https://www.google.com/' }, { referer: 'https://notinstagram.com/' }, { ...IG, cookie: teacher }, { ...IG, cookie: made.cookie }, { ...IG, referer: base + '/julia' }]) assert.equal(await front(h), 200);
+  assert.equal(await front(IG, '?kurslar'), 200); assert.equal(await front(IG, '?checkin=1'), 200); assert((await front(IG, '?battle=abc')).startsWith('/bepul')); assert.equal((await fetch(base + '/kirish', { headers: IG, redirect: 'manual' })).status, 200);
+  ok('new visitors from Instagram land on /julia, everyone else keeps the usual front page and login');
+
   // /kurs: the paid course page
   assert((await get('/kurs')).t.includes('id="yozilish"')); const info = JSON.parse((await get('/api/kurs')).t);
   await post('/api/crm/settings', { price: '111000', priceSelf: '99000' }, teacher); if (info.live) { const early = JSON.parse((await get('/api/kurs')).t); assert.equal(early.price, null); assert.equal(early.priceSelf, null); }
