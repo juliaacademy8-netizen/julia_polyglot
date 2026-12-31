@@ -94,6 +94,8 @@ async function main() {
   const freeSignup = require('./free-signup');
   freeSignup.mount(app, { db, core, ctxFor, setSession, userFromReq, root: ROOT });
 
+  require('./course-page').mount(app, { db, uid: core.uid, root: ROOT, lessonVideo: (n) => videoUrl(freeVideos.link(n)) }); // /kurs: about the paid course; /julia: the link in the Instagram profile
+
   // Autopilot: CRM (/crm), placement test (/test), Telegram bot, payments with approval, reminders, daily report.
   const autopilot = require('./autopilot').mount(app, { db, core, ai, ctxFor, userFromReq, root: ROOT, tgBase: process.env.TG_API_BASE });
   setInterval(autopilot.tick, 60e3).unref();
@@ -255,11 +257,21 @@ load();setInterval(()=>{},1000);
   app.use('/shared', (req, res) => res.status(404).send('Not found'));
   // Front page: visitors see the two free courses (photo page); students and the teacher go straight to their own pages.
   // Login page: /kirish. QR attendance links and the installed app always open the app itself.
+  // The link in the Instagram profile is the bare site address: a new visitor from Instagram gets the page made for it (/julia).
+  // Not for free students, not for links inside our own site, and not for /?kurslar (the link on /julia to all courses).
+  const fromInstagram = (req) => {
+    if (req.query.kurslar !== undefined || (req.cookies && req.cookies.jpfree)) return false;
+    let host = ''; try { host = new URL(req.get('referer')).hostname; } catch (e) { /* no referer */ }
+    if (host && host === req.hostname) return false;
+    return /(^|\.)instagram\.com$/.test(host) || /\bInstagram\b/.test(req.get('user-agent') || '') || req.query.utm_source === 'ig';
+  };
   app.get('/', (req, res, next) => {
     res.setHeader('Vary', 'Cookie');
     if (req.query.battle && !userFromReq(req)) return res.redirect(302, '/bepul?src=battle&battle=' + encodeURIComponent(String(req.query.battle).slice(0, 40))); // a friend's challenge
     if (req.query.checkin || req.query.gq || req.query.source === 'app' || !db.store.get('auth', 'teacher') || userFromReq(req)) return next();
-    res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(ROOT, 'public/kurslar.html'));
+    res.setHeader('Cache-Control', 'no-cache'); res.setHeader('Vary', 'Cookie, User-Agent, Referer');
+    if (fromInstagram(req)) return res.redirect(302, '/julia?src=' + encodeURIComponent(String(req.query.src || 'instagram-bio').slice(0, 40)));
+    res.sendFile(path.join(ROOT, 'public/kurslar.html'));
   });
   app.use('/vendor/chart.js', express.static(path.join(ROOT, 'node_modules/chart.js/dist'), { maxAge: '7d' }));
   app.use('/vendor/xlsx', express.static(path.join(ROOT, 'node_modules/xlsx/dist'), { maxAge: '7d' }));
