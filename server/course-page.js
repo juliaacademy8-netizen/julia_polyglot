@@ -25,6 +25,9 @@ function mount(app, { db, uid, root, lessonVideo = () => '', now = () => Date.no
   app.get('/kurs', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/kurs.html')); });
 
   app.get('/julia', (req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(path.join(root, 'public/julia.html')); });
+  // /tanlov: the contest rules. Hidden while an organiser detail is still a [[placeholder]], so a half-filled page cannot go public.
+  const rules = fs.readFileSync(path.join(root, 'public/tanlov.html'), 'utf8');
+  app.get(['/tanlov', '/tanlov.html'], (req, res) => { res.setHeader('Cache-Control', 'no-cache'); if (rules.includes('[[')) return res.status(404).type('text').send('Sahifa hali tayyor emas.'); res.type('html').send(rules); });
   // The three open lessons: whatever the teacher pasted at /videolar, else server/free-lesson-videos.js. A lesson without a video is left out.
   app.get('/api/julia', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

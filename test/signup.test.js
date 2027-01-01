@@ -50,6 +50,9 @@ const get = async (u, cookie) => { const r = await fetch(base + u, { headers: { 
   const bio = JSON.parse((await get('/api/julia')).t); assert((await get('/julia')).t.includes('id="player"')); assert.deepEqual(bio.lessons.map(l => l.n), [1, 2, 3]); assert.equal(bio.lessons[0].video, 'dQw4w9WgXcQ');
   assert(!/so‘m/.test((await get('/julia')).t)); ok('the Instagram page plays the three free lessons without a login and names no price');
 
+  const draft = fs.readFileSync(path.join(root, 'public/tanlov.html'), 'utf8').includes('[[');
+  for (const u of ['/tanlov', '/tanlov.html']) { const r = await get(u); assert.equal(r.s, draft ? 404 : 200); assert(!r.t.includes('[[')); assert(!/so‘m/.test(r.t)); } ok('the contest rules stay hidden until the organiser details are filled in');
+
   // the bare address in the Instagram profile
   const front = async (h, q = '') => { const r = await fetch(base + '/' + q, { headers: h, redirect: 'manual' }); return r.status === 302 ? r.headers.get('location') : r.status; }, IG = { 'user-agent': 'Mozilla/5.0 (iPhone) Mobile Instagram 400.0' }, JULIA = '/julia?src=instagram-bio';
   assert.equal(await front(IG), JULIA); assert.equal(await front(IG, '?utm_source=ig&utm_content=link_in_bio&fbclid=x'), JULIA); assert.equal(await front({ referer: 'https://l.instagram.com/' }), JULIA);
