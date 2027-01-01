@@ -9,81 +9,71 @@
 <meta property="og:description" content="Ro‘yxatdan o‘ting va darhol boshlang: so‘zlar ovozi bilan, o‘yinlar, test va natija.">
 <link rel="icon" href="/logo.svg">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1D4A86">
+<meta name="theme-color" content="#6B1528">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Julia Polyglot">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<link rel="stylesheet" href="/site.css">
 <style>
-  :root { --brand: #1D4A86; --soft: #EAF1FA; --ink: #132238; --muted: #5B6B80; --line: #DCE3EE; --good: #1D7A4C; --bad: #B3261E; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: 'Golos Text', system-ui, sans-serif; color: var(--ink); background: #fff; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 18px 40px; }
-  header { display: flex; align-items: center; gap: 10px; }
-  header img { width: 40px; height: 40px; }
-  header b { font-family: Unbounded, sans-serif; font-size: 17px; color: var(--brand); }
-  header a { margin-left: auto; color: var(--brand); font-weight: 600; text-decoration: none; border: 1.5px solid var(--brand); border-radius: 10px; padding: 7px 14px; }
-  header a + a { margin-left: 0; }
-  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; margin-top: 26px; align-items: start; }
-  .grid { grid-template-areas: "top form" "more form"; grid-template-rows: auto 1fr; row-gap: 0; }
-  .top { grid-area: top; } .more { grid-area: more; } .card { grid-area: form; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; grid-template-areas: "top" "form" "more"; grid-template-rows: none; gap: 18px; margin-top: 18px; } .top .lead { margin-bottom: 0; } } /* phones: the form comes before the photo */
-  .langs { display: flex; justify-content: flex-end; gap: 4px; margin-top: 10px; }
-  .langs button { font: inherit; font-size: 14px; font-weight: 600; min-width: 44px; min-height: 40px; color: var(--muted); background: none; border: 0; border-radius: 9px; cursor: pointer; }
-  .langs button[aria-pressed=true] { color: var(--brand); background: var(--soft); }
-  .live { background: #FFF6D6; border-radius: 12px; padding: 11px 14px; margin: 0 0 14px; font-size: 15px; }
+  .head { background: var(--wall); color: var(--ivory); position: relative; overflow: hidden; isolation: isolate; padding-bottom: 190px; }
+  .bar a[href="/muallif"] { margin-left: auto; }
+  .langs { display: flex; justify-content: flex-end; gap: 2px; }
+  .langs button { font: 600 14px var(--font); min-width: 44px; min-height: 44px; color: var(--rose); background: none; border: 0; border-radius: 99px; cursor: pointer; }
+  .langs button[aria-pressed=true] { color: var(--choc); background: var(--gold2); }
+  .mast { position: absolute; z-index: -2; left: 0; right: 0; top: 74px; text-align: center; font: 400 min(34vw, 430px)/1 Anton, Impact, sans-serif; color: #ffffff17; white-space: nowrap; }
+  .fig { position: absolute; z-index: -1; left: calc(50% - 212px); bottom: 0; height: min(88%, 540px); aspect-ratio: 777/900; } .fig img { width: 100%; height: 100%; display: block; }
+  .head::after { content: ""; position: absolute; z-index: -1; inset: 55% 0 0; background: linear-gradient(transparent, #3A0915); }
+  h1 { font-size: 66px; letter-spacing: -.02em; line-height: 1; max-width: 5.6em; padding-top: 34px; } h1 em { color: var(--orange); }
+  .lead { margin: 18px 0 0; font-size: 18px; max-width: 19em; }
+  .grid { display: grid; grid-template-columns: 1fr minmax(0, 430px); gap: 20px 56px; align-items: start; }
+  .card { position: relative; z-index: 2; margin-top: -470px; background: #fff; border-radius: 30px; padding: 30px; box-shadow: 0 24px 60px rgba(46, 26, 20, .2); }
+  .more { padding-top: 54px; }
+  .card h2 { font-size: 33px; } .card p.sub { margin: 8px 0 16px; color: var(--soft); font-size: 16px; }
+  .live { background: #F7E7D2; border-radius: 16px; padding: 12px 16px; margin: 0 0 16px; font-size: 15px; line-height: 1.5; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  h1 { font-family: Unbounded, sans-serif; font-size: clamp(26px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
-  h1 em { font-style: normal; color: var(--brand); background: var(--soft); padding: 0 8px; border-radius: 8px; }
-  .lead { font-size: 18px; color: var(--muted); margin: 0 0 18px; }
-  ol.lessons { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
-  ol.lessons li { display: flex; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  ol.lessons li span { flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--brand); display: grid; place-items: center; font-weight: 700; }
-  ol.lessons li small { display: block; color: var(--muted); }
-  .perks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .perks li { background: var(--soft); color: var(--brand); border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
-  .card { border: 2px solid var(--brand); border-radius: 18px; padding: 22px; background: #fff; box-shadow: 0 10px 30px rgba(29, 74, 134, .08); }
-  .card h2 { margin: 0 0 4px; font-size: 22px; }
-  .card p.sub { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
-  label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 12px; }
-  input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 17px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; }
-  input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--soft); }
-  .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
-  button.main { width: 100%; font: inherit; font-size: 18px; font-weight: 700; color: #fff; background: var(--brand); border: 0; border-radius: 12px; padding: 14px; cursor: pointer; }
-  button.main:disabled { opacity: .6; }
-  .err { color: var(--bad); font-size: 14px; min-height: 20px; margin: 4px 0 8px; }
-  .done { display: none; text-align: center; }
-  .done .big { font-size: 46px; }
-  .login-box { background: var(--soft); border-radius: 12px; padding: 12px; margin: 12px 0; text-align: left; font-size: 15px; }
-  .login-box b { font-size: 18px; }
-  .small { font-size: 13px; color: var(--muted); }
-  button.alt { width: 100%; font: inherit; font-size: 17px; font-weight: 700; color: var(--brand); background: #fff; border: 2px solid var(--brand); border-radius: 12px; padding: 12px; cursor: pointer; margin-top: 10px; }
-  .join { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; }
-  .join p { margin: 0 0 10px; font-size: 15px; }
-  .join a { display: block; text-align: center; font-weight: 700; text-decoration: none; border-radius: 12px; padding: 12px; }
-  .join .tg { color: #fff; background: #0B6FA8; }
-  .join .ig { color: var(--brand); padding-bottom: 4px; }
-  .steps { margin-top: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  @media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
-  .steps div { border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-  .steps b { color: var(--brand); }
-  footer { margin-top: 30px; color: var(--muted); font-size: 13px; text-align: center; }
+  label { display: block; font-weight: 500; font-size: 16px; margin-bottom: 14px; }
+  input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 18px; padding: 14px 17px; color: var(--ink); background: var(--ivory); border: 1.5px solid #DCC9B9; border-radius: 14px; }
+  input::placeholder { color: #8D776B; } input:focus { outline: none; border-color: var(--burg); box-shadow: 0 0 0 3px #6B15282e; }
+  .hint { display: block; font-weight: 400; color: var(--soft); font-size: 14px; line-height: 1.4; margin-top: 6px; }
+  button.main, button.alt { width: 100%; min-height: 58px; font: 600 18px/1.2 var(--font); border-radius: 99px; padding: 14px; cursor: pointer; transition: transform .18s var(--out), background .15s; }
+  button.main { color: #fff; background: var(--burg); border: 0; } button.main:hover { background: #861C34; } button.main:active, button.alt:active { transform: scale(.98); } button.main:disabled { opacity: .6; }
+  button.alt { color: var(--burg); background: none; border: 1.5px solid var(--burg); margin-top: 12px; } #dl { max-width: 420px; }
+  .err { color: #A3182B; font-weight: 500; font-size: 15px; min-height: 20px; margin: 4px 0 8px; }
+  .done { display: none; text-align: center; } .done > img { width: 120px; height: 120px; border-radius: 50%; animation: in .6s var(--out); } @keyframes in { from { transform: scale(.5); opacity: 0; } }
+  .login-box { background: var(--ivory); border-radius: 16px; padding: 14px 16px; margin: 14px 0; text-align: left; font-size: 16px; } .login-box b { font-size: 19px; }
+  .small { font-size: 14px; line-height: 1.5; color: var(--soft); }
+  .join { border-top: 1px solid var(--latte); margin-top: 20px; padding-top: 16px; } .join p { margin: 0 0 12px; font-size: 15.5px; }
+  .join a { display: block; text-align: center; font-weight: 600; text-decoration: none; border-radius: 99px; padding: 14px; } .join .tg { color: #fff; background: #0B6FA8; } .join .ig { padding-bottom: 4px; }
+  ol.lessons { list-style: none; padding: 0; margin: 0; }
+  ol.lessons li { display: flex; gap: 20px; align-items: baseline; padding: 15px 0; border-bottom: 1px solid #DCC9B9; }
+  ol.lessons li span { flex: 0 0 30px; font: 500 36px/1 var(--display); font-variant-numeric: lining-nums; color: var(--burg); }
+  ol.lessons b { font: 600 24px/1.2 var(--display); } ol.lessons small { display: block; color: var(--soft); font-size: 16px; }
+  .perks { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 24px 0 0; padding: 0; list-style: none; font-weight: 500; } .perks li::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 9px; vertical-align: 2px; }
+  .steps { margin: 64px 0 72px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 40px; color: var(--soft); } .steps b { font: 600 25px/1.3 var(--display); color: var(--ink); }
+  @media (min-width: 861px) and (max-width: 1080px) { .fig { display: none; } }
+  @media (min-width: 560px) and (max-width: 860px) { .head h1 { padding-top: 420px !important; } }
+  @media (max-width: 860px) {
+    .head { padding-bottom: 76px; min-height: 480px; display: flex; flex-direction: column; } .head > .w { width: 100%; } .head .w:last-child { margin-top: auto; }
+    .mast { top: 104px; font-size: 45vw; color: var(--ivory); } .fig { left: 50%; transform: translateX(-50%); height: auto; width: min(82vw, 400px); top: calc(104px + 21vw); bottom: auto; }
+    .head::after { inset: 46% 0 0; background: linear-gradient(transparent, rgba(44, 6, 16, .86) 42%, #2c0610); }
+    h1 { padding-top: 210px; font-size: clamp(40px, 11.6vw, 58px); max-width: none; } .lead { margin-top: 10px; font-size: 17px; max-width: none; }
+    .grid { grid-template-columns: 1fr; gap: 0; } .card { order: -1; margin: -48px -8px 0; padding: 26px 22px; } .more { padding-top: 44px; } .steps { grid-template-columns: 1fr; margin: 48px 0; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif" data-t="author">Muallif</a><a href="/kirish" data-t="login">Kirish</a></header>
-  <div class="langs" role="group" aria-label="Til / Язык / Language"><button type="button" data-l="uz">UZ</button><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
-  <button class="alt" type="button" data-install id="dl" style="display:none" data-t="app">📲 Ilovani yuklab olish</button>
+<header class="head">
+  <nav class="bar w"><a href="/kurslar"><img src="/kurs/logo.svg" alt="Julia Academy"></a><a href="/muallif" data-t="author">Muallif</a><a href="/kirish" data-t="login">Kirish</a></nav>
+  <div class="w langs" role="group" aria-label="Til / Язык / Language"><button type="button" data-l="uz">UZ</button><button type="button" data-l="ru">RU</button><button type="button" data-l="en">EN</button></div>
+  <div class="mast" aria-hidden="true">JULIA</div><div class="fig"><img src="/author/cut/j8719.webp" width="777" height="900" alt="Julia ustoz qora shlyapada, qo‘lida noutbuk" fetchpriority="high"></div>
+  <div class="w">
+    <h1 data-h="h1">Ingliz tilida bepul <em>gapiring</em></h1>
+    <p class="lead" data-t="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
+  </div>
+</header>
+<main class="w">
   <div class="grid">
-    <section class="top">
-      <h1 data-h="h1">Ingliz tilida <em>gapiring</em> — bepul!</h1>
-      <p class="lead" data-t="lead">5 ta qisqa onlayn dars: so‘zlar ovozi bilan, oddiy qoidalar, o‘yinlar va natijali test. Telefonda, istalgan vaqtda.</p>
-    </section>
     <section class="more">
-      <img src="/author/julia-ingliz.jpg" alt="Julia ustoz shlyapada, qo‘lida noutbuk" style="display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:14px;margin:0 0 18px">
       <ol class="lessons">
         <li><span>1</span><div><b>Getting to know people</b><small data-t="l1">Suhbat boshlash va davom ettirish</small></div></li>
         <li><span>2</span><div><b>Time and my day</b><small data-t="l2">Vaqt, raqamlar, kun tartibi</small></div></li>
@@ -91,7 +81,8 @@
         <li><span>4</span><div><b>Food and drinks</b><small data-t="l4">Kafeda buyurtma berish</small></div></li>
         <li><span>5</span><div><b>Mini test</b><small data-t="l5">Natijangizni darhol bilasiz</small></div></li>
       </ol>
-      <ul class="perks"><li data-t="p1">🔊 Ovozli so‘zlar</li><li data-t="p2">🎮 30+ o‘yin va battle</li><li data-t="p3">✅ Avtomatik tekshiruv</li><li data-t="p4">⭐ Ballar va reyting</li><li id="aiperk" data-t="p5" hidden>🤖 AI yordamchi</li></ul>
+      <ul class="perks"><li data-t="p1">Ovozli so‘zlar</li><li data-t="p2">30+ o‘yin va battle</li><li data-t="p3">Avtomatik tekshiruv</li><li data-t="p4">Ballar va reyting</li><li id="aiperk" data-t="p5" hidden>AI yordamchi</li></ul>
+      <button class="alt" type="button" data-install id="dl" style="display:none" data-t="app">Ilovani yuklab olish</button>
     </section>
     <section class="card" id="formcard">
       <form id="f" novalidate>
@@ -108,10 +99,10 @@
         <p class="small" style="margin:0" data-h="have">Ro‘yxatdan o‘tgan bo‘lsangiz, <a href="/kirish">saytga kiring</a>.</p>
       </form>
       <div class="done" id="done">
-        <div class="big">🎉</div>
+        <img src="/author/julia-doira.png" width="120" height="120" alt="">
         <h2 id="hi">Xush kelibsiz!</h2>
         <p class="sub" data-t="ds">Siz bepul kursga yozildingiz.</p>
-        <div class="login-box">Login: <b id="lg"></b><br><span data-t="dp">Parol: siz yozgan parol</span><br><span class="small" data-t="shot">Skrinshot qilib qo‘ying 📸</span></div>
+        <div class="login-box">Login: <b id="lg"></b><br><span data-t="dp">Parol: siz yozgan parol</span><br><span class="small" data-t="shot">Skrinshot qilib qo‘ying</span></div>
         <p class="live" data-live hidden data-h="live2" style="text-align:left"><b>10-yanvar kuni jonli efir.</b> Yangiliklar Instagram’da: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.</p>
         <button class="main" id="start" data-t="start">Birinchi darsni boshlash →</button>
         <div class="join">
@@ -119,18 +110,18 @@
           <a class="tg" href="https://t.me/julia_polyglot5" target="_blank" rel="noopener" data-t="tg">Telegram kanalga qo‘shilish</a>
           <a class="ig" href="https://instagram.com/julia_polyglot" target="_blank" rel="noopener" data-t="ig">Instagram’da kuzatish</a>
         </div>
-        <button class="alt" type="button" data-install data-t="app2">📲 Ilovani telefonga yuklab olish</button>
+        <button class="alt" type="button" data-install data-t="app2">Ilovani telefonga yuklab olish</button>
         <p class="small" style="margin-top:10px" data-t="tour">Saytda qisqa yo‘riqnoma sizga platformani ko‘rsatib beradi.</p>
       </div>
     </section>
   </div>
   <div class="steps">
-    <div data-h="s1"><b>1. Ro‘yxatdan o‘ting</b><br>Ism, telefon va parol — tamom.</div>
+    <div data-h="s1"><b>1. Ro‘yxatdan o‘ting</b><br>Ism, telefon va parol, xolos.</div>
     <div data-h="s2"><b>2. Darsni o‘ting</b><br>So‘zlarni tinglang, qoidani o‘qing, o‘yin o‘ynang.</div>
     <div data-h="s3"><b>3. Testni yeching</b><br>Ballingizni va xatolaringizni darhol ko‘rasiz.</div>
   </div>
-  <footer data-h="foot">© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a> · <a href="/maxfiylik">Maxfiylik</a></footer>
-</div>
+</main>
+<footer class="foot"><div class="w" style="display:block" data-h="foot">© Julia Polyglot · Julia ustoz bilan ingliz tili · <a href="/muallif">Muallif haqida</a> · <a href="/maxfiylik">Maxfiylik</a></div></footer>
 <script src="/pwa.js"></script>
 <script>
 (function () {
@@ -145,25 +136,25 @@
     en: { name: 'Please write your name', contact: 'Please write the full number, for example +998 90 123 45 67', password: 'The password needs at least 6 characters', exists: 'This number is already registered. If you forgot the password, write to Julia.', busy: 'Too many attempts. Please try again a little later.', net: 'No internet connection. Please try again.', fail: 'Not saved. Please press again in a minute.', enter: 'Log in', wait: 'Please wait…', hi: 'Welcome, ' }
   };
   var T = { ru: {
-    author: 'Об авторе', login: 'Войти', app: '📲 Скачать приложение', app2: '📲 Скачать приложение на телефон', h1: '<em>Говорите</em> по-английски бесплатно!',
+    author: 'Об авторе', login: 'Войти', app: 'Скачать приложение', app2: 'Скачать приложение на телефон', h1: '<em>Говорите</em> по-английски бесплатно',
     lead: '5 коротких онлайн-уроков: слова с озвучкой, простые правила, игры и тест с результатом. На телефоне, в любое время.',
     l1: 'Как начать и поддержать разговор', l2: 'Время, числа, распорядок дня', l3: 'Ваша семья и кто на кого похож', l4: 'Заказ в кафе', l5: 'Результат сразу',
-    p1: '🔊 Слова с озвучкой', p2: '🎮 30+ игр и баттл', p3: '✅ Автоматическая проверка', p4: '⭐ Баллы и рейтинг', p5: '🤖 AI-помощник',
+    p1: 'Слова с озвучкой', p2: '30+ игр и баттл', p3: 'Автоматическая проверка', p4: 'Баллы и рейтинг', p5: 'AI-помощник',
     fh: 'Бесплатная регистрация', fs: '1 минута, и вы сразу попадёте на первый урок.', live: '<b>10 января прямой эфир.</b> Джулия расскажет о новом онлайн-курсе. А пока начните бесплатные уроки.', live2: '<b>10 января прямой эфир.</b> Новости в Instagram: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.',
     n: 'Ваше имя', c: 'Номер телефона', ch: 'Этот номер будет вашим логином. Можно указать и имя в Telegram (@имя).', pw: 'Придумайте пароль', ph: 'Не меньше 6 символов. Запомните его: он нужен для следующего входа.',
     go: 'Начать бесплатно →', agree: 'Нажимая кнопку, вы соглашаетесь, что мы свяжемся с вами по поводу уроков и курса. <a href="/maxfiylik">Политика конфиденциальности</a>.', have: 'Уже зарегистрированы? <a href="/kirish">Войдите на сайт</a>.',
-    ds: 'Вы записаны на бесплатный курс.', dp: 'Пароль: тот, что вы придумали', shot: 'Сделайте скриншот 📸', start: 'Начать первый урок →', join: '<b>Подарок в Telegram-канале:</b> 100 нужных фраз и план на 30 дней. Там же короткие уроки и новости о прямом эфире (на узбекском).', tg: 'Подписаться на Telegram-канал', ig: 'Подписаться в Instagram', tour: 'На сайте короткая подсказка покажет, как всё устроено.',
+    ds: 'Вы записаны на бесплатный курс.', dp: 'Пароль: тот, что вы придумали', shot: 'Сделайте скриншот', start: 'Начать первый урок →', join: '<b>Подарок в Telegram-канале:</b> 100 нужных фраз и план на 30 дней. Там же короткие уроки и новости о прямом эфире (на узбекском).', tg: 'Подписаться на Telegram-канал', ig: 'Подписаться в Instagram', tour: 'На сайте короткая подсказка покажет, как всё устроено.',
     s1: '<b>1. Зарегистрируйтесь</b><br>Имя, телефон и пароль, больше ничего.', s2: '<b>2. Пройдите урок</b><br>Слушайте слова, читайте правило, играйте.', s3: '<b>3. Решите тест</b><br>Баллы и ошибки видны сразу.',
     foot: '© Julia Polyglot · Английский с Джулией · <a href="/muallif">Об авторе</a> · <a href="/maxfiylik">Конфиденциальность</a>'
   }, en: {
-    author: 'About', login: 'Log in', app: '📲 Get the app', app2: '📲 Get the app on your phone', h1: '<em>Speak</em> English for free!',
+    author: 'About', login: 'Log in', app: 'Get the app', app2: 'Get the app on your phone', h1: '<em>Speak</em> English for free',
     lead: '5 short online lessons: words with audio, simple rules, games and a test with your result. On your phone, at any time.',
     l1: 'Start a conversation and keep it going', l2: 'Time, numbers, daily routine', l3: 'Your family and who looks like whom', l4: 'Ordering in a café', l5: 'See your result at once',
-    p1: '🔊 Words with audio', p2: '🎮 30+ games and battles', p3: '✅ Automatic checking', p4: '⭐ Points and ranking', p5: '🤖 AI helper',
+    p1: 'Words with audio', p2: '30+ games and battles', p3: 'Automatic checking', p4: 'Points and ranking', p5: 'AI helper',
     fh: 'Free registration', fs: 'It takes 1 minute, then you go straight to the first lesson.', live: '<b>Live broadcast on 10 January.</b> Julia will talk about the new online course. Start the free lessons until then.', live2: '<b>Live broadcast on 10 January.</b> News on Instagram: <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a>.',
     n: 'Your name', c: 'Your phone number', ch: 'This number will be your login. A Telegram name (@name) works too.', pw: 'Choose a password', ph: 'At least 6 characters. Remember it: you need it next time.',
     go: 'Start for free →', agree: 'By pressing the button you agree that we may contact you about the lessons and the course. <a href="/maxfiylik">Privacy policy</a>.', have: 'Already registered? <a href="/kirish">Log in</a>.',
-    ds: 'You are registered for the free course.', dp: 'Password: the one you chose', shot: 'Take a screenshot 📸', start: 'Start the first lesson →', join: '<b>A gift in the Telegram channel:</b> 100 useful phrases and a 30-day plan, plus short lessons and news about the live broadcast (in Uzbek).', tg: 'Join the Telegram channel', ig: 'Follow on Instagram', tour: 'A short guide on the site will show you around.',
+    ds: 'You are registered for the free course.', dp: 'Password: the one you chose', shot: 'Take a screenshot', start: 'Start the first lesson →', join: '<b>A gift in the Telegram channel:</b> 100 useful phrases and a 30-day plan, plus short lessons and news about the live broadcast (in Uzbek).', tg: 'Join the Telegram channel', ig: 'Follow on Instagram', tour: 'A short guide on the site will show you around.',
     s1: '<b>1. Register</b><br>Name, phone and password. That is all.', s2: '<b>2. Take a lesson</b><br>Listen to the words, read the rule, play a game.', s3: '<b>3. Do the test</b><br>See your score and mistakes at once.',
     foot: '© Julia Polyglot · English with Julia · <a href="/muallif">About the author</a> · <a href="/maxfiylik">Privacy</a>'
   } };
@@ -197,7 +188,7 @@
       try { localStorage.setItem('irmm.lang', lang); localStorage.setItem('jp.tour', 'new'); } catch (x) { }
       document.getElementById('hi').textContent = E[lang].hi + j.name + '!';
       document.getElementById('lg').textContent = j.username;
-      f.style.display = 'none'; document.getElementById('done').style.display = 'block';
+      f.style.display = 'none'; document.getElementById('done').style.display = 'block'; document.getElementById('formcard').scrollIntoView();
     } catch (x) { err.textContent = E[lang].net; }
     finally { go.disabled = false; go.textContent = lang === 'uz' ? 'Bepul boshlash →' : T[lang].go; }
   };

@@ -466,6 +466,8 @@ window.I18N = (function () {
     'Open on YouTube': ['YouTube’da ochish', 'Открыть на YouTube'],
     'Loading Julia Polyglot…': ['Julia Polyglot yuklanmoqda…', 'Загрузка Julia Polyglot…'],
     'Learn languages with Julia: courses, tasks, grades and games in one place.': ['Julia bilan til o‘rganing: kurslar, topshiriqlar, baholar va o‘yinlar bir joyda.', 'Учите языки с Джулией: курсы, задания, оценки и игры в одном месте.'],
+    'Free courses': ['Bepul kurslar', 'Бесплатные курсы'],
+    'Welcome to class': ['Darsga xush kelibsiz', 'Добро пожаловать на урок'],
     'Log in': ['Kirish', 'Войти'],
     'Log out': ['Chiqish', 'Выйти'],
     'Login': ['Login', 'Логин'],
