@@ -143,8 +143,8 @@
       (new URLSearchParams(location.search).get('checkin') || new URLSearchParams(location.search).get('gq') ? '<p class="small" style="color:var(--brand)"><b>' + esc(t('Log in to mark your attendance.')) + '</b></p>' : '') +
       '<p class="small" id="err" style="color:var(--bad)" role="alert"></p>' +
       '<button class="btn primary lg">' + esc(t('Log in')) + '</button>' +
-      '<a class="btn lg" href="/kurslar" style="text-align:center">🎁 Bepul kurslar: xitoy va ingliz tili</a>' +
-      '<a class="btn lg" href="/qr" style="text-align:center">📷 ' + esc(t('QR attendance')) + ' — ' + esc(t('Classroom computer')) + '</a>' +
+      '<a class="btn lg" href="/kurslar" style="text-align:center">' + esc(t('Free courses')) + '</a>' +
+      '<a class="auth-qr" href="/qr">' + esc(t('QR attendance')) + ': ' + esc(t('Classroom computer')) + '</a>' +
       (window.PWA ? PWA.button('lg') : '') + '</form>');
     bindLangPicker();
     $('#f').onsubmit = async (e) => {
@@ -152,11 +152,10 @@
       await UI.busy(e.submitter, async () => { try { await Platform.login(f.username, f.password); if (location.pathname === '/kirish') location.replace('/' + location.search); else location.reload(); } catch (er) { $('#err').textContent = t(er.message); } });
     };
   };
-  function authShell(form) {
-    return '<div class="auth"><div class="auth-side"><div><div class="row">' + '<div class="brand-mark jp" style="background:#fff;color:#1D4A86">' + App.logo('#fff', '#1D4A86') + '</div>' + '</div>' +
-      '<h1 style="margin-top:28px">Julia Polyglot</h1><p class="tag">' + esc(t('Learn languages with Julia: courses, tasks, grades and games in one place.')) + '</p></div>' +
-      '<ul><li>' + esc(t('Daily tasks and online quizzes')) + '</li><li>' + esc(t('Video, audio and worksheets')) + '</li><li>' + esc(t('Grades and progress you can follow')) + '</li><li>' + esc(t('Games for vocabulary and grammar')) + '</li></ul>' +
-      authorLink('auth-author') + langPicker() + '</div><div class="auth-form">' + form + '</div></div>';
+  function authShell(form) { // the login page: a magazine cover beside (on phones: above) the form; styles in fresh.css
+    return '<div class="auth"><div class="auth-side"><a class="auth-logo" href="/kurslar"><img src="/kurs/logo.svg" alt="Julia Academy"></a><span class="auth-mast" aria-hidden="true">JULIA</span><img class="auth-fig" src="/author/cut/j8712.webp" alt="">' +
+      '<div class="auth-say"><h1>' + esc(t('Welcome to class')) + '</h1><p class="tag">' + esc(t('Learn languages with Julia: courses, tasks, grades and games in one place.')) + '</p></div></div>' +
+      '<div class="auth-form">' + langPicker() + form + authorLink('auth-author') + '</div></div>';
   }
   /* Link to the public "Muallif haqida" page (/muallif); hidden until Julia's photo and biography are in (Author.ready). */
   function authorLink(cls) {
@@ -164,7 +163,7 @@
   }
   App.authorLink = authorLink;
   function langPicker() {
-    return '<div class="seg" id="langpick" style="align-self:flex-start;border-color:rgba(255,255,255,.4)">' + ['en', 'uz', 'ru'].map(l => '<button type="button" data-l="' + l + '" class="' + (UI.lang === l ? 'on' : '') + '" style="' + (UI.lang === l ? '' : 'background:transparent;color:inherit') + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
+    return '<div class="seg" id="langpick" style="align-self:flex-start">' + ['en', 'uz', 'ru'].map(l => '<button type="button" data-l="' + l + '" class="' + (UI.lang === l ? 'on' : '') + '">' + l.toUpperCase() + '</button>').join('') + '</div>';
   }
   function bindLangPicker() { $$('#langpick [data-l]').forEach(b => b.onclick = () => { UI.setLang(b.dataset.l); location.reload(); }); }
 

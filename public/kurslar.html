@@ -3,46 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bepul kurslar · Julia Polyglot</title>
-<meta name="description" content="Julia Polyglot bepul kurslari: xitoy tili (HSK 1, 3 ta dars) va ingliz tili (boshlang‘ich daraja, 5 ta dars).">
-<meta property="og:title" content="Bepul kurslar: xitoy tili va ingliz tili">
-<meta property="og:description" content="Tilni tanlang va birinchi darsni hozir boshlang.">
+<title>Julia Academy: inglizcha gapiring, bepul darslar</title>
+<meta name="description" content="Ingliz tili (5 ta dars) va xitoy tili (HSK 1, 3 ta dars) bepul. Julia ustoz bilan telefonda, istalgan vaqtda.">
+<meta property="og:title" content="Inglizcha gapiring. Bugundan.">
+<meta property="og:description" content="Julia ustozning bepul darslari: ingliz va xitoy tili.">
+<meta property="og:image" content="https://julia-polyglot.onrender.com/author/julia-ingliz.jpg">
+<meta name="theme-color" content="#6B1528">
 <link rel="icon" href="/logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<link rel="preload" as="image" href="/author/cut/j8746.webp">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/anton.woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
 <style>
-:root{--red:#C8161D;--deep:#8E0D13;--navy:#1D4A86;--navy2:#12335F;--gold:#FFD430;--ink:#132238;--display:"Unbounded","Golos Text",system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}html{height:100%}
-body{margin:0;min-height:100%;display:flex;flex-direction:column;font:16.5px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
-header{display:flex;align-items:center;gap:10px;padding:12px 20px}header img{width:32px;height:32px}header b{font:600 15px var(--display)}
-header a{color:var(--navy);font-weight:600;text-decoration:none;padding:10px 6px}header a:first-of-type{margin-left:auto}
-.intro{padding:14px 20px 26px;text-align:center}h1{font:700 clamp(27px,5vw,44px)/1.1 var(--display);margin:0 0 8px}.intro p{margin:0;font-size:18px;color:#51607A}
-main{flex:1;display:grid;grid-template-columns:1fr 1fr}
-.c{position:relative;overflow:hidden;color:#fff;text-decoration:none;--py:36px;--px:clamp(20px,5vw,72px);padding:var(--py) var(--px);display:flex;flex-direction:column;align-items:flex-start}
-.zh{background:var(--red)}.en{background:var(--navy)}
-.c i{position:absolute;right:-.04em;bottom:-.24em;font-style:normal;line-height:1;white-space:nowrap;pointer-events:none}
-.zh i{font:400 clamp(210px,27vw,400px)/1 "Kaiti SC","STKaiti","KaiTi","Noto Serif SC","Songti SC",serif;color:var(--deep);opacity:.6}
-.en i{font:700 clamp(190px,24vw,350px)/1 var(--display);color:var(--navy2);opacity:.75;bottom:-.12em}
-.c>*:not(i){position:relative}.c img{width:calc(100% + 2*var(--px));max-width:none;margin:calc(-1*var(--py)) calc(-1*var(--px)) 26px;aspect-ratio:3/2;object-fit:cover;display:block}
-h2{font:700 clamp(25px,3.4vw,40px)/1.1 var(--display);margin:0 0 6px}.lv{font-size:19px;font-weight:600;margin:0 0 16px}
-ul{list-style:none;margin:0 0 26px;padding:0}li{padding:3px 0 3px 20px;position:relative}li::before{content:"";position:absolute;left:0;top:12px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.btn{background:var(--gold);color:var(--ink);font-weight:700;border-radius:10px;padding:13px 22px}.c:hover .btn{background:#fff}.c:focus-visible{outline:4px solid var(--gold);outline-offset:-8px}
-footer{padding:16px 20px;font-size:14.5px;color:#51607A;text-align:center}footer a{color:var(--navy)}
-@media(max-width:700px){main{grid-template-columns:1fr}.c{--py:28px;--px:20px}.zh i{font-size:220px}.en i{font-size:170px}.intro{padding:8px 20px 20px}}
+section{padding:clamp(60px,8vw,110px) 0}
+h2{font-size:clamp(35px,5.4vw,62px);letter-spacing:-.015em;max-width:14em}h2+p{margin:14px 0 0;max-width:34em;font-size:18px}
+
+/* the first screen is a magazine cover */
+.cover{position:relative;height:max(620px,100svh);max-height:960px;overflow:hidden;color:var(--ivory);background:var(--wall);isolation:isolate}
+.cover .bar{position:relative;z-index:5}
+.mast{position:absolute;z-index:1;left:0;right:0;top:78px;text-align:center;font:400 min(47vw,62vh)/1 Anton,Impact,sans-serif;color:var(--ivory);white-space:nowrap}
+.fig{position:absolute;z-index:2;bottom:0;left:50%;height:calc(100% - 150px);aspect-ratio:676/900;transform:translateX(-50%)}
+.fig img{width:100%;height:100%;display:block}
+.cover::after{content:"";position:absolute;z-index:3;inset:50% 0 0;background:linear-gradient(transparent,rgba(30,4,11,.82) 78%)}
+.say{position:absolute;z-index:4;left:0;right:0;bottom:clamp(26px,6vh,60px)}
+.say .w{display:grid;grid-template-columns:1fr auto;gap:20px 40px;align-items:end}
+h1{font-size:clamp(50px,7.4vw,104px);line-height:.96;letter-spacing:-.02em}h1 em{color:var(--orange);display:block}
+.say p{margin:0;font-size:18px;max-width:20em;color:var(--ivory)}.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+@media(min-width:861px){.side{text-align:left;width:340px}.side .btn{width:100%}}
+.js .mast{animation:up 1s var(--out) both}.js .fig{animation:fig 1s var(--out) both .12s}.js .say{animation:up .8s var(--out) both .4s}
+@keyframes up{from{transform:translateY(50px);opacity:0}}@keyframes fig{from{transform:translate(-50%,60px);opacity:0}}
+
+/* letter wheel: a real game from the app */
+.try{background:var(--ivory)}.try .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,6vw,90px);align-items:center}
+.try h2 em{color:var(--burg)}.try p{color:var(--soft)}
+.game{position:relative;border-radius:32px;background:var(--wall);color:var(--ivory);padding:28px 22px 30px;text-align:center;overflow:hidden;min-height:540px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.game .q{margin:0;color:var(--rose);font-size:16px}.game h3{font-size:42px;margin:2px 0 0}
+.slots{display:flex;justify-content:center;gap:7px;margin:18px 0 20px}.slots i{width:44px;height:52px;border-radius:13px;background:#ffffff1f;display:grid;place-items:center;font:600 27px/1 var(--display);font-style:normal;color:var(--ivory)}
+.slots i.on{background:var(--gold2);color:var(--choc);animation:hop .5s var(--out) both}@keyframes hop{40%{transform:translateY(-12px)}}
+.wheel{position:relative;width:min(290px,100%);aspect-ratio:1;border-radius:50%;background:#ffffff14;touch-action:none;user-select:none;-webkit-user-select:none}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.wheel path{fill:none;stroke:var(--orange);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.wheel button{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border:0;border-radius:50%;background:var(--ivory);color:var(--choc);font:600 29px/1 var(--display);cursor:pointer;transition:transform .15s,background .15s;touch-action:none}
+.wheel button.s{background:var(--orange);transform:scale(1.13)}.wheel.no{animation:no .4s}@keyframes no{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.game .tip{margin:18px 0 0;min-height:1.6em;color:var(--rose)}
+.bit{position:absolute;width:9px;height:6px;pointer-events:none}
+
+/* lessons as covers */
+.les{background:var(--latte);padding-bottom:clamp(44px,6vw,80px)}.les h2 em{color:var(--burg)}
+.row{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-top:34px;padding:4px max(22px,calc(50vw - 538px)) 20px}.row::-webkit-scrollbar{display:none}
+.c{position:relative;flex:0 0 min(74vw,290px);height:420px;scroll-snap-align:center;border-radius:24px;overflow:hidden;color:var(--ivory);text-decoration:none;isolation:isolate;container-type:inline-size;transition:transform .35s var(--out)}
+.c:hover{transform:translateY(-8px)}
+.c .wall{position:absolute;inset:0;z-index:-3;background:radial-gradient(70% 55% at 50% 35%,#ffffff26,transparent),var(--k)}
+.c .m{position:absolute;z-index:-2;left:0;right:0;top:4%;text-align:center;font:400 38cqw/1 Anton,Impact,sans-serif;white-space:nowrap}
+.c img{position:absolute;z-index:-1;height:82%;bottom:0;left:50%;transform:translateX(-50%);max-width:none;transition:transform .6s var(--out)}.c:hover img{transform:translateX(-50%) scale(1.04)}
+.c::after{content:"";position:absolute;z-index:-1;inset:42% 0 0;background:linear-gradient(transparent,#14040acc 62%,#14040af2)}
+.c .t{position:absolute;left:20px;right:20px;bottom:20px;display:grid;gap:4px;font-size:15px}.c strong{font:500 30px/1.05 var(--display);text-wrap:balance}.c strong i{color:var(--orange)}
+
+/* Chinese */
+.zh{background:#B3161F;color:#fff;position:relative;overflow:hidden;padding:0}
+.zh .w{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,70px);align-items:center;position:relative}.zh .txt{padding:clamp(50px,7vw,96px) 0}
+.zh .hz{position:absolute;right:-.05em;bottom:-.25em;font:400 clamp(240px,42vw,560px)/1 "Kaiti SC","STKaiti","KaiTi","Noto Serif SC","Songti SC",serif;color:#8E0D13;opacity:.55;white-space:nowrap;pointer-events:none}
+.zh figure{margin:0;align-self:end}.zh figure img{display:block;width:100%;height:auto;border-radius:24px 24px 0 0}.zh .btn{margin-top:24px}.zh p{color:#FFE3DC}
+
+/* the paid course and the broadcast */
+.next{background:var(--choc);color:var(--ivory)}.next .w{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.next article{border-radius:28px;padding:clamp(26px,3.4vw,44px);display:flex;flex-direction:column;align-items:flex-start;background:#3C251D}.next article.hot{background:var(--wall)}
+.next h2{font-size:clamp(31px,3.7vw,46px)}.next p{color:#E8D3C6}.next .btn{margin-top:auto}.next h2+p{margin-bottom:26px}.next article:only-child{grid-column:1/-1}
+
+/* Julia */
+.me .w{display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:clamp(28px,6vw,80px);align-items:center}.me img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:28px;display:block}
+.me p{margin:0 0 26px;font:500 clamp(25px,3.3vw,40px)/1.26 var(--display);font-variant-numeric:lining-nums}.me p b{font-weight:600;font-style:italic;color:var(--burg)}
+
+@media(max-width:860px){
+  .cover{max-height:820px}.mast{top:88px;font-size:46vw}.fig{height:auto;width:min(92vw,470px);top:calc(88px + 21vw);bottom:auto}
+  .cover::after{inset:38% 0 0;background:linear-gradient(transparent,rgba(40,6,15,.86) 52%,#2c0610)}
+  .say .w,.try .w,.zh .w,.next .w,.me .w{grid-template-columns:1fr}.say .w{gap:12px}h1{font-size:clamp(44px,13.4vw,64px)}.say .btn{flex:1 1 auto;padding:12px 18px}
+  .game{margin:0 -8px}.zh .txt{padding-bottom:0}.me img{aspect-ratio:1;object-position:50% 12%}
+}
 </style>
+<script>document.documentElement.className="js"</script>
 </head>
 <body>
-<header><img src="/logo.svg" alt=""><b>Julia Polyglot</b><a href="/muallif">Muallif</a><a href="/kirish">Kirish</a></header>
-<div class="intro"><h1>Bepul kurslar</h1><p>Tilni tanlang va birinchi darsni hozir boshlang.</p></div>
+<header class="cover">
+  <nav class="bar w"><a href="/kurslar"><img src="/kurs/logo.svg" alt="Julia Academy"></a><a data-src href="/hsk1">Xitoy tili</a><a href="/kirish">Kirish</a></nav>
+  <div class="mast" aria-hidden="true">JULIA</div>
+  <div class="fig"><img src="/author/cut/j8746.webp" width="676" height="900" alt="Julia ustoz qora shlyapa va oq kostyumda" fetchpriority="high"></div>
+  <div class="say"><div class="w"><h1>Inglizcha <em>gapiring</em></h1><div class="side"><p>Birinchi 5 ta dars bepul. Telefonda, o‘zingizga qulay vaqtda.</p><div class="acts"><a class="btn" data-src href="/bepul">Bepul boshlash</a><a class="btn line" data-src href="/test">Darajamni bilish</a></div></div></div></div>
+</header>
+
 <main>
-  <a class="c zh" href="/hsk1"><i lang="zh" aria-hidden="true">你好</i><img src="/author/julia-xitoy.jpg" alt="Julia ustoz qora shlyapa va oq kostyumda"><h2>Xitoy tili</h2><p class="lv">HSK 1, 3 ta bepul dars</p>
-    <ul><li>Salomlashish, tanishuv, raqamlar va oila</li><li>Tonlar, listening va o'yinlar</li><li>Iyeroglif yozish</li></ul><span class="btn">Xitoy tilini boshlash</span></a>
-  <a class="c en" href="/bepul"><i aria-hidden="true">A1</i><img src="/author/julia-ingliz.jpg" alt="Julia ustoz shlyapada, qo‘lida noutbuk"><h2>Ingliz tili</h2><p class="lv">Boshlang‘ich daraja, 5 ta bepul dars</p>
-    <ul><li>Suhbat boshlash, vaqt, oila, kafeda buyurtma</li><li>Ovozli so'zlar va o'yinlar</li><li>Mini test va natija</li></ul><span class="btn">Ingliz tilini boshlash</span></a>
+<section class="try"><div class="w">
+  <div><h2>So‘zlarni <em>o‘ynab</em> yodlaysiz</h2><p>Bu ilovamizdagi o‘yinlardan biri. Harflarni barmog‘ingiz bilan ulang va so‘zni toping.</p></div>
+  <div class="game" id="game"></div>
+</div></section>
+
+<section class="les"><div class="w"><h2>Bepul darslar <em>mavzulari</em></h2></div>
+  <div class="row" tabindex="0" role="group" aria-label="Bepul darslar">
+    <a class="c" data-src href="/bepul" style="--k:#7a1a30"><span class="wall"></span><span class="m" aria-hidden="true">JULIA</span><img src="/author/cut/j8719.webp" alt="" loading="lazy"><span class="t"><span>1-dars</span><strong>Getting to know <i>people</i></strong><span>Suhbat boshlash va davom ettirish</span></span></a>
+    <a class="c" data-src href="/bepul" style="--k:#232126"><span class="wall"></span><span class="m" aria-hidden="true">JULIA</span><img src="/author/cut/j8712.webp" alt="" loading="lazy"><span class="t"><span>2-dars</span><strong>Time and my <i>day</i></strong><span>Vaqt, raqamlar, kun tartibi</span></span></a>
+    <a class="c" data-src href="/bepul" style="--k:#1d2d49"><span class="wall"></span><span class="m" aria-hidden="true">JULIA</span><img src="/author/cut/j8710.webp" alt="" loading="lazy"><span class="t"><span>3-dars</span><strong>My <i>family</i></strong><span>Oilangiz va kim kimga o‘xshashi</span></span></a>
+    <a class="c" data-src href="/bepul" style="--k:#5b2a1c"><span class="wall"></span><span class="m" aria-hidden="true">JULIA</span><img src="/author/cut/j8746.webp" alt="" loading="lazy"><span class="t"><span>4-dars</span><strong>Food and <i>drinks</i></strong><span>Kafeda buyurtma berish</span></span></a>
+    <a class="c" data-src href="/bepul" style="--k:#7a1a30"><span class="wall"></span><span class="m" aria-hidden="true">JULIA</span><img src="/author/cut/j8712.webp" alt="" loading="lazy"><span class="t"><span>5-dars</span><strong>Mini <i>test</i></strong><span>Natijangizni darhol bilasiz</span></span></a>
+  </div>
+</section>
+
+<section class="zh"><span class="hz" lang="zh" aria-hidden="true">你好</span><div class="w">
+  <div class="txt"><h2>Xitoy tilini ham <em>boshlang</em></h2><p>HSK 1 bo‘yicha 3 ta bepul dars: salomlashish, raqamlar, oila, tonlar va iyeroglif yozish.</p><a class="btn" data-src href="/hsk1">Xitoy tilini boshlash</a></div>
+  <figure><img src="/author/julia-xitoy.jpg" width="1118" height="740" loading="lazy" alt="Julia ustoz qora shlyapada"></figure>
+</div></section>
+
+<section class="next"><div class="w">
+  <article class="hot" id="efir" hidden><h2>10-yanvar, 19:00 da jonli efir</h2><p>Instagram’da, bepul. Yangi A1 kursi qanday o‘tishini ko‘rsataman va savollaringizga javob beraman.</p><a class="btn" href="https://instagram.com/julia_polyglot" target="_blank" rel="noopener">Instagram’da kuzatish</a></article>
+  <article><h2>A1 onlayn kurs 15-yanvarda boshlanadi</h2><p>20 ta dars, har darsda gapirish mashqi, o‘yinlar va yakunda sertifikat imtihoni.</p><a class="btn line" data-src href="/kurs">Kurs dasturini ko‘rish</a></article>
+</div></section>
+
+<section class="me"><div class="w">
+  <img src="/author/julia-portret.jpg" width="800" height="1000" loading="lazy" alt="Zulayho Ashurova, Julia ustoz">
+  <div><p>Men Julia ustozman. <b>18 yildan beri</b> ingliz tilidan dars beraman, shundan 11 yili <b>Xitoyda</b> o‘tgan.</p><a class="btn red" href="/muallif">Men haqimda batafsil</a></div>
+</div></section>
 </main>
-<p style="text-align:center;margin:22px 16px 0">Julia ustozning to‘liq kursi 15-yanvarda boshlanadi: <a href="/kurs" onclick="this.href+=location.search" style="font-weight:600">A1 onlayn kurs haqida</a></p>
-<p style="text-align:center;margin:10px 16px 22px">Darajangizni bilmaysizmi? <a href="/test" onclick="this.href+=location.search" style="font-weight:600">Bepul ingliz tili testini yeching</a></p>
-<footer>© Zulayho Ashurova · <a href="https://instagram.com/julia_polyglot">@julia_polyglot</a> · <a href="https://t.me/julia_polyglot5">Telegram</a></footer>
-<script>document.querySelectorAll('.c').forEach(function(a){a.href+=location.search})</script>
+<footer class="foot"><div class="w"><span>© Zulayho Ashurova</span><a href="https://instagram.com/julia_polyglot">Instagram</a><a href="https://t.me/julia_polyglot5">Telegram</a><a data-src href="/test">Daraja testi</a><a href="/kirish">O‘quvchilar kirishi</a><a href="/maxfiylik">Maxfiylik</a></div></footer>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-src]').forEach(function (a) { a.href += location.search; });
+  if (Date.now() < Date.UTC(2027, 0, 10, 16)) document.getElementById('efir').hidden = false; // gone after the broadcast
+
+  // The letter wheel, as in the app (public/fresh.js): join the letters with one line, or tap them one by one.
+  var W = [['Do‘st', 'FRIEND', 'NRDFEI'], ['Musiqa', 'MUSIC', 'SCMIU'], ['Tabassum', 'SMILE', 'LSEIM']], box = document.getElementById('game'), n = 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
+  function speak(x) { try { var u = new SpeechSynthesisUtterance(x.toLowerCase()); u.lang = 'en-US'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no voice */ } }
+  function party() { // gold confetti
+    if (calm || !box.animate) return;
+    for (var i = 0; i < 46; i++) { var b = el('span', 'bit'), a = Math.random() * 6.3, d = 90 + Math.random() * 190; b.style.cssText = 'left:50%;top:32%;background:' + ['#E9CDA3', '#FF9A62', '#F8F2EC'][i % 3]; box.appendChild(b); b.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 130) + 'px) rotate(' + a * 300 + 'deg)', opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'cubic-bezier(.1,.7,.4,1)' }).onfinish = (function (x) { return function () { x.remove(); }; })(b); }
+  }
+  function end() {
+    box.textContent = ''; box.appendChild(el('h3', '', '3 ta so‘z yodladingiz!')); box.appendChild(el('p', 'tip', 'Ilovada yana 30 dan ortiq o‘yin bor.'));
+    var a = el('a', 'btn', 'O‘yinlarni ochish'); a.href = '/bepul' + location.search; a.style.marginTop = '18px'; box.appendChild(a); party();
+  }
+  function round(first) {
+    var w = W[n][1], L = W[n][2].split(''), sel = [], down = false, moved = false, done = false, miss = 0; box.textContent = '';
+    box.appendChild(el('p', 'q', (n + 1) + '/' + W.length)); box.appendChild(el('h3', '', W[n][0]));
+    var slots = el('div', 'slots'); slots.setAttribute('aria-live', 'polite'); L.forEach(function () { slots.appendChild(el('i')); }); box.appendChild(slots);
+    var wh = el('div', 'wheel'); wh.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="" vector-effect="non-scaling-stroke"/></svg>'; box.appendChild(wh);
+    var tip = el('p', 'tip', first ? 'Birinchi harf: ' + w[0] : ''); box.appendChild(tip);
+    var path = wh.querySelector('path'), pos = L.map(function (c, i) { var a = i / L.length * 6.283 - 1.57; return [50 + 36 * Math.cos(a), 50 + 36 * Math.sin(a)]; });
+    var bs = L.map(function (c, i) { var b = el('button', '', c); b.type = 'button'; b.style.left = pos[i][0] + '%'; b.style.top = pos[i][1] + '%'; b.onclick = function (e) { if (e.detail === 0 && !done) { take(i); draw(); if (sel.length === w.length) check(); } }; wh.appendChild(b); return b; }); // detail 0 = keyboard
+    function draw(q) { path.setAttribute('d', sel.map(function (i, m) { return (m ? 'L' : 'M') + pos[i].join(' '); }).join('') + (q && sel.length ? 'L' + q.join(' ') : '')); bs.forEach(function (b, i) { b.classList.toggle('s', sel.indexOf(i) >= 0); }); [].forEach.call(slots.children, function (e, m) { e.textContent = sel[m] != null ? L[sel[m]] : ''; }); }
+    function at(e) { var r = wh.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100]; }
+    function hit(q, d) { for (var i = 0; i < pos.length; i++) if (Math.hypot(pos[i][0] - q[0], pos[i][1] - q[1]) < d) return i; return -1; }
+    function take(i) { if (sel.indexOf(i) >= 0) { if (sel[sel.length - 2] === i) sel.pop(); return; } sel.push(i); }
+    function check() {
+      if (sel.map(function (i) { return L[i]; }).join('') === w) { done = true; speak(w); tip.textContent = 'To‘g‘ri!'; [].forEach.call(slots.children, function (e, m) { e.classList.add('on'); e.style.animationDelay = m * 70 + 'ms'; }); party(); n++; setTimeout(n < W.length ? round : end, 1700); return; }
+      wh.classList.remove('no'); void wh.offsetWidth; wh.classList.add('no'); sel = []; draw(); tip.textContent = ++miss > 1 ? 'So‘z: ' + w : 'Birinchi harf: ' + w[0];
+    }
+    wh.onpointerdown = function (e) { if (done) return; var i = hit(at(e), 14); if (i < 0) return; down = true; moved = false; try { wh.setPointerCapture(e.pointerId); } catch (x) { /* old browser */ } take(i); draw(); };
+    wh.onpointermove = function (e) { if (!down || done) return; var q = at(e), i = hit(q, 11); if (i >= 0 && i !== sel[sel.length - 1]) { take(i); moved = true; } draw(q); };
+    wh.onpointerup = wh.onpointercancel = function () { if (!down || done) return; down = false; draw(); if (sel.length === w.length || moved) check(); };
+  }
+  round(true);
+})();
+</script>
 </body>
 </html>
